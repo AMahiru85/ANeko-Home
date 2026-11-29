@@ -6,18 +6,18 @@ import { translate } from '../lib/language';
 import { isAboutPath, languageFromPath, localizedPath } from '../lib/locale';
 
 const locale = languageFromPath(Astro.url.pathname);
-const openAbout = '查看关于页面';
-const about = isAboutPath(Astro.url.pathname);
+const isAboutPage = isAboutPath(Astro.url.pathname);
+const OPEN_ABOUT_LABEL = '查看关于页面';
 ---
-<div class="author-actions" data-author-actions-shell transition:persist="author-actions">
+<div class="author-actions" transition:persist="author-actions">
   <div class="author-user-route">
     <div class="home-about-slot" data-home-about-enter>
       <ButtonMagnet client:load>
-        <a class="about-button" href={localizedPath('/about', locale)} aria-label={translate(openAbout, locale)} data-i18n-label={openAbout} data-home-about-link>
+        <a class="about-button" href={localizedPath('/about', locale)} aria-label={translate(OPEN_ABOUT_LABEL, locale)} data-i18n-label={OPEN_ABOUT_LABEL} data-home-about-link>
           <span class="home-about-icon-mask"><span data-home-about-icon><ButtonIcon name="user" /></span></span>
         </a>
       </ButtonMagnet>
     </div>
   </div>
-  <SocialMenu initialLanguage={locale} about={about} client:load />
+  <SocialMenu initialLanguage={locale} isAboutPage={isAboutPage} client:load />
 </div>

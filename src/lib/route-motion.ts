@@ -1,129 +1,134 @@
-import { isAboutPath, isHomePath, languageFromPath, localizedPath } from './locale';
+import type { TransitionBeforePreparationEvent, TransitionBeforeSwapEvent } from 'astro:transitions/client';
+import { DEFAULT_LANGUAGE, isAboutPath, isHomePath, languageFromPath, localizedPath } from './locale';
 import { startAboutExit, type AboutExit } from './about-exit';
 import { captureAuthorTransition } from './author-route-motion';
 
-let installed = false;
-let previousPath = '';
-let cleanupTimer = 0;
-let generation = 0;
-let aboutExit: AboutExit | undefined;
-type PreparationEvent = Event & { from?: URL; to?: URL; signal?: AbortSignal; loader?: () => Promise<void> };
-type SwapEvent = Event & { newDocument?: Document; swap?: () => void; viewTransition?: ViewTransition };
+let routeMotionInstalled = false;
+type RouteTransition = 'home-about' | 'about-home' | 'language';
 
-type Direction = 'home-about' | 'about-home' | 'language';
-
-function duration(direction: Direction) {
+function transitionDuration(transition: RouteTransition) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
-  if (direction === 'language') return 220;
+  if (transition === 'language') return 220;
   return innerWidth > 768 ? 1200 : 800;
 }
 
-function syncAuthor(path: string) {
-  const about = isAboutPath(path);
-  document.documentElement.dataset.authorRoute = about ? 'about' : 'home';
-  const user = document.querySelector('.author-user-route') as HTMLElement | null;
-  if (user) {
-    user.inert = about;
-    user.setAttribute('aria-hidden', String(about));
+function getRouteTransition(fromPath: string, toPath: string): RouteTransition | undefined {
+  if (isHomePath(fromPath) && isAboutPath(toPath)) return 'home-about';
+  if (isAboutPath(fromPath) && isHomePath(toPath)) return 'about-home';
+  if (languageFromPath(fromPath) !== languageFromPath(toPath)
+    && localizedPath(fromPath, DEFAULT_LANGUAGE) === localizedPath(toPath, DEFAULT_LANGUAGE)) {
+    return 'language';
   }
-  window.dispatchEvent(new CustomEvent('gabriel:author-route', { detail: { pathname: path } }));
 }
 
-function clearTransition() {
-  clearTimeout(cleanupTimer);
-  delete document.documentElement.dataset.routeTransition;
-  document.documentElement.style.removeProperty('--route-transition-duration');
+function syncAuthorRoute(pathname: string) {
+  const isAbout = isAboutPath(pathname);
+  document.documentElement.dataset.authorRoute = isAbout ? 'about' : 'home';
+  const aboutLink = document.querySelector<HTMLElement>('.author-user-route');
+  if (aboutLink) {
+    aboutLink.inert = isAbout;
+    aboutLink.setAttribute('aria-hidden', String(isAbout));
+  }
+  window.dispatchEvent(new CustomEvent('gabriel:author-route', { detail: { pathname } }));
 }
 
 export function installRouteMotion() {
-  if (installed) return;
-  installed = true;
+  if (routeMotionInstalled) return;
+  routeMotionInstalled = true;
+  let cleanupTimer = 0;
+  let navigationId = 0;
+  let aboutExit: AboutExit | undefined;
   let languageTransitionFinished: Promise<void> | undefined;
   let animateAuthor: ReturnType<typeof captureAuthorTransition> | undefined;
   const authorAnimations = new Set<Animation>();
-  previousPath = location.pathname;
-  syncAuthor(previousPath);
+  syncAuthorRoute(location.pathname);
+
+  function clearTransition() {
+    clearTimeout(cleanupTimer);
+    delete document.documentElement.dataset.routeTransition;
+    document.documentElement.style.removeProperty('--route-transition-duration');
+  }
+
+  function cancelAboutExit() {
+    aboutExit?.cancel();
+    aboutExit = undefined;
+  }
 
   document.addEventListener('astro:before-preparation', event => {
-    const preparation = event as PreparationEvent;
+    const preparation = event as TransitionBeforePreparationEvent;
     const { to, from, signal, loader } = preparation;
-    if (!to) return;
-    const current = ++generation;
-    aboutExit?.cancel(); aboutExit = undefined;
+    const currentNavigationId = ++navigationId;
+    cancelAboutExit();
     clearTransition();
     languageTransitionFinished = undefined;
     animateAuthor = undefined;
-    const origin = from?.pathname ?? previousPath;
-    const languageChange = languageFromPath(origin) !== languageFromPath(to.pathname)
-      && localizedPath(origin, 'en') === localizedPath(to.pathname, 'en');
-    const direction: Direction | undefined = isHomePath(origin) && isAboutPath(to.pathname)
-      ? 'home-about' : isAboutPath(origin) && isHomePath(to.pathname) ? 'about-home' : languageChange ? 'language' : undefined;
-    if (direction) {
-      document.documentElement.dataset.routeTransition = direction;
-      document.documentElement.style.setProperty('--route-transition-duration', duration(direction) + 'ms');
+    const transition = getRouteTransition(from.pathname, to.pathname);
+    if (transition) {
+      document.documentElement.dataset.routeTransition = transition;
+      document.documentElement.style.setProperty('--route-transition-duration', transitionDuration(transition) + 'ms');
     }
-    if (direction === 'about-home' && loader) {
+    if (transition === 'about-home') {
       preparation.loader = async () => {
         await loader();
-        if (preparation.defaultPrevented || signal?.aborted || current !== generation) return;
+        if (preparation.defaultPrevented || signal.aborted || currentNavigationId !== navigationId) return;
         aboutExit = startAboutExit(() => {
-          if (current !== generation) return;
-          aboutExit = undefined; clearTransition();
+          if (currentNavigationId !== navigationId) return;
+          aboutExit = undefined;
+          clearTransition();
         });
         await aboutExit.contentFinished;
       };
     }
-    signal?.addEventListener('abort', () => {
-      if (current !== generation) return;
-      aboutExit?.cancel(); aboutExit = undefined; clearTransition();
+    signal.addEventListener('abort', () => {
+      if (currentNavigationId !== navigationId) return;
+      cancelAboutExit();
+      clearTransition();
       animateAuthor = undefined;
-      syncAuthor(location.pathname);
+      syncAuthorRoute(location.pathname);
     }, { once: true });
-    if (direction !== 'home-about' && direction !== 'about-home') syncAuthor(to.pathname);
+    if (transition !== 'home-about' && transition !== 'about-home') syncAuthorRoute(to.pathname);
   });
 
   document.addEventListener('astro:before-swap', event => {
-    const swapEvent = event as SwapEvent;
-    const next = swapEvent.newDocument;
-    if (!next) return;
-    const direction = document.documentElement.dataset.routeTransition;
-    if (direction) {
-      next.documentElement.dataset.routeTransition = direction;
-      next.documentElement.style.setProperty('--route-transition-duration', document.documentElement.style.getPropertyValue('--route-transition-duration'));
+    const swapEvent = event as TransitionBeforeSwapEvent;
+    const destination = swapEvent.newDocument;
+    const transition = document.documentElement.dataset.routeTransition;
+    if (transition) {
+      destination.documentElement.dataset.routeTransition = transition;
+      destination.documentElement.style.setProperty('--route-transition-duration', document.documentElement.style.getPropertyValue('--route-transition-duration'));
     }
-    if ((direction === 'home-about' || direction === 'about-home') && duration(direction) > 0) {
+    if ((transition === 'home-about' || transition === 'about-home') && transitionDuration(transition) > 0) {
       animateAuthor = captureAuthorTransition();
     }
-    if (direction === 'language') {
+    if (transition === 'language') {
       languageTransitionFinished = swapEvent.viewTransition?.finished;
-      next.querySelector('[data-about-reveal-pending]')?.removeAttribute('data-about-reveal-pending');
+      destination.querySelector('[data-about-reveal-pending]')?.removeAttribute('data-about-reveal-pending');
     }
-    next.documentElement.dataset.authorRoute = next.querySelector('[data-about-page]') ? 'about' : 'home';
-    if (aboutExit && swapEvent.swap) {
-      const exit = aboutExit, current = generation, swap = swapEvent.swap;
+    destination.documentElement.dataset.authorRoute = destination.querySelector('[data-about-page]') ? 'about' : 'home';
+    if (aboutExit) {
+      const exit = aboutExit;
+      const currentNavigationId = navigationId;
+      const originalSwap = swapEvent.swap;
       // Astro invokes swap synchronously and does not await an async override.
       swapEvent.swap = () => {
-        swap();
-        if (current === generation) exit.afterSwap();
+        originalSwap();
+        if (currentNavigationId === navigationId) exit.afterSwap();
       };
     }
   }, { capture: true });
 
   document.addEventListener('astro:page-load', () => {
-    previousPath = location.pathname;
-    syncAuthor(previousPath);
-    const current = generation;
-    const direction = document.documentElement.dataset.routeTransition as Direction | undefined;
-    if (!direction || direction === 'about-home') return;
-    if (direction === 'language' && languageTransitionFinished) {
-      const cleanup = () => { if (current === generation) clearTransition(); };
+    syncAuthorRoute(location.pathname);
+    const currentNavigationId = navigationId;
+    const transition = document.documentElement.dataset.routeTransition as RouteTransition | undefined;
+    if (!transition || transition === 'about-home') return;
+    const cleanup = () => { if (currentNavigationId === navigationId) clearTransition(); };
+    if (transition === 'language' && languageTransitionFinished) {
       void languageTransitionFinished.then(cleanup, cleanup);
       return;
     }
     clearTimeout(cleanupTimer);
-    cleanupTimer = window.setTimeout(() => {
-      if (current === generation) clearTransition();
-    }, duration(direction) + 80);
+    cleanupTimer = window.setTimeout(cleanup, transitionDuration(transition) + 80);
   });
 
   document.addEventListener('astro:after-swap', () => {
@@ -136,6 +141,6 @@ export function installRouteMotion() {
       void animation.finished.then(() => animation.cancel(), () => {}).then(() => authorAnimations.delete(animation));
     }
     // Align the destination before page scripts measure the shared header.
-    syncAuthor(location.pathname);
+    syncAuthorRoute(location.pathname);
   });
 }

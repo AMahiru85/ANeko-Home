@@ -12,9 +12,9 @@ import { languageFromPath, localizedPath } from '../lib/locale';
 
 const locale = languageFromPath(Astro.url.pathname);
 
-const aboutLabel = '关于 Gabriel Beaugonin';
-const galleryLabel = '打开旅行相册';
-const travelCaption = '点击开启旅行';
+const ABOUT_LABEL = '关于 Gabriel Beaugonin';
+const TRAVEL_GALLERY_LABEL = '打开旅行相册';
+const TRAVEL_CAPTION = '点击开启旅行';
 ---
 <SiteLayout title="ANeko Home - 关于">
   <SiteNav />
@@ -33,107 +33,104 @@ const travelCaption = '点击开启旅行';
       from, to { visibility: hidden; }
     }
   </style>
-  <main class="about-route" data-about-page data-about-reveal-pending aria-label={translate(aboutLabel, locale)}>
+  <main class="about-route" data-about-page data-about-reveal-pending aria-label={translate(ABOUT_LABEL, locale)}>
     <div class="about-content-position">
       <section class="about-content">
         <div class="about-paragraphs">
-          <AboutRichText delay={0} content={[
-            { text: '擅长将' },
-            { text: '目标', ink: true },
-            { text: '与', },
-            { text: '需求', ink: true },
-            { text: '，转化为清晰直观的界面' },
-          ]} />
-          <AboutRichText delay={0.26} content={[
-            { text: '喜欢尝试新东西 ' },
-            { text: '\n' },
-            { text: '看到有意思的' },
-            { text: '作品' },
-            { text: '，我常会好奇 ' },
-            { text: '\n' },
-            { text: '它是怎么做出来的 ' },
-          ]} />
+          <AboutRichText content={[{ text: '擅长将' }]} />
         </div>
         <GitHubWidget initialLanguage={locale} client:visible />
       </section>
     </div>
-    <a class="about-globe-slot" href={localizedPath('/travel', locale)} aria-label={translate(galleryLabel, locale)} data-about-globe>
-      <TravelGlobe initialLanguage={locale} client:load transition:persist="travel-globe" /><span>{translate(travelCaption, locale)}</span>
+    <a class="about-globe-slot" href={localizedPath('/travel', locale)} aria-label={translate(TRAVEL_GALLERY_LABEL, locale)} data-about-globe>
+      <TravelGlobe initialLanguage={locale} client:load transition:persist="travel-globe" /><span>{translate(TRAVEL_CAPTION, locale)}</span>
     </a>
     <div class="about-bottom-fade" aria-hidden="true"></div>
   </main>
 </SiteLayout>
 <script>
   import { setupAboutReveals } from '../scripts/about-reveal';
-  let cleanupAbout = () => {};
-  let currentRoute: HTMLElement | null = null;
-  const setupAbout = () => {
-    const route = document.querySelector<HTMLElement>('[data-about-page]');
-    if (!route || route === currentRoute) return;
-    cleanupAbout();
-    currentRoute = route;
-    const globe = document.querySelector<HTMLAnchorElement>('[data-about-globe]');
-    globe?.addEventListener('click', () => {
-      const rect = globe.getBoundingClientRect();
-      try { sessionStorage.setItem('gabriel:travel-origin', JSON.stringify({ x: (rect.left + rect.width / 2) / innerWidth, y: (rect.top + rect.height / 2) / innerHeight, scrollY, at: Date.now() })); } catch {}
-    });
+  let disposeAboutPage: (() => void) | undefined;
+  let activeAboutPage: HTMLElement | null = null;
+
+  function initializeAboutPage() {
+    const page = document.querySelector<HTMLElement>('[data-about-page]');
+    if (!page || page === activeAboutPage) return;
+    disposeAboutPage?.();
+    activeAboutPage = page;
+
+    const globeLink = page.querySelector<HTMLAnchorElement>('[data-about-globe]');
+    function rememberTravelOrigin() {
+      if (!globeLink) return;
+      const bounds = globeLink.getBoundingClientRect();
+      try {
+        sessionStorage.setItem('gabriel:travel-origin', JSON.stringify({
+          x: (bounds.left + bounds.width / 2) / innerWidth,
+          y: (bounds.top + bounds.height / 2) / innerHeight,
+          scrollY,
+          at: Date.now(),
+        }));
+      } catch {}
+    }
+    globeLink?.addEventListener('click', rememberTravelOrigin);
     try {
       if (sessionStorage.getItem('gabriel:travel-return') === 'true') {
         sessionStorage.removeItem('gabriel:travel-return');
-        const saved = JSON.parse(sessionStorage.getItem('gabriel:travel-origin') || 'null');
-        if (saved) requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, saved.scrollY || 0)));
+        const travelOrigin = JSON.parse(sessionStorage.getItem('gabriel:travel-origin') ?? 'null');
+        if (travelOrigin) requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, travelOrigin.scrollY || 0)));
       }
     } catch {}
-    let disposed = false;
-    let resizeFrame = 0;
-    const measureHeader = () => {
-      cancelAnimationFrame(resizeFrame);
-      resizeFrame = requestAnimationFrame(() => {
-        if (disposed || window.innerWidth <= 768) return;
-        const anchors = [...document.querySelectorAll<HTMLElement>('[data-about-header-anchor]')];
-        const bottom = anchors.reduce((value, anchor) => Math.max(value, anchor.getBoundingClientRect().bottom + window.scrollY), 0);
-        route.style.setProperty('--about-header-bottom', Math.ceil(bottom) + 'px');
+
+    let headerMeasureFrame = 0;
+    const header = document.querySelector<HTMLElement>('[data-about-author]');
+    const scheduleHeaderMeasurement = () => {
+      cancelAnimationFrame(headerMeasureFrame);
+      headerMeasureFrame = requestAnimationFrame(() => {
+        if (!header || window.innerWidth <= 768 || page !== activeAboutPage) return;
+        const anchors = header.querySelectorAll<HTMLElement>('[data-about-header-anchor]');
+        let headerBottom = 0;
+        for (const anchor of anchors) {
+          headerBottom = Math.max(headerBottom, anchor.getBoundingClientRect().bottom + window.scrollY);
+        }
+        page.style.setProperty('--about-header-bottom', `${Math.ceil(headerBottom)}px`);
       });
     };
-    const header = document.querySelector<HTMLElement>('[data-about-author]');
-    const headerObserver = new ResizeObserver(measureHeader);
+    const headerObserver = new ResizeObserver(scheduleHeaderMeasurement);
     if (header) headerObserver.observe(header);
-    window.addEventListener('resize', measureHeader);
-    measureHeader();
-    const stopReveals = setupAboutReveals(route);
-    cleanupAbout = () => {
-      disposed = true; cancelAnimationFrame(resizeFrame); headerObserver.disconnect();
-      window.removeEventListener('resize', measureHeader); stopReveals();
+    window.addEventListener('resize', scheduleHeaderMeasurement);
+    scheduleHeaderMeasurement();
+
+    const disposeReveals = setupAboutReveals(page);
+    disposeAboutPage = () => {
+      cancelAnimationFrame(headerMeasureFrame);
+      headerObserver.disconnect();
+      window.removeEventListener('resize', scheduleHeaderMeasurement);
+      globeLink?.removeEventListener('click', rememberTravelOrigin);
+      disposeReveals();
     };
-  };
-  document.addEventListener('astro:page-load', setupAbout);
+  }
+  document.addEventListener('astro:page-load', initializeAboutPage);
   document.addEventListener('astro:before-swap', () => {
-    cleanupAbout();
-    currentRoute = null;
+    disposeAboutPage?.();
+    disposeAboutPage = undefined;
+    activeAboutPage = null;
   });
-  if (document.readyState === 'complete') setupAbout();
+  if (document.readyState === 'complete') initializeAboutPage();
 </script>
 <style>
-  .about-globe-slot { display: block; }
   .about-author { position: absolute; top: 0; left: 25.7rem; z-index: 50; height: 100svh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 5rem; pointer-events: none; }
-  .about-author-heading { pointer-events: auto; }
-  .about-author-heading h1, .about-author-heading p { width: 40rem; font-size: 3.2rem; line-height: 1; font-weight: 400; letter-spacing: 0; white-space: nowrap; }
-  .about-author-heading h1 { color: #1a1a1a; }
-  .about-author-heading p { color: #9f9f9f; }
   .about-author-actions { pointer-events: auto; }
   .about-route { position: relative; z-index: 10; min-height: 100svh; width: 100%; padding-bottom: 21.217rem; background: #f6f6f6; }
   .about-content-position { padding: calc(var(--about-header-bottom, 50svh + 8.8rem) + 4rem) 0 0 25.7rem; }
   .about-content { display: flex; flex-direction: column; gap: clamp(32px, 5rem, 64px); width: 57.1rem; }
-  .about-paragraphs { display: flex; flex-direction: column; gap: 2.4rem; }
-  .about-globe-slot { position: fixed; top: 50%; right: 10rem; z-index: 10; width: 40rem; height: 40rem; transform: translateY(-50%); }
+  .about-paragraphs { padding-bottom: 2.4rem; }
+  .about-globe-slot { display: block; position: fixed; top: 50%; right: 10rem; z-index: 10; width: 40rem; height: 40rem; transform: translateY(-50%); }
   .about-globe-slot :global(.travel-globe) { width: 100%; height: 100%; }
   .about-globe-slot > span { position: absolute; top: calc(75.8666% + 3.5rem); left: 50%; transform: translateX(-50%); color: rgba(10,10,10,.3); font-size: 1.4rem; white-space: nowrap; pointer-events: none; }
   .about-bottom-fade { position: fixed; inset: auto 0 0; height: 8rem; z-index: 40; pointer-events: none; background: linear-gradient(to top,rgba(246,246,246,.65) 0%,rgba(246,246,246,.65) 40%,rgba(246,246,246,.39) 60%,rgba(246,246,246,.13) 80%,rgba(246,246,246,0) 52%); }
   @media (min-width: 1920px) { .about-globe-slot { width: 42rem; height: 42rem; } }
   @media (max-width: 768px) {
     .about-author { inset: 0; width: 100%; height: 100svh; align-items: center; justify-content: flex-start; gap: 0; padding-top: 6rem; }
-    .about-author-heading { text-align: center; }
-    .about-author-heading h1, .about-author-heading p { width: auto; font-size: 1.8rem; }
     .about-author-actions { position: fixed; left: 50%; bottom: 4rem; transform: translateX(-50%); }
     .about-route { padding-bottom: 13rem; }
     .about-content-position { padding: 14rem 4.4rem 0; }
@@ -142,5 +139,4 @@ const travelCaption = '点击开启旅行';
     .about-globe-slot > span { display: none; }
     .about-bottom-fade { height: 16rem; }
   }
-  @media (prefers-reduced-motion: reduce) { .about-route { animation: none; } }
 </style>

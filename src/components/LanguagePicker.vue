@@ -2,19 +2,19 @@
 import { computed } from 'vue';
 import { navigate } from 'astro:transitions/client';
 import { useLanguage } from '../lib/language';
-import { languagePreferenceKey, localizedPath, type Language } from '../lib/locale';
+import { LANGUAGE_PREFERENCE_KEY, localizedPath, type Language } from '../lib/locale';
 
 const props = defineProps<{ initialLanguage: Language }>();
 const { language, t } = useLanguage(props.initialLanguage);
 const nextLanguage = computed<Language>(() => language.value === 'en' ? 'zh-CN' : 'en');
 const switchLabel = computed(() => t(nextLanguage.value === 'zh-CN' ? '切换到简体中文' : '切换到英文'));
 
-const switchLanguage = () => {
-  const value = nextLanguage.value;
-  try { localStorage.setItem(languagePreferenceKey, value); } catch {}
+function switchLanguage() {
+  const destinationLanguage = nextLanguage.value;
+  try { localStorage.setItem(LANGUAGE_PREFERENCE_KEY, destinationLanguage); } catch {}
   const { pathname, search, hash } = location;
-  void navigate(localizedPath(pathname, value) + search + hash);
-};
+  void navigate(localizedPath(pathname, destinationLanguage) + search + hash);
+}
 </script>
 
 <template>

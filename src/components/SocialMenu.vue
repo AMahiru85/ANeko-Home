@@ -3,38 +3,51 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import ButtonIcon from './ButtonIcon.vue';
 import ButtonMagnet from './ButtonMagnet.vue';
 import { BUTTON_ROTATE_SPRING, EASE_IN_OUT_CIRC, EASE_OUT_CUBIC, useButtonMotion } from '../lib/button-motion';
-import { subscribeHomeIntro } from '../lib/home-intro';
+import { subscribeHomeIntro, type HomeIntroSnapshot } from '../lib/home-intro';
 import { navigate } from 'astro:transitions/client';
 import { useLanguage } from '../lib/language';
 import { isAboutPath, isHomePath, localizedPath, type Language } from '../lib/locale';
 
-const props=withDefaults(defineProps<{about?:boolean;initialLanguage:Language}>(),{about:false});
+const props = defineProps<{ isAboutPage: boolean; initialLanguage: Language }>();
 const { language, t } = useLanguage(props.initialLanguage);
-const about=ref(props.about);
+const about=ref(props.isAboutPage);
 const returning=ref(false);
-const open=ref(props.about),renderContacts=ref(props.about),mobile=ref(false),emailHover=ref(false);
+const open=ref(props.isAboutPage),renderContacts=ref(props.isAboutPage),mobile=ref(false),emailHover=ref(false);
 const wrapper=ref<HTMLElement|null>(null);
 const toggleRoute=ref<HTMLElement|null>(null);
 const toggleButton=ref<HTMLElement|null>(null);
 const introElement=ref<HTMLElement|null>(null);
 const contactRow=ref<HTMLElement|null>(null),chatIcon=ref<HTMLElement|null>(null),closeIcon=ref<HTMLElement|null>(null),backIcon=ref<HTMLElement|null>(null);
-const introOpacity=ref(props.about?1:0),introY=ref(props.about?0:28);
-const rotate=useButtonMotion(props.about?-90:0),rowShift=useButtonMotion(0);
-const initialChatStyle=props.about?'transform:scale(.5);opacity:0':'transform:scale(1);opacity:1';
-const initialBackStyle=props.about?'transform:scale(1);opacity:1':'transform:scale(.5);opacity:0';
-const initialContactsStyle=ref(props.about?'opacity:1;translate:-5.8rem 0':'opacity:0;translate:0 0');
-const initialToggleRouteStyle=props.about?'translate:-5.8rem 0':'translate:0 0';
-const toggleSurfaceStyle=ref(props.about?'background-color:#000;border-radius:2.7rem':'background-color:#fff;border-radius:1.5rem');
-const email='gbeaugonin@gmail.com';
-const itemMotion=[0,1,2].map(()=>({x:useButtonMotion(props.about?0:-10),rotate:useButtonMotion(props.about?0:80),scale:useButtonMotion(props.about?1:.8),opacity:useButtonMotion(props.about?1:0),blur:useButtonMotion(props.about?0:2)}));
-const contacts=computed(()=>[
-  {name:t(mobile.value?'发送邮件':'复制邮箱'),icon:'email' as const,href:'mailto:'+email},
-  {name:'X (Twitter)',icon:'x' as const,href:'https://x.com/gabrielbgnn'},
-  {name:'LinkedIn',icon:'linkedin' as const,href:'https://www.linkedin.com/in/gbeaugonin/'},
-]);
+const introOpacity = ref(props.isAboutPage ? 1 : 0);
+const introY = ref(props.isAboutPage ? 0 : 28);
+const toggleRotation = useButtonMotion(props.isAboutPage ? -90 : 0);
+const initialChatStyle = props.isAboutPage ? 'transform:scale(.5);opacity:0' : 'transform:scale(1);opacity:1';
+const initialBackStyle = props.isAboutPage ? 'transform:scale(1);opacity:1' : 'transform:scale(.5);opacity:0';
+const initialContactsStyle = ref(props.isAboutPage ? 'opacity:1;translate:-5.8rem 0' : 'opacity:0;translate:0 0');
+const initialToggleRouteStyle = props.isAboutPage ? 'translate:-5.8rem 0' : 'translate:0 0';
+const toggleSurfaceStyle = ref(props.isAboutPage ? 'background-color:#000;border-radius:2.7rem' : 'background-color:#fff;border-radius:1.5rem');
+const EMAIL_ADDRESS = 'gbeaugonin@gmail.com';
+const CONTACT_SPRING = { stiffness: 200, damping: 17 };
+const CONTACT_LINKS = [
+  { icon: 'email', href: 'mailto:' + EMAIL_ADDRESS },
+  { icon: 'x', href: 'https://x.com/gabrielbgnn', name: 'X (Twitter)' },
+  { icon: 'linkedin', href: 'https://www.linkedin.com/in/gbeaugonin/', name: 'LinkedIn' },
+] as const;
+const contacts = computed(() => CONTACT_LINKS.map(contact => ({
+  ...contact,
+  name: contact.icon === 'email' ? t(mobile.value ? '发送邮件' : '复制邮箱') : contact.name,
+})));
+const itemMotion = CONTACT_LINKS.map(() => ({
+  x: useButtonMotion(props.isAboutPage ? 0 : -10),
+  rotate: useButtonMotion(props.isAboutPage ? 0 : 80),
+  scale: useButtonMotion(props.isAboutPage ? 1 : .8),
+  opacity: useButtonMotion(props.isAboutPage ? 1 : 0),
+  blur: useButtonMotion(props.isAboutPage ? 0 : 2),
+}));
 let parent:HTMLElement|null=null,previousTranslate='',toastTimer=0,toggleGeneration=0,contactsGeneration=0,returnFrame=0;
 let activeRowAnimation:Animation|undefined;
 let rowShiftTarget:number|undefined;
+let rowTranslateX = 0;
 const elementAnimations=new Map<HTMLElement,Map<string,{target:string;duration:number;easing:string;animation?:Animation}>>();
 let introAnimation:Animation|undefined;
 let stopIntro=()=>{};
@@ -97,7 +110,7 @@ const animateContacts=(visible:boolean)=>{
     animateElement(node,'translate',(visible&&about.value?-5.8*rootSize():0)+'px 0',visible?450:250),
   ].filter((animation):animation is Animation=>!!animation);
   const tracks=itemMotion.flatMap((item,index)=>{
-    const delay=(visible?index:2-index)*.05;
+    const delay=(visible?index:itemMotion.length-1-index)*.05;
     const axes=[{axis:item.x,target:visible?0:-10,delay},{axis:item.opacity,target:visible?1:0,delay}];
     if(mobile.value){item.rotate.motion.set(0);item.scale.motion.set(1);item.blur.motion.set(0);}
     else axes.push({axis:item.rotate,target:visible?0:80,delay},{axis:item.scale,target:visible?1:.8,delay},{axis:item.blur,target:visible?0:2,delay});
@@ -116,7 +129,7 @@ const animateContacts=(visible:boolean)=>{
   };
   animations.forEach(animation=>{void animation.finished.then(settled,settled);});
   tracks.forEach(({axis,target,delay})=>{
-    axis.motion.spring(target,{stiffness:200,damping:17},delay,settled);
+    axis.motion.spring(target,CONTACT_SPRING,delay,settled);
   });
 };
 const updateRowShift=()=>{
@@ -125,18 +138,17 @@ const updateRowShift=()=>{
   rowShiftTarget=shift;
   const current=parent?getComputedStyle(parent).translate.split(' ')[0]:'0';
   const parsed=Number.parseFloat(current);
-  const start=Number.isFinite(parsed)?parsed:rowShift.value.value;
-  rowShift.motion.stop();
+  const start=Number.isFinite(parsed)?parsed:rowTranslateX;
   activeRowAnimation?.cancel();
   activeRowAnimation=undefined;
-  if(reduced()){rowShift.motion.set(shift);parent?.style.setProperty('translate',shift+'px 0');return;}
+  if(reduced()){rowTranslateX=shift;parent?.style.setProperty('translate',shift+'px 0');return;}
   if(parent){
     const target=parent;
     const animation=target.animate([{translate:start+'px 0'},{translate:shift+'px 0'}],{duration:450,easing:EASE_OUT_CUBIC,fill:'both'});
     activeRowAnimation=animation;
     animation.onfinish=()=>{
       if(activeRowAnimation!==animation||parent!==target)return;
-      rowShift.motion.set(shift);target.style.setProperty('translate',shift+'px 0');
+      rowTranslateX=shift;target.style.setProperty('translate',shift+'px 0');
       activeRowAnimation=undefined;animation.cancel();
     };
   }
@@ -150,7 +162,7 @@ watch([about,open,returning],async([,value],[,wasOpen])=>{
   const generation=++toggleGeneration;
   updateModeIcons();
   updateToggleSurface();
-  if(value!==wasOpen)rotate.motion.spring(value?-90:0,BUTTON_ROTATE_SPRING);
+  if(value!==wasOpen)toggleRotation.motion.spring(value?-90:0,BUTTON_ROTATE_SPRING);
   animateElement(toggleRoute.value,'translate',(about.value?-5.8*rootSize():0)+'px 0',450);
   updateRowShift();
   if(value===wasOpen){
@@ -175,7 +187,7 @@ const resize=()=>{
   animateElement(row,'translate',(open.value&&about.value?-5.8*rootSize():0)+'px 0',open.value?450:250);
   if(wasMobile!==mobile.value&&row)animateContacts(open.value);
 };
-const syncHomeIntro=(snapshot:{stage:number;playing:boolean})=>{
+const syncHomeIntro=(snapshot:HomeIntroSnapshot)=>{
   const visible=!snapshot.playing||snapshot.stage>=2;
   if(visible===lastIntroVisible)return;
   lastIntroVisible=visible;
@@ -192,14 +204,14 @@ const syncHomeIntro=(snapshot:{stage:number;playing:boolean})=>{
 const copyEmail=async()=>{
   let copied=false;
   try{
-    if(navigator.clipboard?.writeText&&window.isSecureContext){await navigator.clipboard.writeText(email);copied=true;}
+    if(navigator.clipboard?.writeText&&window.isSecureContext){await navigator.clipboard.writeText(EMAIL_ADDRESS);copied=true;}
     else{
-      const textarea=document.createElement('textarea');textarea.value=email;textarea.readOnly=true;
+      const textarea=document.createElement('textarea');textarea.value=EMAIL_ADDRESS;textarea.readOnly=true;
       Object.assign(textarea.style,{position:'fixed',top:'0',left:'0',opacity:'0'});document.body.append(textarea);textarea.focus();textarea.select();
       copied=document.execCommand('copy');textarea.remove();
     }
   }catch{}
-  toast.value=copied?t('已复制到剪贴板'):t('无法复制，请手动复制：')+email;
+  toast.value=copied?t('已复制到剪贴板'):t('无法复制，请手动复制：')+EMAIL_ADDRESS;
   clearTimeout(toastTimer);toastTimer=window.setTimeout(()=>{toast.value='';},4000);
 };
 const refreshParent=()=>{
@@ -270,15 +282,15 @@ onUnmounted(()=>{
 </script>
 
 <template>
-  <div ref="wrapper" class="social-wrap source-social">
+  <div ref="wrapper" class="source-social">
     <div ref="toggleRoute" class="source-social-toggle-route" :style="initialToggleRouteStyle">
     <div ref="introElement" class="source-social-intro" :style="{opacity:introOpacity,transform:'translateY('+introY+'px)'}">
       <ButtonMagnet>
-        <button ref="toggleButton" class="social-button source-social-toggle" :class="{'source-social-open':open||about}" type="button" :style="[toggleSurfaceStyle,{transform:'rotate('+rotate.value.value+'deg)'}]" :aria-expanded="about?undefined:open" :aria-label="t(about?'返回主页':open?'收起社交链接':'展开社交链接')" @click="toggle">
+        <button ref="toggleButton" class="social-button source-social-toggle" :class="{'source-social-open':open||about}" type="button" :style="[toggleSurfaceStyle,{transform:'rotate('+toggleRotation.value.value+'deg)'}]" :aria-expanded="about?undefined:open" :aria-label="t(about?'返回主页':open?'收起社交链接':'展开社交链接')" @click="toggle">
           <span class="source-social-icon-mask" aria-hidden="true">
-            <span ref="chatIcon" data-icon="chat" class="source-social-toggle-icon" :style="initialChatStyle"><ButtonIcon name="chat" color="#1a1a1a" /></span>
-            <span ref="closeIcon" data-icon="close" class="source-social-toggle-icon" style="transform:scale(.5);opacity:0"><ButtonIcon name="close" color="#fff" /></span>
-            <span ref="backIcon" data-icon="back" class="source-social-toggle-icon" :style="initialBackStyle"><span style="display:inline-flex;transform:rotate(90deg)"><ButtonIcon name="back" color="#f6f6f6" /></span></span>
+            <span ref="chatIcon" class="source-social-toggle-icon" :style="initialChatStyle"><ButtonIcon name="chat" color="#1a1a1a" /></span>
+            <span ref="closeIcon" class="source-social-toggle-icon" style="transform:scale(.5);opacity:0"><ButtonIcon name="close" color="#fff" /></span>
+            <span ref="backIcon" class="source-social-toggle-icon" :style="initialBackStyle"><span style="display:inline-flex;transform:rotate(90deg)"><ButtonIcon name="back" color="#f6f6f6" /></span></span>
           </span>
         </button>
       </ButtonMagnet>

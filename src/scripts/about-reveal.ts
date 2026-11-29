@@ -1,147 +1,167 @@
-// Reconstruct Dr/sF/aF without discarding rich links and color fragments.
-type Piece = { kind: 'node'; node: HTMLElement } | { kind: 'break'; blankLines: number };
-type BlockState = { element: HTMLElement; original: Node[]; played: boolean; tracks: HTMLElement[]; animations: Animation[]; timer: number };
-const motion = { duration: 550, lineStagger: 55, ease: 'cubic-bezier(.215,.61,.355,1)' };
-const originalNodes = new WeakMap<HTMLElement, Node[]>();
+type LineItem = { kind: 'node'; node: HTMLElement } | { kind: 'break'; blankLines: number };
+type RevealState = {
+  element: HTMLElement;
+  fragments: HTMLElement[];
+  hasPlayed: boolean;
+  tracks: HTMLElement[];
+  animations: Animation[];
+};
+
+const LINE_REVEAL_OPTIONS = { duration: 550, easing: 'cubic-bezier(.215,.61,.355,1)', fill: 'both' } as const;
+const LINE_STAGGER_MS = 55;
+const HIDDEN_LINE_TRANSFORM = 'translateY(1.15em)';
 
 export function setupAboutReveals(root: HTMLElement) {
-  let disposed = false;
-  let initialized = false;
+  let isDisposed = false;
   let resizeFrame = 0;
-  const states = [...root.querySelectorAll<HTMLElement>('[data-about-rich-text]')].map((element): BlockState => ({
-    element, original: originalNodes.get(element) ?? [...element.childNodes].map((node) => node.cloneNode(true)), played: false, tracks: [], animations: [], timer: 0,
+  const states = [...root.querySelectorAll<HTMLElement>('[data-about-rich-text]')].map((element): RevealState => ({
+    element,
+    fragments: [...element.children].map((fragment) => fragment.cloneNode(true) as HTMLElement),
+    hasPlayed: false,
+    tracks: [],
+    animations: [],
   }));
-  states.forEach((state)=>originalNodes.set(state.element,state.original));
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const segmenter = document.documentElement.lang === 'zh-CN' && typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter('zh-CN', { granularity: 'word' })
+    : undefined;
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       if (!entry.isIntersecting) return;
-      const state = states.find((item) => item.element === entry.target);
-      if (state) play(state, 0);
+      const state = states.find((block) => block.element === entry.target);
+      if (state) revealLines(state);
       observer.unobserve(entry.target);
     });
   }, { threshold: .12, rootMargin: '0px 0px -6% 0px' });
 
-  function play(state: BlockState, delay: number) {
-    if (state.played || disposed) return;
-    state.played = true;
-    state.timer = window.setTimeout(() => {
-      state.tracks.forEach((track, index) => {
-        track.style.willChange = 'transform';
-        const animation = track.animate([{ transform: 'translateY(1.15em)' }, { transform: 'translateY(0em)' }], {
-          duration: motion.duration, delay: index * motion.lineStagger, easing: motion.ease, fill: 'both',
-        });
-        state.animations.push(animation);
-        animation.finished.then(() => { track.style.willChange = ''; }).catch(() => {});
+  function revealLines(state: RevealState) {
+    if (state.hasPlayed || isDisposed) return;
+    state.hasPlayed = true;
+    state.tracks.forEach((track, lineIndex) => {
+      track.style.willChange = 'transform';
+      const animation = track.animate([{ transform: HIDDEN_LINE_TRANSFORM }, { transform: 'translateY(0em)' }], {
+        ...LINE_REVEAL_OPTIONS,
+        delay: lineIndex * LINE_STAGGER_MS,
       });
-    }, Math.max(0, delay) * 1000);
+      state.animations.push(animation);
+      void animation.finished.then(() => { track.style.willChange = ''; }, () => {});
+    });
   }
 
-  function split(state: BlockState, initial: boolean) {
+  function layoutLines(state: RevealState, isInitialLayout: boolean) {
     const { element } = state;
     state.animations.forEach((animation) => animation.cancel());
     state.animations = [];
-    const pieces: Piece[] = [];
-    element.replaceChildren(...state.original.map((node) => node.cloneNode(true)));
-    const measure = document.createDocumentFragment();
-    [...element.childNodes].forEach((part) => {
-      if (!(part instanceof HTMLElement)) return;
-      if (part.tagName === 'A') {
-        part.style.whiteSpace = 'nowrap';
-        measure.append(part);
-        pieces.push({ kind: 'node', node: part });
-        return;
+    const lineItems: LineItem[] = [];
+    const measurementContent = document.createDocumentFragment();
+    for (const fragment of state.fragments) {
+      if (fragment.tagName === 'A') {
+        const link = fragment.cloneNode(true) as HTMLElement;
+        link.style.whiteSpace = 'nowrap';
+        measurementContent.append(link);
+        lineItems.push({ kind: 'node', node: link });
+        continue;
       }
-      const text = part.textContent ?? '';
-      const tokens = document.documentElement.lang === 'zh-CN'
-        ? [...new Intl.Segmenter('zh-CN', { granularity: 'word' }).segment(text)].map(segment => segment.segment)
+      const text = fragment.textContent ?? '';
+      const tokens = segmenter
+        ? Array.from(segmenter.segment(text), ({ segment }) => segment)
         : text.split(/(\n+|[^\S\n]+)/).filter(Boolean);
-      tokens.forEach((token) => {
+      for (const token of tokens) {
         if (/^\n+$/.test(token)) {
-          pieces.push({ kind: 'break', blankLines: Math.max(0, token.length - 1) });
-          for (let index = 0; index < token.length; index++) measure.append(document.createElement('br'));
+          lineItems.push({ kind: 'break', blankLines: token.length - 1 });
+          for (let index = 0; index < token.length; index++) measurementContent.append(document.createElement('br'));
         } else {
-          const node = part.cloneNode(false) as HTMLElement;
+          const node = fragment.cloneNode(false) as HTMLElement;
           node.textContent = token;
           if (!/^[^\S\n]+$/.test(token)) node.style.whiteSpace = 'nowrap';
-          pieces.push({ kind: 'node', node });
-          measure.append(node);
+          lineItems.push({ kind: 'node', node });
+          measurementContent.append(node);
         }
-      });
-    });
-    element.replaceChildren(measure);
+      }
+    }
+    element.replaceChildren(measurementContent);
+
+    // Group the rendered tokens by their measured line before adding the animation wrappers.
     const lines: (HTMLElement[] | number)[] = [];
-    let line: HTMLElement[] = [];
-    let top = Number.NaN;
-    const finish = () => { if (line.length) lines.push(line); line = []; top = Number.NaN; };
-    pieces.forEach((piece) => {
-      if (piece.kind === 'break') { finish(); if (piece.blankLines) lines.push(piece.blankLines); return; }
-      const nodeTop = piece.node.offsetTop;
-      if (!Number.isNaN(top) && Math.abs(nodeTop - top) > 1) finish();
-      if (Number.isNaN(top)) top = nodeTop;
-      line.push(piece.node);
-    });
-    finish();
+    let currentLine: HTMLElement[] = [];
+    let lineTop: number | undefined;
+    function finishLine() {
+      if (currentLine.length) lines.push(currentLine);
+      currentLine = [];
+      lineTop = undefined;
+    }
+    for (const item of lineItems) {
+      if (item.kind === 'break') {
+        finishLine();
+        if (item.blankLines) lines.push(item.blankLines);
+        continue;
+      }
+      const nodeTop = item.node.offsetTop;
+      if (lineTop !== undefined && Math.abs(nodeTop - lineTop) > 1) finishLine();
+      lineTop ??= nodeTop;
+      currentLine.push(item.node);
+    }
+    finishLine();
+
     state.tracks = [];
-    const output = document.createDocumentFragment();
-    lines.forEach((nodes) => {
-      if (typeof nodes === 'number') {
+    const revealContent = document.createDocumentFragment();
+    for (const line of lines) {
+      if (typeof line === 'number') {
         const spacer = document.createElement('span');
         spacer.className = 'about-line-spacer';
         spacer.setAttribute('aria-hidden', 'true');
-        spacer.style.height = (nodes * 1.2) + 'em';
-        output.append(spacer);
-        return;
+        spacer.style.height = `${line * 1.2}em`;
+        revealContent.append(spacer);
+        continue;
       }
       const clip = document.createElement('span');
       const track = document.createElement('span');
       clip.className = 'about-line-clip';
       track.className = 'about-line-track';
-      track.append(...nodes);
+      track.append(...line);
       clip.append(track);
-      output.append(clip);
+      revealContent.append(clip);
       state.tracks.push(track);
-      track.style.transform = state.played ? '' : 'translateY(1.15em)';
-    });
-    element.replaceChildren(output);
-    if (state.played) return;
-    const rect = element.getBoundingClientRect();
-    if (initial && rect.bottom > 0 && rect.top < window.innerHeight) play(state, Number(element.dataset.baseDelay) || 0);
+      if (!state.hasPlayed) track.style.transform = HIDDEN_LINE_TRANSFORM;
+    }
+    element.replaceChildren(revealContent);
+    if (state.hasPlayed) return;
+    const bounds = element.getBoundingClientRect();
+    if (isInitialLayout && bounds.bottom > 0 && bounds.top < window.innerHeight) revealLines(state);
     else observer.observe(element);
   }
 
-  const ready = async () => {
+  function scheduleLineLayout() {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(() => {
+      if (!isDisposed && !reducedMotion.matches) states.forEach((state) => layoutLines(state, false));
+    });
+  }
+
+  async function prepareReveals() {
     try {
-      if (reduced.matches) return;
+      if (reducedMotion.matches) return;
       await document.fonts.ready;
-      if (disposed || reduced.matches) return;
+      if (isDisposed || reducedMotion.matches) return;
 
       // Once the text is visible, leave it visible even if the fonts arrived late.
       const firstBlock = states[0]?.element;
-      const canReveal = root.hasAttribute('data-about-reveal-pending')
-        && firstBlock && getComputedStyle(firstBlock).visibility === 'hidden';
-      if (canReveal) {
-        states.forEach(state => split(state, true));
-        initialized = true;
-      }
+      if (!root.hasAttribute('data-about-reveal-pending') || !firstBlock || getComputedStyle(firstBlock).visibility !== 'hidden') return;
+      states.forEach((state) => layoutLines(state, true));
+      window.addEventListener('resize', scheduleLineLayout);
     } finally {
       root.removeAttribute('data-about-reveal-pending');
     }
-  };
-  const resize = () => {
-    cancelAnimationFrame(resizeFrame);
-    resizeFrame = requestAnimationFrame(() => { if (initialized && !disposed && !reduced.matches) states.forEach((state) => split(state, false)); });
-  };
-  window.addEventListener('resize', resize);
-  ready();
+  }
+
+  void prepareReveals();
   return () => {
-    if (disposed) return;
-    disposed = true;
+    if (isDisposed) return;
+    isDisposed = true;
     observer.disconnect();
     cancelAnimationFrame(resizeFrame);
-    window.removeEventListener('resize', resize);
+    window.removeEventListener('resize', scheduleLineLayout);
     states.forEach((state) => {
-      window.clearTimeout(state.timer);
       // The outgoing page remains visible during its route fade. Keep each
       // line at its current position when its entrance animation is cancelled.
       const transforms = state.tracks.map((track) => getComputedStyle(track).transform);

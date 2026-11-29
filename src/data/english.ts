@@ -1,9 +1,8 @@
-export const english: Record<string, string> = {
+export const ENGLISH_TRANSLATIONS: Readonly<Record<string, string>> = {
   '主页': 'Home',
   '关于': 'About',
   '旅行': 'Travel',
   '网站导航': 'Site',
-  '全栈开发工程师': 'Full Stack Developer',
   '切换到简体中文': 'Switch to Simplified Chinese',
   '切换到英文': 'Switch to English',
   '查看关于页面': 'Open About Page',
@@ -28,12 +27,6 @@ export const english: Record<string, string> = {
   '项目': 'Project',
   '共': 'of',
   '预览': 'preview',
-  '屡获殊荣的用户体验设计师': 'Award-winning UX Designer',
-  '，将商业目标、用户需求与复杂问题，转化为清晰直观的界面。': ', turning business goals, user needs, and messy problems into interfaces that feel obvious.',
-  '毕业于 ': 'After studying at ',
-  '，曾与 ': ', I worked alongside sharp designers and developers at ',
-  '和': '&',
-  ' 的优秀设计师和开发者合作，打造令人印象深刻的网站。': ', crafting impactful websites.',
   'GitHub 资料与贡献': 'GitHub profile and contributions',
   '正在加载 GitHub 数据': 'Loading GitHub data',
   '刷新 GitHub 数据': 'Refresh GitHub data',
@@ -49,8 +42,4 @@ export const english: Record<string, string> = {
   '正在加载': 'Loading',
   '暂时无法加载': 'Temporarily unavailable',
   '暂无公开贡献': 'No public contributions',
-  'Gabriel Beaugonin — 用户体验设计师': 'Gabriel Beaugonin — UX Designer',
-  'Gabriel Beaugonin — 关于': 'Gabriel Beaugonin — About',
-  '旅行 — Gabriel Beaugonin': 'Travel — Gabriel Beaugonin',
-  '旅居巴黎的获奖用户体验设计师 Gabriel Beaugonin 的作品集，包含精选项目、所获荣誉和联系方式。': 'Portfolio of Gabriel Beaugonin, award-winning UX designer based in Paris. Selected work, recognitions, and contact.',
 };

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { githubProfileUrl, githubUsername, useGitHubProfile } from '../lib/github-profile';
+import { GITHUB_PROFILE_URL, GITHUB_USERNAME, useGitHubProfile } from '../lib/github-profile';
 import { useLanguage } from '../lib/language';
 import type { Language } from '../lib/locale';
 
@@ -8,13 +8,13 @@ const props = defineProps<{ initialLanguage: Language }>();
 const { t } = useLanguage(props.initialLanguage);
 const { data, loading, refresh } = useGitHubProfile();
 const refreshLabel = computed(() => t(loading.value ? '正在加载 GitHub 数据' : '刷新 GitHub 数据'));
-const unavailable = '暂时无法加载';
+const UNAVAILABLE_MESSAGE = '暂时无法加载';
 const containsHan = (text: string) => /\p{Script=Han}/u.test(text);
 const calendar = computed(() => {
   const days = data.value.contributions?.days ?? [];
   if (!days.length) return [];
-  const leading = new Date(days[0].date + 'T00:00:00Z').getUTCDay();
-  return [...Array<null>(leading).fill(null), ...days];
+  const leadingDays = new Date(days[0].date + 'T00:00:00Z').getUTCDay();
+  return [...Array<null>(leadingDays || 0).fill(null), ...days];
 });
 </script>
 
@@ -24,9 +24,9 @@ const calendar = computed(() => {
       <div class="profile-header">
         <img v-if="data.profile?.avatar" class="avatar" :src="data.profile.avatar" alt="" width="40" height="40" loading="lazy" decoding="async" />
         <div class="identity">
-          <p v-if="data.profile?.name && data.profile.name !== githubUsername" class="profile-name"
+          <p v-if="data.profile?.name && data.profile.name !== GITHUB_USERNAME" class="profile-name"
             :class="{ 'chinese-text': containsHan(data.profile.name) }">{{ data.profile.name }}</p>
-          <a :href="githubProfileUrl" target="_blank" rel="noopener noreferrer">@{{ githubUsername }}</a>
+          <a :href="GITHUB_PROFILE_URL" target="_blank" rel="noopener noreferrer">@{{ GITHUB_USERNAME }}</a>
         </div>
         <button type="button" class="refresh" :aria-label="refreshLabel" :title="refreshLabel" :disabled="loading" @click="refresh">
           <span class="refresh-text">{{ refreshLabel }}</span>
@@ -46,7 +46,7 @@ const calendar = computed(() => {
         <div><dt>{{ t('关注者') }}</dt><dd>{{ data.profile.followers }}</dd></div>
         <div><dt>{{ t('正在关注') }}</dt><dd>{{ data.profile.following }}</dd></div>
       </dl>
-      <p v-else-if="!loading" class="muted status" role="status">{{ t(unavailable) }}</p>
+      <p v-else-if="!loading" class="muted status" role="status">{{ t(UNAVAILABLE_MESSAGE) }}</p>
     </div>
 
     <div class="contributions">
@@ -61,7 +61,7 @@ const calendar = computed(() => {
             :title="day ? day.date + ' · ' + day.count + ' ' + t('次贡献') : undefined" />
         </div>
       </div>
-      <p v-else class="muted status">{{ t(data.contributions ? '暂无公开贡献' : loading ? '正在加载' : unavailable) }}</p>
+      <p v-else class="muted status">{{ t(data.contributions ? '暂无公开贡献' : loading ? '正在加载' : UNAVAILABLE_MESSAGE) }}</p>
       <div v-if="calendar.length" class="legend" aria-hidden="true">
         <span>{{ t('少') }}</span><i v-for="level in 5" :key="level" class="day" :class="'level-' + (level - 1)" /><span>{{ t('多') }}</span>
       </div>

@@ -13,7 +13,9 @@ const locale = languageFromPath(Astro.url.pathname);
 
 <SiteLayout>
   <SiteNav />
-  <div class="travel-preload" aria-hidden="true"><TravelGlobe initialLanguage={locale} client:load transition:persist="travel-globe" /></div>
+  <div class="travel-preload" aria-hidden="true">
+    <TravelGlobe initialLanguage={locale} client:load transition:persist="travel-globe" />
+  </div>
   <main class="home-shell">
     <nav class="mobile-home-topbar" aria-label={translate('网站导航', locale)}>
       <a class="mobile-home-brand" href={localizedPath('/', locale)}>ANeko Home</a>
@@ -30,28 +32,31 @@ const locale = languageFromPath(Astro.url.pathname);
 
 <script>
   import { bindHomeHeader } from '../lib/home-header-motion';
-  let dispose = () => {};
-  let current: HTMLElement | null = null;
-  const setup = () => {
+
+  let currentHeader: HTMLElement | null = null;
+  let disposeHeader: (() => void) | undefined;
+
+  function bindCurrentHeader() {
     const header = document.querySelector<HTMLElement>('[data-home-header]');
-    if (header === current) return;
-    dispose(); current = header;
-    if (header) dispose = bindHomeHeader(header);
-  };
-  document.addEventListener('astro:page-load', setup);
-  document.addEventListener('astro:before-swap', () => { dispose(); current = null; });
-  setup();
+    if (header === currentHeader) return;
+    disposeHeader?.();
+    currentHeader = header;
+    disposeHeader = header ? bindHomeHeader(header) : undefined;
+  }
+
+  document.addEventListener('astro:page-load', bindCurrentHeader);
+  document.addEventListener('astro:before-swap', () => {
+    disposeHeader?.();
+    disposeHeader = undefined;
+    currentHeader = null;
+  });
+  bindCurrentHeader();
 </script>
 
 <style>
-  .intro .intro-heading, .intro .intro-actions { animation: none !important; }
   .mobile-home-topbar { display: none; }
   .travel-preload { position: fixed; left: -10000px; top: 0; width: 2rem; height: 2rem; overflow: hidden; opacity: 0; pointer-events: none; z-index: -1; }
   .travel-preload .travel-globe { width: 100%; height: 100%; }
-  .intro .intro-heading { display: block; gap: 0; }
-  .home-about-slot { width: 5.4rem; height: 5.4rem; flex-shrink: 0; }
-  .home-about-icon-mask { position: relative; display: block; width: 2rem; height: 2rem; overflow: hidden; }
-  [data-home-about-icon] { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
   html[data-initial-entry="home"] [data-home-header]:not([data-home-header-ready]) [data-home-heading-scale] { transform: scale(.5); }
   html[data-initial-entry="home"] [data-home-header]:not([data-home-header-ready]) [data-home-heading-opacity],
   html[data-initial-entry="home"] [data-home-header]:not([data-home-header-ready]) [data-home-about-enter] { opacity: 0; }

@@ -13,9 +13,12 @@
   },
   "dependencies": {
     "@astrojs/vue": "^7.1.6",
-    "@types/three": "^0.187.0",
     "astro": "^7.4.12",
     "three": "^0.187.0",
     "vue": "^3.5.45"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "@types/three": "^0.187.0"
   }
 }

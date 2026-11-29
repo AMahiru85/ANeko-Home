@@ -3,16 +3,15 @@ import { translate } from '../lib/language';
 import { languageFromPath, localizedPath } from '../lib/locale';
 
 const locale = languageFromPath(Astro.url.pathname);
-const siteLabel = '网站导航';
-const links = [
+const NAV_LINKS = [
   ['主页', '/'],
   ['关于', '/about'],
   ['旅行', '/travel'],
-];
+] as const;
 ---
 
-<nav class="sr-only" aria-label={translate(siteLabel, locale)}>
+<nav class="sr-only" aria-label={translate('网站导航', locale)}>
   <ul>
-    {links.map(([label, href]) => <li><a href={localizedPath(href, locale)}>{translate(label, locale)}</a></li>)}
+    {NAV_LINKS.map(([label, pathname]) => <li><a href={localizedPath(pathname, locale)}>{translate(label, locale)}</a></li>)}
   </ul>
 </nav>

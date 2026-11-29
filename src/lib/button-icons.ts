@@ -1,9 +1,32 @@
 export type ButtonIconName = 'chat' | 'close' | 'back' | 'email' | 'x' | 'linkedin' | 'user';
-type SvgPath = { d:string; fill?:string; stroke?:string; strokeWidth?:string|number; strokeLinecap?:string; strokeLinejoin?:string; fillRule?:string; clipRule?:string };
-type SvgRect = { x:string; y:string; width:string; height:string; rx:string; stroke:string; strokeWidth:number; strokeLinejoin:string };
-type IconDefinition = { viewBox:string; width:number; height:number; paths:SvgPath[]; rects:SvgRect[]; overflow:string|null };
+type SvgPath = {
+  d: string;
+  fill?: string;
+  stroke?: string;
+  strokeWidth?: number;
+  strokeLinecap?: 'round';
+  strokeLinejoin?: 'round';
+};
+type SvgRect = {
+  x: string;
+  y: string;
+  width: string;
+  height: string;
+  rx: string;
+  stroke: string;
+  strokeWidth: number;
+  strokeLinejoin: 'round';
+};
+type IconDefinition = {
+  viewBox: string;
+  width: number;
+  height: number;
+  paths: SvgPath[];
+  rects?: SvgRect[];
+  overflow?: 'visible';
+};
 
-export const buttonIcons: Record<ButtonIconName, IconDefinition> ={
+export const BUTTON_ICONS: Record<ButtonIconName, IconDefinition> = {
   "chat": {
     "width": 14,
     "paths": [
@@ -12,10 +35,8 @@ export const buttonIcons: Record<ButtonIconName, IconDefinition> ={
         "fill": "currentColor"
       }
     ],
-    "overflow": null,
     "height": 14,
-    "viewBox": "0 0 14 14",
-    "rects": []
+    "viewBox": "0 0 14 14"
   },
   "close": {
     "width": 12,
@@ -33,10 +54,8 @@ export const buttonIcons: Record<ButtonIconName, IconDefinition> ={
         "strokeLinecap": "round"
       }
     ],
-    "overflow": null,
     "height": 12,
-    "viewBox": "0 0 12 12",
-    "rects": []
+    "viewBox": "0 0 12 12"
   },
   "back": {
     "width": 14,
@@ -44,20 +63,18 @@ export const buttonIcons: Record<ButtonIconName, IconDefinition> ={
       {
         "d": "M9 11.2427L4.75736 7.00004",
         "stroke": "currentColor",
-        "strokeWidth": "1.3",
+        "strokeWidth": 1.3,
         "strokeLinecap": "round"
       },
       {
         "d": "M9 2.75732L4.75736 6.99996",
         "stroke": "currentColor",
-        "strokeWidth": "1.3",
+        "strokeWidth": 1.3,
         "strokeLinecap": "round"
       }
     ],
-    "overflow": null,
     "height": 14,
-    "viewBox": "0 0 14 14",
-    "rects": []
+    "viewBox": "0 0 14 14"
   },
   "email": {
     "width": 14,
@@ -94,10 +111,8 @@ export const buttonIcons: Record<ButtonIconName, IconDefinition> ={
         "fill": "currentColor"
       }
     ],
-    "overflow": null,
     "height": 12,
-    "viewBox": "0 0 13 12",
-    "rects": []
+    "viewBox": "0 0 13 12"
   },
   "linkedin": {
     "width": 13,
@@ -107,10 +122,8 @@ export const buttonIcons: Record<ButtonIconName, IconDefinition> ={
         "fill": "currentColor"
       }
     ],
-    "overflow": null,
     "height": 13,
-    "viewBox": "0 0 13 13",
-    "rects": []
+    "viewBox": "0 0 13 13"
   },
   "user": {
     "width": 14,
@@ -120,9 +133,7 @@ export const buttonIcons: Record<ButtonIconName, IconDefinition> ={
         "fill": "currentColor"
       }
     ],
-    "overflow": null,
     "height": 14,
-    "viewBox": "0 0 14 14",
-    "rects": []
+    "viewBox": "0 0 14 14"
   }
 };

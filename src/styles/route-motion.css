@@ -1,5 +1,3 @@
-/* Initial home loading belongs to home-intro.ts; internal routes retain their scene. */
-.home-shell, .intro-heading, .intro-actions, .about-author-actions { animation: none !important; }
 ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 html[data-route-transition] * { view-transition-name: none !important; }
 
@@ -28,7 +26,7 @@ html[data-route-transition] * { view-transition-name: none !important; }
 .author-actions { position: relative; display: flex; align-items: center; gap: .4rem; width: 11.2rem; height: 5.4rem; }
 .author-user-route { width: 5.4rem; height: 5.4rem; flex: 0 0 5.4rem; transition: transform .45s cubic-bezier(.215,.61,.355,1), opacity .25s cubic-bezier(.215,.61,.355,1); }
 html[data-author-route="about"] .author-user-route { transform: translateX(-.8rem) scale(.92); opacity: 0; pointer-events: none; }
-.home-about-slot { width: 5.4rem; height: 5.4rem; }
+.home-about-slot { width: 5.4rem; height: 5.4rem; flex-shrink: 0; }
 .home-about-icon-mask { position: relative; display: block; width: 2rem; height: 2rem; overflow: hidden; }
 [data-home-about-icon] { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 @media (prefers-reduced-motion: no-preference) {
