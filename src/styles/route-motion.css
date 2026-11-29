@@ -35,7 +35,7 @@ html[data-author-route="about"] .author-user-route { transform: translateX(-.8re
   html[data-route-transition="home-about"] .project-slider { opacity: .9; }
   html[data-route-transition="home-about"] .about-globe-slot { animation: route-globe-in 480ms cubic-bezier(.22,1,.36,1) both; }
   html[data-route-transition="home-about"] .about-content-position,
-  html[data-route-transition="about-home"] :is(.mobile-home-topbar, .intro-tagline) {
+  html[data-route-transition="about-home"] .mobile-home-topbar {
     animation: route-copy-in 380ms cubic-bezier(.22,1,.36,1) both;
   }
 }

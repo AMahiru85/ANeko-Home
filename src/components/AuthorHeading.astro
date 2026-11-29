@@ -3,12 +3,14 @@ import { translate } from '../lib/language';
 import { languageFromPath } from '../lib/locale';
 
 const locale = languageFromPath(Astro.url.pathname);
-const AUTHOR_SUBTITLE = '或者说是 AMahiru ?';
+const AUTHOR_SUBTITLE_PREFIX = '或者说是';
 ---
 <div class="author-heading intro-heading" data-home-heading data-about-header-anchor transition:persist="author-heading">
   <div class="intro-title-mask"><h1 id="intro-title">ANeko</h1></div>
   <br class="author-heading-spacer" />
-  <div class="intro-subtitle-mask"><p class="intro-sub" data-i18n={AUTHOR_SUBTITLE}>{translate(AUTHOR_SUBTITLE, locale)}</p></div>
+  <div class="intro-subtitle-mask">
+    <p class="intro-sub"><span data-i18n={AUTHOR_SUBTITLE_PREFIX}>{translate(AUTHOR_SUBTITLE_PREFIX, locale)}</span>{' '}<span class="intro-alias">AMahiru</span>{' ?'}</p>
+  </div>
   <p class="intro-tagline" lang="ja">「何でもは知らないわよ。知ってることだけ。」</p>
 </div>
 <style>
@@ -16,31 +18,35 @@ const AUTHOR_SUBTITLE = '或者说是 AMahiru ?';
   .author-heading h1,.author-heading p {width:40rem;margin:0;font-size:3.2rem;font-weight:400;line-height:1;letter-spacing:0;white-space:nowrap;}
   .author-heading h1 {color:#1a1a1a;}
   .author-heading p {color:#9f9f9f;}
+  .author-heading .intro-sub { letter-spacing: .05em; }
+  .intro-alias { letter-spacing: .08em; }
   .intro-title-mask {overflow:hidden;padding-bottom:.25rem;}
   .intro-subtitle-mask {overflow:hidden;padding-bottom:.5rem;}
-  .author-heading .intro-tagline {display:none;margin-top:.8rem;font-size:2rem;line-height:1.35;white-space:normal;}
-  :global([data-home-header]) .author-heading { width: min(100%, 420px); }
-  :global([data-home-header]) .author-heading .author-heading-spacer { display: none; }
-  :global([data-home-header]) .author-heading :is(h1, p) { width: auto; white-space: normal; }
-  :global([data-home-header]) .author-heading h1 { font-size: 42px; line-height: 1.08; }
-  :global([data-home-header]) .author-heading .intro-sub { color: #474747; font-size: 18px; line-height: 1.4; }
-  :global([data-home-header]) .author-heading .intro-tagline {
-    display: block;
+  .author-heading .intro-tagline {
+    width: min(35vw, 420px);
     margin-top: 6px;
     padding-inline-start: 10px;
     border-inline-start: 1px solid var(--line);
     color: #595959;
     font-size: 15px;
     line-height: 1.65;
+    white-space: normal;
     line-break: strict;
     text-wrap: pretty;
   }
+  :global([data-home-header]) .author-heading { width: min(100%, 420px); }
+  :global([data-home-header]) .author-heading .author-heading-spacer { display: none; }
+  :global([data-home-header]) .author-heading :is(h1, p) { width: auto; white-space: normal; }
+  :global([data-home-header]) .author-heading h1 { font-size: 42px; line-height: 1.08; }
+  :global([data-home-header]) .author-heading .intro-sub { color: #474747; font-size: 18px; line-height: 1.4; }
   @media (max-width: 768px) {
     .author-heading {text-align:center;}
     .author-heading h1,.author-heading p {width:auto;font-size:1.8rem;}
     :global([data-home-header]) .author-heading h1 { font-size: 36px; }
     :global([data-home-header]) .author-heading .intro-sub { font-size: 14px; }
-    :global([data-home-header]) .author-heading .intro-tagline {
+    .author-heading .intro-tagline {
+      width: auto;
+      max-width: calc(100vw - 32px);
       margin-top: 7px;
       padding-inline-start: 0;
       border: 0;
@@ -51,6 +57,6 @@ const AUTHOR_SUBTITLE = '或者说是 AMahiru ?';
   @media (max-width: 768px) and (max-height: 600px) {
     :global([data-home-header]) .author-heading h1 { font-size: 29px; }
     :global([data-home-header]) .author-heading .intro-sub { font-size: 13px; }
-    :global([data-home-header]) .author-heading .intro-tagline { margin-top: 4px; font-size: 12px; }
+    .author-heading .intro-tagline { margin-top: 4px; font-size: 12px; }
   }
 </style>

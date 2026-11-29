@@ -75,7 +75,6 @@ const calendar = computed(() => {
   gap: clamp(20px, 3.2rem, 36px);
   min-width: 0;
   color: #1a1a1a;
-  font-family: 'Suisse Intl', Arial, sans-serif;
   font-size: max(1.4rem, 14px);
   line-height: 1.4;
   overflow-wrap: anywhere;

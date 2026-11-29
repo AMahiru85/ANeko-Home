@@ -106,7 +106,7 @@ export async function loadHomeAssets(signal: AbortSignal, onProgress: (percent: 
     const pageAssets = [
       waitForPageLoad(),
       waitForHomeIslands(assetSignal),
-      document.fonts.load('16px "Suisse Intl"'),
+      document.fonts.load('16px "Lemi Crayon"', 'ANeko 0123456789 \u9996\u9875!?\u3002'),
       loadGlobeAssets(),
     ];
     let previewsLoaded = 0;

@@ -27,7 +27,7 @@ function switchLanguage() {
 </template>
 
 <style scoped>
-.language-picker {position:fixed;top:max(2.4rem,env(safe-area-inset-top));left:max(2.4rem,env(safe-area-inset-left));z-index:80;font-family:'Suisse Intl',Arial,sans-serif;color:#1a1a1a;}
+.language-picker {position:fixed;top:max(2.4rem,env(safe-area-inset-top));left:max(2.4rem,env(safe-area-inset-left));z-index:80;color:#1a1a1a;}
 .language-trigger {
   display: grid;
   place-items: center;
