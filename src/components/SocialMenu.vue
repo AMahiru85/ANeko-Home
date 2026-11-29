@@ -12,7 +12,7 @@ const props = defineProps<{ isAboutPage: boolean; initialLanguage: Language }>()
 const { language, t } = useLanguage(props.initialLanguage);
 const about=ref(props.isAboutPage);
 const returning=ref(false);
-const open=ref(props.isAboutPage),renderContacts=ref(props.isAboutPage),mobile=ref(false),emailHover=ref(false);
+const open=ref(props.isAboutPage),renderContacts=ref(props.isAboutPage),mobile=ref(false);
 const wrapper=ref<HTMLElement|null>(null);
 const toggleRoute=ref<HTMLElement|null>(null);
 const toggleButton=ref<HTMLElement|null>(null);
@@ -26,7 +26,8 @@ const initialBackStyle = props.isAboutPage ? 'transform:scale(1);opacity:1' : 't
 const initialContactsStyle = ref(props.isAboutPage ? 'opacity:1;translate:-5.8rem 0' : 'opacity:0;translate:0 0');
 const initialToggleRouteStyle = props.isAboutPage ? 'translate:-5.8rem 0' : 'translate:0 0';
 const toggleSurfaceStyle = ref(props.isAboutPage ? 'background-color:#000;border-radius:2.7rem' : 'background-color:#fff;border-radius:1.5rem');
-const EMAIL_ADDRESS = 'gbeaugonin@gmail.com';
+const EMAIL_ADDRESS = 'atbspb@qq.com';
+const COPIED_MESSAGE = '邮箱地址已复制';
 const CONTACT_SPRING = { stiffness: 200, damping: 17 };
 const CONTACT_LINKS = [
   { icon: 'email', href: 'mailto:' + EMAIL_ADDRESS },
@@ -35,7 +36,7 @@ const CONTACT_LINKS = [
 ] as const;
 const contacts = computed(() => CONTACT_LINKS.map(contact => ({
   ...contact,
-  name: contact.icon === 'email' ? t(mobile.value ? '发送邮件' : '复制邮箱') : t(contact.name),
+  name: contact.icon === 'email' ? t('发送邮件并复制地址') : t(contact.name),
 })));
 const itemMotion = CONTACT_LINKS.map(() => ({
   x: useButtonMotion(props.isAboutPage ? 0 : -10),
@@ -44,7 +45,7 @@ const itemMotion = CONTACT_LINKS.map(() => ({
   opacity: useButtonMotion(props.isAboutPage ? 1 : 0),
   blur: useButtonMotion(props.isAboutPage ? 0 : 2),
 }));
-let parent:HTMLElement|null=null,previousTranslate='',toastTimer=0,toggleGeneration=0,contactsGeneration=0,returnFrame=0;
+let parent:HTMLElement|null=null,previousTranslate='',toggleGeneration=0,contactsGeneration=0,returnFrame=0;
 let activeRowAnimation:Animation|undefined;
 let rowShiftTarget:number|undefined;
 let rowTranslateX = 0;
@@ -52,7 +53,9 @@ const elementAnimations=new Map<HTMLElement,Map<string,{target:string;duration:n
 let introAnimation:Animation|undefined;
 let stopIntro=()=>{};
 let lastIntroVisible:boolean|undefined;
-const toast=ref('');
+const copyStatus = ref('');
+const copyStatusMounted = ref(false);
+let copyStatusTimer = 0;
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rootSize=()=>Number.parseFloat(getComputedStyle(document.documentElement).fontSize)||10;
 const itemStyle=(index:number)=>{
@@ -201,19 +204,37 @@ const syncHomeIntro=(snapshot:HomeIntroSnapshot)=>{
   introAnimation=animation;
   animation.onfinish=()=>{introOpacity.value=targetOpacity;introY.value=targetY;animation.cancel();};
 };
-const copyEmail=async()=>{
-  let copied=false;
-  try{
-    if(navigator.clipboard?.writeText&&window.isSecureContext){await navigator.clipboard.writeText(EMAIL_ADDRESS);copied=true;}
-    else{
-      const textarea=document.createElement('textarea');textarea.value=EMAIL_ADDRESS;textarea.readOnly=true;
-      Object.assign(textarea.style,{position:'fixed',top:'0',left:'0',opacity:'0'});document.body.append(textarea);textarea.focus();textarea.select();
-      copied=document.execCommand('copy');textarea.remove();
+async function copyEmailAddress() {
+  let copied = false;
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(EMAIL_ADDRESS);
+      copied = true;
+    } catch {}
+  }
+  if (!wrapper.value) return;
+
+  if (!copied) {
+    const previousFocus = document.activeElement;
+    const input = document.createElement('textarea');
+    input.value = EMAIL_ADDRESS;
+    input.readOnly = true;
+    input.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.append(input);
+    try {
+      input.select();
+      copied = document.execCommand('copy');
+    } catch {} finally {
+      input.remove();
+      if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true });
     }
-  }catch{}
-  toast.value=copied?t('已复制到剪贴板'):t('无法复制，请手动复制：')+EMAIL_ADDRESS;
-  clearTimeout(toastTimer);toastTimer=window.setTimeout(()=>{toast.value='';},4000);
-};
+  }
+
+  copyStatus.value = copied ? COPIED_MESSAGE : `${t('请手动复制邮箱地址')} ${EMAIL_ADDRESS}`;
+  window.clearTimeout(copyStatusTimer);
+  copyStatusTimer = window.setTimeout(() => { copyStatus.value = ''; }, 4000);
+}
+
 const refreshParent=()=>{
   const next=wrapper.value?.closest<HTMLElement>('.author-actions')??wrapper.value?.closest<HTMLElement>('.intro-actions')??wrapper.value?.parentElement??null;
   if(next===parent)return;
@@ -256,6 +277,7 @@ const keydown=(event:KeyboardEvent)=>{
   if(open.value)open.value=false;
 };
 onMounted(()=>{
+  copyStatusMounted.value = true;
   refreshParent();
   resize();window.addEventListener('resize',resize);
   syncRoute();
@@ -270,9 +292,10 @@ onMounted(()=>{
 });
 onUnmounted(()=>{
   stopIntro();introAnimation?.cancel();
+  window.clearTimeout(copyStatusTimer);
   elementAnimations.forEach(tracks=>tracks.forEach(track=>track.animation?.cancel()));elementAnimations.clear();
   cancelAnimationFrame(returnFrame);
-  window.removeEventListener('resize',resize);clearTimeout(toastTimer);activeRowAnimation?.cancel();
+  window.removeEventListener('resize',resize);activeRowAnimation?.cancel();
   window.removeEventListener('gabriel:author-route',routeTarget);
   window.removeEventListener('keydown',keydown);
   document.removeEventListener('astro:page-load',syncRoute);
@@ -299,13 +322,17 @@ onUnmounted(()=>{
     <div v-if="renderContacts" ref="contactRow" class="source-social-links" :class="{'source-social-links-open':open}" :aria-hidden="!open" :style="initialContactsStyle">
       <div v-for="(contact,index) in contacts" :key="contact.icon" class="source-contact-slot">
         <ButtonMagnet>
-          <button v-if="contact.icon==='email'&&!mobile" class="social-button source-contact" type="button" :style="itemStyle(index)" :aria-label="contact.name" :tabindex="open?0:-1" @mouseenter="emailHover=true" @mouseleave="emailHover=false" @click="copyEmail"><ButtonIcon name="email" /></button>
-          <a v-else class="social-button source-contact" :style="itemStyle(index)" :href="contact.href" :aria-label="contact.name" :title="contact.name" :tabindex="open?0:-1" :target="contact.icon==='email'?undefined:'_blank'" :rel="contact.icon==='email'?undefined:'noreferrer'"><ButtonIcon :name="contact.icon" /></a>
-          <span v-if="contact.icon==='email'&&!mobile" class="source-email-tooltip" :class="{'source-email-tooltip-visible':emailHover}">{{ t('点击复制') }}</span>
+          <a class="social-button source-contact" :style="itemStyle(index)" :href="contact.href" :aria-label="contact.name" :title="contact.icon === 'email' ? EMAIL_ADDRESS : contact.name" :tabindex="open?0:-1" :target="contact.icon==='email'?undefined:'_blank'" :rel="contact.icon==='email'?undefined:'noreferrer'" @click="contact.icon === 'email' && copyEmailAddress()"><ButtonIcon :name="contact.icon" /></a>
         </ButtonMagnet>
       </div>
-    <Teleport v-if="toast" to="body"><div class="source-copy-toast" role="status">{{toast}}</div></Teleport>
     </div>
+    <Teleport v-if="copyStatusMounted" to="body">
+      <div class="source-copy-notice" role="status" aria-atomic="true">
+        <Transition name="copy-notice">
+          <p v-if="copyStatus" :lang="copyStatus === COPIED_MESSAGE ? 'zh-CN' : undefined">{{ copyStatus }}</p>
+        </Transition>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -323,12 +350,28 @@ onUnmounted(()=>{
 .source-social-links-open {pointer-events:auto;}
 .source-contact-slot {position:relative;}
 .source-contact {transform-origin:50% 50%;will-change:transform,opacity,filter;}
-.source-email-tooltip {position:absolute;top:calc(100% + .8rem);left:50%;translate:-50% 0;pointer-events:none;white-space:nowrap;font-size:1.2rem;line-height:1;color:#1a1a1a;opacity:0;transition:opacity .2s ease-out;}
-.source-email-tooltip-visible {opacity:1;}
-.source-copy-toast {position:fixed;bottom:2.4rem;left:50%;translate:-50% 0;z-index:9999;min-height:4.8rem;max-width:calc(100vw - 3.2rem);width:19.1rem;padding:0 2.4rem;display:flex;align-items:center;justify-content:center;border-radius:1rem;background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.08);font-family:'Suisse Intl',sans-serif;font-size:1.4rem;color:#1a1a1a;}
+.source-copy-notice {
+  position: fixed;
+  inset-inline: 16px;
+  inset-block-end: max(24px, calc(env(safe-area-inset-bottom) + 12px));
+  z-index: 100;
+  color: #595959;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  pointer-events: none;
+}
+.source-copy-notice p { margin: 0; }
+.copy-notice-enter-active, .copy-notice-leave-active { transition: opacity 180ms ease; }
+.copy-notice-enter-from, .copy-notice-leave-to { opacity: 0; }
+@media (max-width: 768px) {
+  .source-copy-notice { inset-block-end: calc(max(20px, 4rem, env(safe-area-inset-bottom)) + 5.4rem + 12px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .copy-notice-enter-active, .copy-notice-leave-active { transition: none; }
+}
 @media (hover:hover) {.source-social .social-button:hover {scale:1.037;}}
 .source-social .social-button:active {scale:.97;}
 .source-social .social-button:focus-visible {outline:2px solid #1a1a1a;outline-offset:2px;}
-@media (max-width:768px) {.source-copy-toast {top:calc(env(safe-area-inset-top) + 2rem);bottom:auto;}}
-@media (prefers-reduced-motion:reduce) {.source-social,.source-social .social-button,.source-email-tooltip {transition:none;}}
+@media (prefers-reduced-motion:reduce) {.source-social,.source-social .social-button {transition:none;}}
 </style>
