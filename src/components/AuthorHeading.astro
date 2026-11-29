@@ -6,14 +6,10 @@ const locale = languageFromPath(Astro.url.pathname);
 const AUTHOR_SUBTITLE = '或者说是 AMahiru ?';
 ---
 <div class="author-heading intro-heading" data-home-heading data-about-header-anchor transition:persist="author-heading">
-  <div data-home-heading-scale>
-    <div data-home-heading-opacity>
-      <div class="intro-title-mask"><h1 id="intro-title">ANeko<br/></h1></div>
-      <br class="author-heading-spacer" />
-      <div class="intro-subtitle-mask"><p class="intro-sub" data-i18n={AUTHOR_SUBTITLE}>{translate(AUTHOR_SUBTITLE, locale)}</p></div>
-      <p class="intro-tagline" lang="zh-CN">不 过 是 笨 蛋 就 来 跳 舞 吧 ——<br/><span lang="en">SING A SONG !</span></p>
-    </div>
-  </div>
+  <div class="intro-title-mask"><h1 id="intro-title">ANeko</h1></div>
+  <br class="author-heading-spacer" />
+  <div class="intro-subtitle-mask"><p class="intro-sub" data-i18n={AUTHOR_SUBTITLE}>{translate(AUTHOR_SUBTITLE, locale)}</p></div>
+  <p class="intro-tagline" lang="ja">「何でもは知らないわよ。知ってることだけ。」</p>
 </div>
 <style>
   .author-heading {display:block;animation:none!important;view-transition-name:none!important;}
@@ -23,15 +19,38 @@ const AUTHOR_SUBTITLE = '或者说是 AMahiru ?';
   .intro-title-mask {overflow:hidden;padding-bottom:.25rem;}
   .intro-subtitle-mask {overflow:hidden;padding-bottom:.5rem;}
   .author-heading .intro-tagline {display:none;margin-top:.8rem;font-size:2rem;line-height:1.35;white-space:normal;}
-  @media(min-width:769px) {
-    :global([data-home-header]) .author-heading .author-heading-spacer {display:none;}
-    :global([data-home-header]) .author-heading h1 {font-size:42px;line-height:1.08;}
-    :global([data-home-header]) .author-heading .intro-sub {color:#595959;font-size:18px;line-height:1.35;}
-    :global([data-home-header]) .author-heading .intro-tagline {display:block;margin-top:14px;font-size:14px;line-height:1.6;}
+  :global([data-home-header]) .author-heading { width: min(100%, 420px); }
+  :global([data-home-header]) .author-heading .author-heading-spacer { display: none; }
+  :global([data-home-header]) .author-heading :is(h1, p) { width: auto; white-space: normal; }
+  :global([data-home-header]) .author-heading h1 { font-size: 42px; line-height: 1.08; }
+  :global([data-home-header]) .author-heading .intro-sub { color: #474747; font-size: 18px; line-height: 1.4; }
+  :global([data-home-header]) .author-heading .intro-tagline {
+    display: block;
+    margin-top: 6px;
+    padding-inline-start: 10px;
+    border-inline-start: 1px solid var(--line);
+    color: #595959;
+    font-size: 15px;
+    line-height: 1.65;
+    line-break: strict;
+    text-wrap: pretty;
   }
-  @media(max-width:768px) {
+  @media (max-width: 768px) {
     .author-heading {text-align:center;}
     .author-heading h1,.author-heading p {width:auto;font-size:1.8rem;}
-    :global([data-home-header]) .author-heading [data-home-heading-scale] {display:none;}
+    :global([data-home-header]) .author-heading h1 { font-size: 36px; }
+    :global([data-home-header]) .author-heading .intro-sub { font-size: 14px; }
+    :global([data-home-header]) .author-heading .intro-tagline {
+      margin-top: 7px;
+      padding-inline-start: 0;
+      border: 0;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+  }
+  @media (max-width: 768px) and (max-height: 600px) {
+    :global([data-home-header]) .author-heading h1 { font-size: 29px; }
+    :global([data-home-header]) .author-heading .intro-sub { font-size: 13px; }
+    :global([data-home-header]) .author-heading .intro-tagline { margin-top: 4px; font-size: 12px; }
   }
 </style>

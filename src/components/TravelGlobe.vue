@@ -3,6 +3,7 @@ const orbitState = { angle: 0, elapsed: 0, bank: 0, globeRotation: 2.2 };
 </script>
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
+import { loadGlobeAssets } from '../lib/home-assets';
 import { isAboutPath, type Language } from '../lib/locale';
 import { useLanguage } from '../lib/language';
 
@@ -16,8 +17,9 @@ let release: (() => void) | undefined;
 onMounted(async () => {
   const element = canvas.value;
   if (!element) return;
-  const [THREE, { GLTFLoader }] = await Promise.all([import('three'), import('three/addons/loaders/GLTFLoader.js')]);
-  if (disposed) return;
+  const assets = await loadGlobeAssets().catch(() => undefined);
+  if (disposed || !assets) return;
+  const [THREE, { GLTFLoader }, planeModel] = assets;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45, 1, .1, 100);
@@ -237,7 +239,7 @@ onMounted(async () => {
   });
   const resizeObserver = new ResizeObserver(resize);
 
-  new GLTFLoader().load('/3d/models/plane.glb', gltf => {
+  new GLTFLoader().parse(planeModel, '/3d/models/', gltf => {
     const originalMaterials = new Set<import('three').Material>();
     gltf.scene.traverse(object => {
       if (!(object instanceof THREE.Mesh)) return;

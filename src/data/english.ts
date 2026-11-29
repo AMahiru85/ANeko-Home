@@ -10,6 +10,7 @@ export const ENGLISH_TRANSLATIONS: Readonly<Record<string, string>> = {
   '展开社交链接': 'Open Social Links',
   '收起社交链接': 'Close Social Links',
   '发送邮件': 'Send email',
+  '哔哩哔哩': 'Bilibili',
   '复制邮箱': 'Copy email',
   '点击复制': 'click to copy',
   '已复制到剪贴板': 'copied to clipboard',
@@ -40,6 +41,8 @@ export const ENGLISH_TRANSLATIONS: Readonly<Record<string, string>> = {
   '少': 'Less',
   '多': 'More',
   '正在加载': 'Loading',
+  '首页资源加载失败。': 'The home page could not load.',
+  '重试': 'Try again',
   '暂时无法加载': 'Temporarily unavailable',
   '暂无公开贡献': 'No public contributions',
 };

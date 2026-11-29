@@ -28,6 +28,9 @@ const localizedDescription = translate(SITE_DESCRIPTION, locale);
     <script define:vars={{ chinesePath, locale, LANGUAGE_PREFERENCE_KEY }}>
       if (window.__gabrielInitialPathname === undefined) {
         window.__gabrielInitialPathname = location.pathname;
+        if (['/', '/zh', '/zh/'].includes(location.pathname)) {
+          document.documentElement.dataset.homeLoadState = 'loading';
+        }
         if (locale === 'en') {
           let preference;
           try { preference = localStorage.getItem(LANGUAGE_PREFERENCE_KEY); } catch {}
@@ -50,11 +53,11 @@ const localizedDescription = translate(SITE_DESCRIPTION, locale);
     <meta property="og:title" content={localizedTitle} />
     <meta property="og:description" content={localizedDescription} />
     <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:image" content="/favicon.svg" />
+    <meta property="og:image" content="/favicon.ico" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={localizedTitle} />
     <meta name="twitter:description" content={localizedDescription} />
-    <meta name="twitter:image" content="/favicon.svg" />
+    <meta name="twitter:image" content="/favicon.ico" />
     <link rel="preload" href="/fonts/suisseintl-book.woff2" as="font" type="font/woff2" crossorigin />
     {Astro.site && <Fragment>
       <link rel="alternate" hreflang="en" href={new URL(englishPath, Astro.site).href} />

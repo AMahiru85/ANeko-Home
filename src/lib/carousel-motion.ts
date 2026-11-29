@@ -17,6 +17,7 @@ function cubicBezier(x1: number, y1: number, x2: number, y2: number) {
 
 const CAROUSEL_EASING = cubicBezier(.32, 0, 0, 1);
 export const CAROUSEL_OPACITY_EASING = cubicBezier(.25, .1, .35, 1);
+export const CAROUSEL_ROUTE_EASING = cubicBezier(.22, 1, .36, 1);
 
 type SpringParameters = { stiffness: number; damping: number; mass: number };
 const CAROUSEL_SPRING: SpringParameters = { stiffness: 190, damping: 18, mass: 1 };

@@ -69,14 +69,27 @@ export function installRouteMotion() {
     }
     if (transition === 'about-home') {
       preparation.loader = async () => {
-        await loader();
-        if (preparation.defaultPrevented || signal.aborted || currentNavigationId !== navigationId) return;
-        aboutExit = startAboutExit(() => {
+        const exit = startAboutExit(() => {
           if (currentNavigationId !== navigationId) return;
           aboutExit = undefined;
           clearTransition();
         });
-        await aboutExit.contentFinished;
+        aboutExit = exit;
+        try {
+          await loader();
+        } catch (error) {
+          if (currentNavigationId === navigationId) {
+            cancelAboutExit();
+            clearTransition();
+          }
+          throw error;
+        }
+        if (signal.aborted || currentNavigationId !== navigationId) return;
+        if (preparation.defaultPrevented || !isHomePath(preparation.to.pathname)) {
+          cancelAboutExit();
+          clearTransition();
+          return;
+        }
       };
     }
     signal.addEventListener('abort', () => {
@@ -100,13 +113,20 @@ export function installRouteMotion() {
     if ((transition === 'home-about' || transition === 'about-home') && transitionDuration(transition) > 0) {
       animateAuthor = captureAuthorTransition();
     }
+    if (transition === 'home-about' || transition === 'about-home') {
+      void swapEvent.viewTransition.ready.catch(() => {});
+      swapEvent.viewTransition.skipTransition();
+    }
+    if (transition === 'home-about' || transition === 'language') {
+      destination.querySelector('[data-about-reveal-pending]')?.removeAttribute('data-about-reveal-pending');
+    }
     if (transition === 'language') {
       languageTransitionFinished = swapEvent.viewTransition?.finished;
-      destination.querySelector('[data-about-reveal-pending]')?.removeAttribute('data-about-reveal-pending');
     }
     destination.documentElement.dataset.authorRoute = destination.querySelector('[data-about-page]') ? 'about' : 'home';
     if (aboutExit) {
       const exit = aboutExit;
+      exit.beforeSwap();
       const currentNavigationId = navigationId;
       const originalSwap = swapEvent.swap;
       // Astro invokes swap synchronously and does not await an async override.

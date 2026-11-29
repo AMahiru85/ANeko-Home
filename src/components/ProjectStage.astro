@@ -1,10 +1,10 @@
 ---
 import ProjectCarousel from './ProjectCarousel.vue';
 import { PROJECTS } from '../data/projects';
-import { languageFromPath } from '../lib/locale';
+import { isAboutPath, languageFromPath } from '../lib/locale';
 
 const locale = languageFromPath(Astro.url.pathname);
 ---
 <div class="project-stage" transition:persist="project-carousel">
-  <ProjectCarousel initialLanguage={locale} projects={PROJECTS} client:load />
+  <ProjectCarousel initialLanguage={locale} projects={PROJECTS} startsOnAbout={isAboutPath(Astro.url.pathname)} client:load />
 </div>

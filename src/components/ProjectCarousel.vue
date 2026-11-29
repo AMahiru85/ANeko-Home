@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { getProjectVideoSource, wrapProjectIndex, type Project } from '../data/projects';
-import { CARD_MAGNET, CAROUSEL_OPACITY_EASING, getCardMagneticTarget, MotionValue } from '../lib/carousel-motion';
-import { getHomeIntroSnapshot, HOME_INTRO_STAGE, startHomeIntro, subscribeHomeIntro, type HomeIntroSnapshot } from '../lib/home-intro';
+import { CARD_MAGNET, CAROUSEL_OPACITY_EASING, CAROUSEL_ROUTE_EASING, getCardMagneticTarget, MotionValue } from '../lib/carousel-motion';
+import { getPreloadedPreviewUrl } from '../lib/home-assets';
+import { getHomeIntroSnapshot, HOME_INTRO_STAGE, subscribeHomeIntro, type HomeIntroSnapshot } from '../lib/home-intro';
 import { useLanguage } from '../lib/language';
 import { isAboutPath, isHomePath, type Language } from '../lib/locale';
 
@@ -30,7 +31,7 @@ const MOBILE_MAX_WIDTH = 768;
 const MAGNET_RESUME_DELAY = 1250;
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
-const props = defineProps<{ initialLanguage: Language; projects: readonly Project[] }>();
+const props = defineProps<{ initialLanguage: Language; projects: readonly Project[]; startsOnAbout: boolean }>();
 const { language, t } = useLanguage(props.initialLanguage);
 const initialIntro = getHomeIntroSnapshot();
 const isIntroPlaying = ref(initialIntro.playing);
@@ -39,7 +40,7 @@ const cursor = ref(0);
 const isDragging = ref(false);
 const isMobile = ref(false);
 const isMounted = ref(false);
-const routePhase = ref<CarouselRoutePhase>('home');
+const routePhase = ref<CarouselRoutePhase>(props.startsOnAbout ? 'about' : 'home');
 
 const visitedCardKeys = reactive(new Set<number>());
 const activeProjectIndex = computed(() => props.projects.length ? wrapProjectIndex(cursor.value, props.projects.length) : 0);
@@ -56,7 +57,6 @@ const cardStack = computed(() => {
 
 const cardMotions = new Map<number, CardMotion>();
 const previewVideos = new Map<number, HTMLVideoElement>();
-const preloadedVideos = new Map<string, HTMLVideoElement>();
 const topMask = ref<HTMLElement>();
 const bottomMask = ref<HTMLElement>();
 const maskOffset = new MotionValue(0);
@@ -76,6 +76,12 @@ const dragPointer = { id: null as number | null, x: 0, y: 0, captured: false, ad
 
 function canInteract() {
   return isMounted.value && !isIntroPlaying.value && routePhase.value === 'home' && isHomePath(location.pathname);
+}
+
+function getRouteDuration() {
+  if (routePhase.value === 'returning-home') return isMobile.value ? .5 : .65;
+  if (routePhase.value === 'exiting-about') return isMobile.value ? .42 : .52;
+  return isMobile.value ? .8 : 1.2;
 }
 
 function getStackPosition(offset: number) {
@@ -196,18 +202,6 @@ function deferMagnetAfterReturn() {
   }, MAGNET_RESUME_DELAY);
 }
 
-function preloadPreview(project: Project) {
-  const source = getProjectVideoSource(project, isMobile.value);
-  if (!source || preloadedVideos.has(source)) return;
-  const video = document.createElement('video');
-  video.muted = true;
-  video.playsInline = true;
-  video.preload = 'auto';
-  video.src = source;
-  video.load();
-  preloadedVideos.set(source, video);
-}
-
 function syncVideoPlayback() {
   previewVideos.forEach((video, key) => {
     if (key === cursor.value && routePhase.value !== 'about') void video.play().catch(() => {});
@@ -222,7 +216,8 @@ function setPreviewLabel(video: HTMLVideoElement, project: Project) {
 function bindVideoSlot(key: number, project: Project, element: unknown) {
   if (!(element instanceof HTMLElement)) return;
 
-  const source = getProjectVideoSource(project, isMobile.value);
+  const previewSource = getProjectVideoSource(project, isMobile.value);
+  const source = getPreloadedPreviewUrl(previewSource) ?? previewSource;
   let video = previewVideos.get(key);
   if (!video) {
     video = document.createElement('video');
@@ -257,7 +252,10 @@ function syncCards(isFirstSync = false, isRouteTransition = false) {
 
   const shouldTween = isRouteTransition || routePhase.value === 'exiting-about' || routePhase.value === 'returning-home';
   const shouldSnap = routePhase.value === 'about' || (shouldTween && matchMedia(REDUCED_MOTION_QUERY).matches);
-  const routeDuration = isMobile.value ? .8 : 1.2;
+  const routeDuration = getRouteDuration();
+  const routeEasing = routePhase.value === 'returning-home' || routePhase.value === 'exiting-about'
+    ? CAROUSEL_ROUTE_EASING
+    : undefined;
   const stackKeys = new Set(cardStack.value.map(card => card.key));
   cardMotions.forEach((_, key) => {
     if (!stackKeys.has(key)) cardMotions.delete(key);
@@ -307,10 +305,10 @@ function syncCards(isFirstSync = false, isRouteTransition = false) {
       return;
     }
     if (shouldTween) {
-      motion.x.tween(target.x, routeDuration);
-      motion.y.tween(target.y, routeDuration);
-      motion.rotation.tween(target.rotation, routeDuration);
-      motion.scale.tween(target.scale, routeDuration);
+      motion.x.tween(target.x, routeDuration, routeEasing);
+      motion.y.tween(target.y, routeDuration, routeEasing);
+      motion.rotation.tween(target.rotation, routeDuration, routeEasing);
+      motion.scale.tween(target.scale, routeDuration, routeEasing);
     } else {
       motion.x.set(0);
       motion.y.spring(target.y);
@@ -352,8 +350,17 @@ function applyIntroSnapshot(snapshot: HomeIntroSnapshot) {
   const wasPlaying = isIntroPlaying.value;
   isIntroPlaying.value = snapshot.playing;
   introStage.value = snapshot.stage;
-  if (snapshot.playing) animateIntroStage(snapshot.stage);
-  else if (wasPlaying) syncCards();
+  if (snapshot.playing) {
+    animateIntroStage(snapshot.stage);
+  } else if (wasPlaying) {
+    const reduceMotion = matchMedia(REDUCED_MOTION_QUERY).matches;
+    syncCards(false, reduceMotion);
+    if (reduceMotion) {
+      maskOffset.set(0);
+      maskOpacity.set(1);
+      draw();
+    }
+  }
 }
 
 function resetDrag() {
@@ -374,7 +381,7 @@ function setRoute(pathname: string) {
   introStage.value = HOME_INTRO_STAGE.indicators;
   resetDrag();
 
-  const seconds = matchMedia(REDUCED_MOTION_QUERY).matches ? 0 : isMobile.value ? .8 : 1.2;
+  const seconds = matchMedia(REDUCED_MOTION_QUERY).matches ? 0 : getRouteDuration();
   if (!goingToAbout) deferMagnetAfterReturn();
   maskOffset.tween(0, seconds);
   maskOpacity.tween(1, seconds);
@@ -528,15 +535,6 @@ onMounted(() => {
   document.addEventListener('astro:page-load', handlePageLoad);
 
   unsubscribeIntro = subscribeHomeIntro(applyIntroSnapshot);
-  void nextTick(() => {
-    if (!isMounted.value) return;
-    if (isMobile.value) {
-      props.projects.forEach((project, index) => {
-        if (index !== activeProjectIndex.value) preloadPreview(project);
-      });
-    }
-    startHomeIntro(isMobile.value ? previewVideos.get(cursor.value) : undefined);
-  });
 });
 
 onUnmounted(() => {
@@ -556,11 +554,6 @@ onUnmounted(() => {
     video.pause();
     video.remove();
   });
-  preloadedVideos.forEach(video => {
-    video.pause();
-    video.removeAttribute('src');
-    video.load();
-  });
 });
 </script>
 
@@ -571,6 +564,7 @@ onUnmounted(() => {
     :data-intro-stage="introStage"
     :data-intro-playing="isIntroPlaying"
     :data-route-phase="routePhase"
+    :data-stack-pending="isIntroPlaying && introStage < HOME_INTRO_STAGE.stack ? '' : undefined"
     :aria-hidden="isAboutRoute"
   >
     <div
@@ -594,7 +588,7 @@ onUnmounted(() => {
           <div class="card-media">
             <div class="card-visuals">
               <div
-                v-if="visitedCardKeys.has(card.key)"
+                v-if="(!isIntroPlaying || introStage >= HOME_INTRO_STAGE.heading) && visitedCardKeys.has(card.key)"
                 :ref="element => bindVideoSlot(card.key, card.project, element)"
                 class="card-video-slot"
               />
@@ -625,6 +619,9 @@ onUnmounted(() => {
 <style scoped>
 .project-slider { animation: none !important; }
 .project-slider[data-route-phase="about"] { visibility: hidden; pointer-events: none; }
+@media (scripting: enabled) {
+  .project-slider[data-stack-pending] { visibility: hidden; pointer-events: none; }
+}
 .cards { perspective: 1500px; transform-style: preserve-3d; touch-action: manipulation; user-select: none; }
 .project-card { translate: 0 -50%; transform-style: preserve-3d; transform-origin: center center; border-radius: 32px; opacity: 1; background: transparent; overflow: visible; animation: none !important; transition: none !important; filter: none !important; }
 .card-magnet { position: relative; width: 100%; height: 100%; border-radius: inherit; overflow: hidden; background: #eaeaea; transform-style: preserve-3d; }

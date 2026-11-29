@@ -30,12 +30,12 @@ const EMAIL_ADDRESS = 'gbeaugonin@gmail.com';
 const CONTACT_SPRING = { stiffness: 200, damping: 17 };
 const CONTACT_LINKS = [
   { icon: 'email', href: 'mailto:' + EMAIL_ADDRESS },
-  { icon: 'x', href: 'https://x.com/gabrielbgnn', name: 'X (Twitter)' },
-  { icon: 'linkedin', href: 'https://www.linkedin.com/in/gbeaugonin/', name: 'LinkedIn' },
+  { icon: 'telegram', href: 'https://t.me/AMah1ru', name: 'Telegram' },
+  { icon: 'bilibili', href: 'https://space.bilibili.com/zh-Hans/3493117248407854', name: '哔哩哔哩' },
 ] as const;
 const contacts = computed(() => CONTACT_LINKS.map(contact => ({
   ...contact,
-  name: contact.icon === 'email' ? t(mobile.value ? '发送邮件' : '复制邮箱') : contact.name,
+  name: contact.icon === 'email' ? t(mobile.value ? '发送邮件' : '复制邮箱') : t(contact.name),
 })));
 const itemMotion = CONTACT_LINKS.map(() => ({
   x: useButtonMotion(props.isAboutPage ? 0 : -10),
@@ -300,7 +300,7 @@ onUnmounted(()=>{
       <div v-for="(contact,index) in contacts" :key="contact.icon" class="source-contact-slot">
         <ButtonMagnet>
           <button v-if="contact.icon==='email'&&!mobile" class="social-button source-contact" type="button" :style="itemStyle(index)" :aria-label="contact.name" :tabindex="open?0:-1" @mouseenter="emailHover=true" @mouseleave="emailHover=false" @click="copyEmail"><ButtonIcon name="email" /></button>
-          <a v-else class="social-button source-contact" :style="itemStyle(index)" :href="contact.href" :aria-label="contact.name" :tabindex="open?0:-1" :target="contact.icon==='email'?undefined:'_blank'" :rel="contact.icon==='email'?undefined:'noreferrer'"><ButtonIcon :name="contact.icon" /></a>
+          <a v-else class="social-button source-contact" :style="itemStyle(index)" :href="contact.href" :aria-label="contact.name" :title="contact.name" :tabindex="open?0:-1" :target="contact.icon==='email'?undefined:'_blank'" :rel="contact.icon==='email'?undefined:'noreferrer'"><ButtonIcon :name="contact.icon" /></a>
           <span v-if="contact.icon==='email'&&!mobile" class="source-email-tooltip" :class="{'source-email-tooltip-visible':emailHover}">{{ t('点击复制') }}</span>
         </ButtonMagnet>
       </div>

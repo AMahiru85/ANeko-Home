@@ -1,13 +1,14 @@
 type InlineStyleSnapshot = [property: string, value: string, priority: string][];
 
 export type AboutExit = {
-  contentFinished: Promise<void>;
+  beforeSwap: () => void;
   afterSwap: () => void;
   cancel: () => void;
 };
 
-const CONTENT_FADE_OPTIONS = { duration: 180, easing: 'ease-out', fill: 'both' } as const;
-const GLOBE_FADE_OPTIONS = { duration: 700, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' } as const;
+const CONTENT_FADE_OPTIONS = { easing: 'ease-out', fill: 'both' } as const;
+const CONTENT_PREPARE_DURATION = 120;
+const GLOBE_FADE_OPTIONS = { duration: 480, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' } as const;
 const GLOBE_EXIT_SCALE = '.92';
 
 function captureInlineStyles(element: HTMLElement, properties: string[]): InlineStyleSnapshot {
@@ -44,8 +45,7 @@ function pinElementToBounds(element: HTMLElement, bounds: DOMRect) {
   });
 }
 
-// Finish fading the live About content before Astro removes it.
-// The persisted canvas is the only outgoing layer carried across the swap.
+// Keep the persisted canvas in place while Astro swaps the surrounding page.
 export function startAboutExit(onComplete: () => void): AboutExit {
   const page = document.querySelector<HTMLElement>('[data-about-page]');
   const globeSlot = document.querySelector<HTMLElement>('[data-about-globe]');
@@ -58,11 +58,11 @@ export function startAboutExit(onComplete: () => void): AboutExit {
   const pageStyle = page?.getAttribute('style') ?? null;
   const pageWasInert = page?.inert ?? false;
   const pageAriaHidden = page?.getAttribute('aria-hidden') ?? null;
-  const globeBounds = globeSlot?.getBoundingClientRect();
   const canvasStyles = globeCanvas ? captureInlineStyles(globeCanvas, ['opacity', 'scale', 'transition', 'will-change']) : [];
   const prefersReducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const isDesktop = innerWidth > 768;
-  const contentAnimations: Animation[] = [];
+  let contentAnimation: Animation | undefined;
+  let globeBounds: DOMRect | undefined;
   let globeAnimation: Animation | undefined;
   let globePlaceholder: HTMLDivElement | undefined;
   let preloadSnapshot: { element: HTMLElement; style: string | null } | undefined;
@@ -87,7 +87,19 @@ export function startAboutExit(onComplete: () => void): AboutExit {
     onComplete();
   }
 
-  if (globeSlot && globeBounds) {
+  function fadeContent(targetOpacity: number, duration: number) {
+    if (prefersReducedMotion || !page) return;
+    const opacity = Number(getComputedStyle(page).opacity);
+    contentAnimation?.cancel();
+    contentAnimation = page.animate(
+      [{ opacity }, { opacity: Math.min(opacity, targetOpacity) }],
+      { ...CONTENT_FADE_OPTIONS, duration },
+    );
+  }
+
+  function startGlobeExit() {
+    if (!globeSlot) return;
+    globeBounds = globeSlot.getBoundingClientRect();
     if (!isDesktop) {
       // Keep the globe's space until swap so removing it cannot cut the mobile
       // scroll range short and shift the outgoing text.
@@ -100,25 +112,7 @@ export function startAboutExit(onComplete: () => void): AboutExit {
     globeSlot.style.animation = 'none';
     moveElement(document.body, globeSlot);
     if (globeCaption) globeCaption.style.display = 'none';
-  }
-  if (page) {
-    page.inert = true;
-    page.setAttribute('aria-hidden', 'true');
-    page.style.pointerEvents = 'none';
-    const opacity = getComputedStyle(page).opacity;
-    page.style.opacity = '0';
-    if (!prefersReducedMotion) {
-      contentAnimations.push(page.animate([{ opacity }, { opacity: 0 }], CONTENT_FADE_OPTIONS));
-    }
-  }
-  const mobileHeading = !isDesktop && !prefersReducedMotion
-    ? document.querySelector<HTMLElement>('[data-about-author] [data-home-heading]')
-    : null;
-  if (mobileHeading) {
-    const opacity = getComputedStyle(mobileHeading).opacity;
-    contentAnimations.push(mobileHeading.animate([{ opacity }, { opacity: 0 }], CONTENT_FADE_OPTIONS));
-  }
-  if (globeCanvas) {
+    if (!globeCanvas) return;
     const canvasComputedStyle = getComputedStyle(globeCanvas);
     const startFrame: Keyframe = { opacity: canvasComputedStyle.opacity };
     const endFrame: Keyframe = { opacity: 0 };
@@ -140,12 +134,23 @@ export function startAboutExit(onComplete: () => void): AboutExit {
     }, () => {});
   }
 
+  if (page) {
+    page.inert = true;
+    page.setAttribute('aria-hidden', 'true');
+    page.style.pointerEvents = 'none';
+  }
+  // Give immediate feedback while keeping the content readable during a slow load.
+  fadeContent(.72, CONTENT_PREPARE_DURATION);
+
   return {
-    contentFinished: Promise.allSettled(contentAnimations.map(animation => animation.finished)).then(() => undefined),
+    beforeSwap() {
+      if (!isStopped && !prefersReducedMotion) startGlobeExit();
+      else hasGlobeFinished = true;
+    },
     afterSwap() {
       if (isStopped) return;
       hasSwapped = true;
-      contentAnimations.forEach(animation => animation.cancel());
+      contentAnimation?.cancel();
       globePlaceholder?.remove();
       if (!hasGlobeFinished && globeBounds) {
         const preload = document.querySelector<HTMLElement>('.travel-preload');
@@ -160,7 +165,7 @@ export function startAboutExit(onComplete: () => void): AboutExit {
     cancel() {
       if (isStopped) return;
       isStopped = true;
-      contentAnimations.forEach(animation => animation.cancel());
+      contentAnimation?.cancel();
       globeAnimation?.cancel();
       if (hasSwapped) {
         globeSlot?.remove();
@@ -171,7 +176,7 @@ export function startAboutExit(onComplete: () => void): AboutExit {
           page.inert = pageWasInert;
           restoreAttribute(page, 'aria-hidden', pageAriaHidden);
         }
-        if (globeSlot && slotParent) {
+        if (globeSlot && globeBounds && slotParent) {
           moveElement(slotParent, globeSlot, slotNextSibling?.parentNode === slotParent ? slotNextSibling : null);
           restoreAttribute(globeSlot, 'style', slotStyle);
         }

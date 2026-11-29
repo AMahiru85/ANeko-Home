@@ -15,19 +15,16 @@ type HomeIntroListener = (snapshot: HomeIntroSnapshot) => void;
 type HomeIntroController = {
   snapshot: HomeIntroSnapshot;
   listeners: Set<HomeIntroListener>;
-  start: (preview?: HTMLVideoElement) => void;
+  start: (animate?: boolean) => void;
 };
 
 const HOME_INTRO_TIMING = {
-  minimumLoad: 1080,
-  afterLoad: 180,
-  videoDeadline: 3000,
-  heading: 80,
-  actions: 360,
-  stack: 360,
-  activeCard: 500,
-  indicators: 1260,
-  complete: 1920,
+  heading: 50,
+  actions: 230,
+  stack: 280,
+  activeCard: 420,
+  indicators: 990,
+  complete: 1280,
 } as const;
 
 declare global {
@@ -38,49 +35,12 @@ declare global {
 
 let homeIntroController: HomeIntroController | undefined;
 
-function delay(milliseconds: number, signal: AbortSignal): Promise<void> {
-  if (signal.aborted) return Promise.resolve();
-
-  return new Promise(resolve => {
-    const finish = () => {
-      window.clearTimeout(timer);
-      signal.removeEventListener('abort', finish);
-      resolve();
-    };
-    const timer = window.setTimeout(finish, milliseconds);
-    signal.addEventListener('abort', finish, { once: true });
-  });
-}
-
-function waitForPreview(video: HTMLVideoElement | undefined, signal: AbortSignal): Promise<void> {
-  if (!video || signal.aborted || video.error || video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
-    return Promise.resolve();
-  }
-
-  return new Promise(resolve => {
-    const finish = () => {
-      window.clearTimeout(timer);
-      video.removeEventListener('loadeddata', finish);
-      video.removeEventListener('canplay', finish);
-      video.removeEventListener('error', finish);
-      signal.removeEventListener('abort', finish);
-      resolve();
-    };
-    const timer = window.setTimeout(finish, HOME_INTRO_TIMING.videoDeadline);
-    video.addEventListener('loadeddata', finish);
-    video.addEventListener('canplay', finish);
-    video.addEventListener('error', finish);
-    signal.addEventListener('abort', finish, { once: true });
-  });
-}
-
 function createHomeIntroController(): HomeIntroController {
   const entryPath = window.__gabrielInitialPathname ?? location.pathname;
   const isInitialHome = isHomePath(entryPath) && isHomePath(location.pathname);
   const listeners = new Set<HomeIntroListener>();
   const timers = new Set<number>();
   let started = !isInitialHome;
-  let abortController: AbortController | undefined;
 
   function publish(stage: HomeIntroStage, playing: boolean) {
     controller.snapshot = Object.freeze({ stage, playing });
@@ -88,7 +48,6 @@ function createHomeIntroController(): HomeIntroController {
   }
 
   function finish() {
-    abortController?.abort();
     timers.forEach(timer => window.clearTimeout(timer));
     timers.clear();
     document.removeEventListener('astro:before-swap', finish);
@@ -104,13 +63,7 @@ function createHomeIntroController(): HomeIntroController {
     timers.add(timer);
   }
 
-  async function play(preview: HTMLVideoElement | undefined, signal: AbortSignal) {
-    await Promise.all([delay(HOME_INTRO_TIMING.minimumLoad, signal), waitForPreview(preview, signal)]);
-    if (signal.aborted) return;
-
-    await delay(HOME_INTRO_TIMING.afterLoad, signal);
-    if (signal.aborted) return;
-
+  function play() {
     schedule(HOME_INTRO_TIMING.heading, () => publish(HOME_INTRO_STAGE.heading, true));
     schedule(HOME_INTRO_TIMING.actions, () => publish(HOME_INTRO_STAGE.actions, true));
     schedule(HOME_INTRO_TIMING.stack, () => publish(HOME_INTRO_STAGE.stack, true));
@@ -125,17 +78,16 @@ function createHomeIntroController(): HomeIntroController {
       playing: isInitialHome,
     }),
     listeners,
-    start(preview) {
+    start(animate = true) {
       if (started) return;
       started = true;
-      if (!isHomePath(location.pathname)) {
+      if (!animate || !isHomePath(location.pathname) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
         finish();
         return;
       }
-      abortController = new AbortController();
       document.addEventListener('astro:before-swap', finish, { once: true });
       window.addEventListener('pagehide', finish, { once: true });
-      void play(preview, abortController.signal).catch(finish);
+      play();
     },
   };
   return controller;
@@ -158,6 +110,6 @@ export function subscribeHomeIntro(listener: HomeIntroListener): () => void {
   return () => controller.listeners.delete(listener);
 }
 
-export function startHomeIntro(preview?: HTMLVideoElement): void {
-  getHomeIntroController().start(preview);
+export function startHomeIntro(animate?: boolean): void {
+  getHomeIntroController().start(animate);
 }

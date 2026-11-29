@@ -1,5 +1,6 @@
 ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 html[data-route-transition] * { view-transition-name: none !important; }
+html:is([data-route-transition="home-about"], [data-route-transition="about-home"]) { view-transition-name: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   html[data-route-transition="language"] { view-transition-name: root !important; }
@@ -30,7 +31,9 @@ html[data-author-route="about"] .author-user-route { transform: translateX(-.8re
 .home-about-icon-mask { position: relative; display: block; width: 2rem; height: 2rem; overflow: hidden; }
 [data-home-about-icon] { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-route-transition="home-about"] .about-globe-slot { animation: route-globe-in 700ms cubic-bezier(.22,1,.36,1) both; }
+  .project-slider { transition: opacity 170ms ease-out; }
+  html[data-route-transition="home-about"] .project-slider { opacity: .9; }
+  html[data-route-transition="home-about"] .about-globe-slot { animation: route-globe-in 480ms cubic-bezier(.22,1,.36,1) both; }
   html[data-route-transition="home-about"] .about-content-position,
   html[data-route-transition="about-home"] :is(.mobile-home-topbar, .intro-tagline) {
     animation: route-copy-in 380ms cubic-bezier(.22,1,.36,1) both;

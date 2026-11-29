@@ -25,8 +25,8 @@ const TRAVEL_CAPTION = '点击开启旅行';
   </header>
   <style is:inline>
     @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-      [data-about-reveal-pending] .about-content {
-        animation: about-await-reveal 1.8s linear;
+      [data-about-reveal-pending] [data-about-rich-text] {
+        animation: about-await-reveal .65s linear;
       }
     }
     @keyframes about-await-reveal {

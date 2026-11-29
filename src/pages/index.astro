@@ -12,6 +12,17 @@ const locale = languageFromPath(Astro.url.pathname);
 ---
 
 <SiteLayout>
+  <div class="home-loading" data-home-loading>
+    <div class="home-loading-inner">
+      <p class="home-loading-brand">ANeko Home</p>
+      <div class="home-loading-progress" aria-hidden="true"></div>
+      <p class="home-loading-status" role="status">{translate('正在加载', locale)}</p>
+      <div class="home-loading-error">
+        <p role="alert">{translate('首页资源加载失败。', locale)}</p>
+        <a href={localizedPath('/', locale) + Astro.url.search} data-astro-reload>{translate('重试', locale)}</a>
+      </div>
+    </div>
+  </div>
   <SiteNav />
   <div class="travel-preload" aria-hidden="true">
     <TravelGlobe initialLanguage={locale} client:load transition:persist="travel-globe" />
@@ -31,7 +42,9 @@ const locale = languageFromPath(Astro.url.pathname);
 </SiteLayout>
 
 <script>
+  import { loadHomeAssets } from '../lib/home-assets';
   import { bindHomeHeader } from '../lib/home-header-motion';
+  import { startHomeIntro } from '../lib/home-intro';
 
   let currentHeader: HTMLElement | null = null;
   let disposeHeader: (() => void) | undefined;
@@ -51,19 +64,101 @@ const locale = languageFromPath(Astro.url.pathname);
     currentHeader = null;
   });
   bindCurrentHeader();
+
+  if (document.documentElement.dataset.homeLoadState === 'loading') {
+    const controller = new AbortController();
+    const cancelLoading = () => {
+      controller.abort();
+      delete document.documentElement.dataset.homeLoadState;
+      startHomeIntro(false);
+    };
+    document.addEventListener('astro:before-swap', cancelLoading, { once: true });
+    void loadHomeAssets(controller.signal).then(() => {
+      if (controller.signal.aborted) return;
+      document.removeEventListener('astro:before-swap', cancelLoading);
+      delete document.documentElement.dataset.homeLoadState;
+      startHomeIntro();
+    }, () => {
+      if (!controller.signal.aborted) document.documentElement.dataset.homeLoadState = 'failed';
+    });
+  }
 </script>
 
 <style>
+  .home-loading { display: none; }
+  :global(html[data-home-load-state]) .home-loading {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: var(--paper);
+    color: var(--ink);
+    text-align: center;
+  }
+  :global(html[data-home-load-state]) .home-shell,
+  :global(html[data-home-load-state] .language-picker),
+  :global(html[data-home-load-state] .sr-only) { visibility: hidden; }
+  .home-loading-inner { display: grid; gap: 16px; width: min(100%, 240px); }
+  .home-loading-brand { font-size: 26px; line-height: 1.15; }
+  .home-loading-status, .home-loading-error { font-size: 14px; line-height: 1.5; color: #595959; }
+  .home-loading-progress { height: 2px; overflow: hidden; background: var(--line); }
+  .home-loading-progress::before {
+    content: '';
+    display: block;
+    width: 40%;
+    height: 100%;
+    background: var(--ink);
+    animation: home-loading-slide 1.2s ease-in-out infinite alternate;
+  }
+  .home-loading-error { display: none; }
+  .home-loading-error a { display: inline-block; margin-top: 10px; color: var(--ink); text-decoration: underline; }
+  :global(html[data-home-load-state="failed"]) .home-loading-error { display: block; }
+  :global(html[data-home-load-state="failed"]) :is(.home-loading-progress, .home-loading-status) { display: none; }
+  @keyframes home-loading-slide {
+    from { transform: translateX(0); }
+    to { transform: translateX(150%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .home-loading-progress::before { animation: none; }
+  }
+
   .mobile-home-topbar { display: none; }
   .travel-preload { position: fixed; left: -10000px; top: 0; width: 2rem; height: 2rem; overflow: hidden; opacity: 0; pointer-events: none; z-index: -1; }
   .travel-preload .travel-globe { width: 100%; height: 100%; }
-  html[data-initial-entry="home"] [data-home-header]:not([data-home-header-ready]) [data-home-heading-scale] { transform: scale(.5); }
-  html[data-initial-entry="home"] [data-home-header]:not([data-home-header-ready]) [data-home-heading-opacity],
-  html[data-initial-entry="home"] [data-home-header]:not([data-home-header-ready]) [data-home-about-enter] { opacity: 0; }
+  [data-home-header] { width: min(35%, 420px); gap: 36px; }
+
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    :global(html[data-initial-entry="home"]:not([data-route-transition])) [data-home-header]:not([data-home-heading-state]) :global([data-home-heading]),
+    [data-home-heading-state="waiting"] :global([data-home-heading]),
+    :global(html[data-initial-entry="home"]:not([data-route-transition])) [data-home-header]:not([data-home-actions-state]) :global([data-home-about-enter]),
+    [data-home-actions-state="waiting"] :global([data-home-about-enter]) { opacity: 0; }
+    [data-home-heading-state="entering"] :global(:is(.intro-title-mask > h1, .intro-sub, .intro-tagline)) {
+      animation: home-copy-in 460ms cubic-bezier(.22,1,.36,1) var(--home-copy-delay, 0ms) both;
+    }
+    [data-home-heading-state="entering"] :global(.intro-sub) { --home-copy-delay: 65ms; }
+    [data-home-heading-state="entering"] :global(.intro-tagline) { --home-copy-delay: 125ms; }
+    [data-home-actions-state="entering"] :global([data-home-about-enter]) {
+      animation: home-copy-in 420ms cubic-bezier(.22,1,.36,1) both;
+    }
+  }
+  @keyframes home-copy-in {
+    from { opacity: 0; transform: translateY(9px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
 
   @media (max-width: 768px) {
-    .home-shell { --mobile-home-top: calc(env(safe-area-inset-top) + 2rem); }
-    .intro { padding-top: max(9rem, calc(var(--mobile-home-top) + 44px + 1.2rem)); }
+    :global(html:has(body.home-page)) { font-size: clamp(8.5px, 2.66667vw, 12px); }
+    .home-shell {
+      --mobile-home-top: calc(env(safe-area-inset-top) + 2rem);
+      --home-card-size: min(26.9rem, 340px, max(112px, calc(100svh - 280px)));
+      --home-card-center: 50svh;
+    }
+    [data-home-header] :global([data-home-heading]) { display: none; }
+    .home-shell :global(.project-slider) { top: var(--home-card-center); width: var(--home-card-size); }
+    .home-shell :global(.project-card) { height: var(--home-card-size); }
+    .home-shell .intro-actions { bottom: max(20px, env(safe-area-inset-bottom)); }
     .mobile-home-topbar {
       position: fixed;
       top: var(--mobile-home-top);
@@ -77,12 +172,17 @@ const locale = languageFromPath(Astro.url.pathname);
       box-shadow: 0 1px 0 var(--line);
       color: #1a1a1a;
       line-height: 1;
-      letter-spacing: .02em;
+      letter-spacing: 0;
     }
-    .mobile-home-brand { display: flex; align-items: center; min-height: 44px; font-size: 16px; letter-spacing: 0; white-space: nowrap; }
+    .mobile-home-brand { display: flex; align-items: center; min-height: 44px; font-size: 20px; letter-spacing: 0; white-space: nowrap; }
     .mobile-home-brand:focus-visible {
       outline: 2px solid #1a1a1a;
       outline-offset: .4rem;
     }
+  }
+  @media (540px <= width <= 768px) and (max-height: 480px) {
+    .home-shell { --home-card-size: min(215px, calc(100svh - 110px)); --home-card-center: calc(50svh + 24px); }
+    .home-shell :global(.project-slider) { left: 74%; }
+    .home-shell .intro-actions { left: 24%; }
   }
 </style>
