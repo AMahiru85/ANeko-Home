@@ -41,6 +41,7 @@ export const ENGLISH_TRANSLATIONS: Readonly<Record<string, string>> = {
   '少': 'Less',
   '多': 'More',
   '正在加载': 'Loading',
+  '首页加载进度': 'Home page loading progress',
   '首页资源加载失败。': 'The home page could not load.',
   '重试': 'Try again',
   '暂时无法加载': 'Temporarily unavailable',
