@@ -623,6 +623,9 @@ onUnmounted(() => {
   .project-slider[data-stack-pending] { visibility: hidden; pointer-events: none; }
 }
 .cards { perspective: 1500px; transform-style: preserve-3d; touch-action: manipulation; user-select: none; }
+@media (max-width: 768px), (pointer: coarse) {
+  .project-slider[data-route-phase="home"] .cards { touch-action: pan-x pinch-zoom; }
+}
 .project-card { translate: 0 -50%; transform-style: preserve-3d; transform-origin: center center; border-radius: 32px; opacity: 1; background: transparent; overflow: visible; animation: none !important; transition: none !important; filter: none !important; }
 .card-magnet { position: relative; width: 100%; height: 100%; border-radius: inherit; overflow: hidden; background: #eaeaea; transform-style: preserve-3d; }
 .card-media { border-radius: inherit; background: #eaeaea; }

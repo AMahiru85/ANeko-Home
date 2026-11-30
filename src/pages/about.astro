@@ -63,7 +63,7 @@ const TRAVEL_CAPTION = '点击试试？';
             { text: ' 「ANeko」', ink:true },
           ]} />
         </div>
-        <GitHubWidget initialLanguage={locale} client:visible />
+        <GitHubWidget initialLanguage={locale} client:visible transition:persist="about-github" />
       </section>
     </div>
     <a class="about-globe-slot" href={localizedPath('/travel', locale)} aria-label={translate(TRAVEL_GALLERY_LABEL, locale)} data-about-globe>

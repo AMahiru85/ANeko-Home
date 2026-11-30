@@ -5,6 +5,36 @@ import { captureAuthorTransition } from './author-route-motion';
 
 let routeMotionInstalled = false;
 type RouteTransition = 'home-about' | 'about-home' | 'language';
+type AboutScrollPosition = { left: number; top: number; anchorIndex: number; anchorTop: number; atBottom: boolean };
+
+function getAboutScrollAnchors(page: HTMLElement) {
+  return [...page.querySelectorAll<HTMLElement>('[data-about-rich-text], .github-widget, [data-about-globe]')];
+}
+
+function captureAboutScroll(page: HTMLElement): AboutScrollPosition {
+  const top = scrollY;
+  const maxScroll = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+  let anchorIndex = -1;
+  let anchorTop = Infinity;
+  if (top > 0) {
+    getAboutScrollAnchors(page).forEach((anchor, index) => {
+      if (getComputedStyle(anchor).position === 'fixed') return;
+      const bounds = anchor.getBoundingClientRect();
+      if (Math.abs(bounds.top) >= Math.abs(anchorTop)) return;
+      anchorIndex = index;
+      anchorTop = bounds.top;
+    });
+  }
+  return { left: scrollX, top, anchorIndex, anchorTop, atBottom: top > 0 && maxScroll - top <= 1 };
+}
+
+function restoreAboutScroll(page: HTMLElement, position: AboutScrollPosition) {
+  const anchor = getAboutScrollAnchors(page)[position.anchorIndex];
+  const top = position.atBottom
+    ? document.documentElement.scrollHeight
+    : anchor ? scrollY + anchor.getBoundingClientRect().top - position.anchorTop : position.top;
+  window.scrollTo({ left: position.left, top, behavior: 'instant' });
+}
 
 function transitionDuration(transition: RouteTransition) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
@@ -39,12 +69,14 @@ export function installRouteMotion() {
   let navigationId = 0;
   let aboutExit: AboutExit | undefined;
   let languageTransitionFinished: Promise<void> | undefined;
+  let aboutLanguageScroll: AboutScrollPosition | undefined;
   let animateAuthor: ReturnType<typeof captureAuthorTransition> | undefined;
   const authorAnimations = new Set<Animation>();
   syncAuthorRoute(location.pathname);
 
   function clearTransition() {
     clearTimeout(cleanupTimer);
+    aboutLanguageScroll = undefined;
     delete document.documentElement.dataset.routeTransition;
     document.documentElement.style.removeProperty('--route-transition-duration');
   }
@@ -105,6 +137,7 @@ export function installRouteMotion() {
   document.addEventListener('astro:before-swap', event => {
     const swapEvent = event as TransitionBeforeSwapEvent;
     const destination = swapEvent.newDocument;
+    const destinationAbout = destination.querySelector<HTMLElement>('[data-about-page]');
     const transition = document.documentElement.dataset.routeTransition;
     if (transition) {
       destination.documentElement.dataset.routeTransition = transition;
@@ -122,8 +155,15 @@ export function installRouteMotion() {
     }
     if (transition === 'language') {
       languageTransitionFinished = swapEvent.viewTransition?.finished;
+      const sourceAbout = document.querySelector<HTMLElement>('[data-about-page]');
+      if (sourceAbout && destinationAbout && swapEvent.navigationType !== 'traverse') {
+        aboutLanguageScroll = captureAboutScroll(sourceAbout);
+        // Keep the content offset stable until the destination measures its header.
+        const headerBottom = sourceAbout.style.getPropertyValue('--about-header-bottom');
+        if (headerBottom) destinationAbout.style.setProperty('--about-header-bottom', headerBottom);
+      }
     }
-    destination.documentElement.dataset.authorRoute = destination.querySelector('[data-about-page]') ? 'about' : 'home';
+    destination.documentElement.dataset.authorRoute = destinationAbout ? 'about' : 'home';
     if (aboutExit) {
       const exit = aboutExit;
       exit.beforeSwap();
@@ -152,6 +192,11 @@ export function installRouteMotion() {
   });
 
   document.addEventListener('astro:after-swap', () => {
+    if (aboutLanguageScroll) {
+      const page = document.querySelector<HTMLElement>('[data-about-page]');
+      if (page) restoreAboutScroll(page, aboutLanguageScroll);
+      aboutLanguageScroll = undefined;
+    }
     authorAnimations.forEach(animation => animation.cancel());
     authorAnimations.clear();
     const animations = animateAuthor?.() ?? [];
@@ -162,5 +207,5 @@ export function installRouteMotion() {
     }
     // Align the destination before page scripts measure the shared header.
     syncAuthorRoute(location.pathname);
-  });
+  }, { capture: true });
 }
