@@ -1,7 +1,7 @@
 export type Project = {
-  title: string;
-  desktopVideo: string;
-  mobileVideo: string;
+  readonly title: string;
+  readonly desktopVideo: string;
+  readonly mobileVideo: string;
 };
 
 export const PROJECTS: readonly Project[] = [
@@ -31,6 +31,6 @@ export function getProjectVideoSource(project: Project, isMobile: boolean) {
   return isMobile && project.mobileVideo.trim() ? project.mobileVideo : project.desktopVideo;
 }
 
-export function wrapProjectIndex(index: number, count: number) {
-  return ((index % count) + count) % count;
+export function wrapProjectIndex(index: number, projectCount: number) {
+  return ((index % projectCount) + projectCount) % projectCount;
 }

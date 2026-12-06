@@ -1,43 +1,34 @@
 ---
-import { translate } from '../lib/language';
-import { languageFromPath } from '../lib/locale';
-
 interface TextFragment {
   text: string;
-  ink?: boolean;
-  href?: string;
+  emphasized?: boolean;
   keepTogether?: boolean;
 }
 
 interface Props {
-  content: TextFragment[];
+  content: readonly TextFragment[];
   variant?: 'lead' | 'closing';
 }
 
-const locale = languageFromPath(Astro.url.pathname);
 const { content, variant } = Astro.props;
-const Tag = variant === 'lead' ? 'h2' : 'p';
+const TextBlock = variant === 'lead' ? 'h2' : 'p';
 ---
-<Tag class:list={['about-rich-text', variant && `about-rich-text--${variant}`]} data-about-rich-text>
-  {content.map(({ href, ink, text, keepTogether = ink }) => href
-    ? <a href={href} target="_blank" rel="noopener noreferrer" class:list={['about-rich-link', { 'about-ink': ink }]}>{translate(text, locale)}</a>
-    : <span class:list={{ 'about-ink': ink, 'about-phrase': keepTogether }}>{translate(text, locale)}</span>)}
-</Tag>
+<TextBlock class:list={['about-rich-text', variant && `about-rich-text--${variant}`]} data-about-rich-text>
+  {content.map(({ text, emphasized, keepTogether = emphasized }) => (
+    <span class:list={{ 'about-rich-text-emphasis': emphasized, 'about-phrase': keepTogether }}>{text}</span>
+  ))}
+</TextBlock>
 <style>
   .about-rich-text { color: #626262; font-size: clamp(18px, 1.55vw, 24px); line-height: 1.65; }
   .about-rich-text--lead { color: #292929; font-size: clamp(23px, 2.8rem, 32px); line-height: 1.4; }
   .about-rich-text--closing { font-size: clamp(20px, 2.65rem, 30px); line-height: 1.5; }
-  .about-ink { color: #1a1a1a; }
+  .about-rich-text-emphasis { color: #1a1a1a; }
   .about-phrase { white-space: nowrap; }
-  .about-rich-link { text-decoration: none; transition: opacity .2s ease-out; }
-  .about-rich-link:hover, .about-rich-link:active { opacity: .6; }
   .about-rich-text :global(.about-line-clip) { display: block; overflow: hidden; }
   .about-rich-text :global(.about-line-track) { display: block; }
-  .about-rich-text :global(.about-line-spacer) { display: block; }
   @media (max-width: 768px) {
     .about-rich-text { font-size: clamp(17px, 4.5vw, 20px); }
     .about-rich-text--lead { font-size: clamp(23px, 6.4vw, 28px); }
     .about-rich-text--closing { font-size: clamp(20px, 5.65vw, 25px); }
-    .about-rich-link { white-space: nowrap; }
   }
 </style>

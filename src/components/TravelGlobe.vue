@@ -1,25 +1,36 @@
 <script lang="ts">
-const orbitState = { angle: 0, elapsed: 0, bank: 0, globeRotation: 2.2 };
+const orbitState = { angle: 0, elapsedSeconds: 0, bank: 0, globeRotation: 2.2 };
 </script>
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
+import { AUTHOR_ROUTE_CHANGE_EVENT } from '../lib/author-route-event';
 import { loadGlobeAssets } from '../lib/home-assets';
-import { isAboutPath, type Language } from '../lib/locale';
 import { useLanguage } from '../lib/language';
+import { isAboutPath, type Language } from '../lib/locale';
+import { MOBILE_VIEWPORT_QUERY, REDUCED_MOTION_QUERY } from '../lib/media-queries';
+import { loadTravelPlane } from '../lib/travel-plane-model';
+
+const ORBIT_RADIUS = 1.3;
+const ORBIT_INCLINATION = .2;
+const ORBIT_INCLINATION_SINE = Math.sin(ORBIT_INCLINATION);
+const ORBIT_INCLINATION_COSINE = Math.cos(ORBIT_INCLINATION);
+const BASE_ORBIT_SPEED = .4;
+const MAX_SCROLL_BOOST = 15;
+const MAGNET_RADIUS_PX = 325;
 
 const props = defineProps<{ initialLanguage: Language }>();
-const { t } = useLanguage(props.initialLanguage);
+const { t: translateLabel } = useLanguage(props.initialLanguage);
 const canvas = ref<HTMLCanvasElement>();
 const isPlaneReady = ref(false);
-let disposed = false;
+let isDisposed = false;
 let release: (() => void) | undefined;
 
 onMounted(async () => {
   const element = canvas.value;
   if (!element) return;
   const assets = await loadGlobeAssets().catch(() => undefined);
-  if (disposed || !assets) return;
-  const [THREE, { GLTFLoader }, planeModel] = assets;
+  if (isDisposed || !assets) return;
+  const [THREE] = assets;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45, 1, .1, 100);
@@ -51,10 +62,9 @@ onMounted(async () => {
     new THREE.PointsMaterial({ color: 0x0a0a0a, size: .018, transparent: true, opacity: .6 }),
   );
   world.add(dots);
-  const plane = new THREE.Group();
-  plane.scale.setScalar(.06);
-  world.add(plane);
-  const planeMaterial = new THREE.MeshPhongMaterial({ color: 0xf0eeeb, specular: 0x888888, shininess: 18 });
+  const planeOrbit = new THREE.Group();
+  planeOrbit.scale.setScalar(.06);
+  world.add(planeOrbit);
   const shadowMaterial = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -88,7 +98,7 @@ onMounted(async () => {
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), shadowMaterial);
   shadow.scale.setScalar(.15 * (1 + .3 * 1.5));
   world.add(shadow);
-  const planeGeometries = new Set<import('three').BufferGeometry>();
+  let disposePlane: (() => void) | undefined;
 
   const orbitPosition = new THREE.Vector3();
   const orbitTangent = new THREE.Vector3();
@@ -101,8 +111,8 @@ onMounted(async () => {
   const bankRotation = new THREE.Quaternion();
   const pointerOffset = { x: 0, y: 0 };
   const magnet = { x: 0, y: 0, velocityX: 0, velocityY: 0 };
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const isMobile = matchMedia('(max-width: 768px)').matches;
+  const reduceMotion = matchMedia(REDUCED_MOTION_QUERY).matches;
+  const isMobile = matchMedia(MOBILE_VIEWPORT_QUERY).matches;
   let frameId = 0;
   let lastFrameAt = performance.now();
   let scrollBoost = 0;
@@ -112,28 +122,36 @@ onMounted(async () => {
   let lastScrollY = window.scrollY;
   let isAboutRoute = isAboutPath(location.pathname);
 
-  function placePlane(alpha = 1) {
+  function placePlane(rotationBlend = 1) {
     const { angle, bank } = orbitState;
     const tilt = .1 - angle * .16;
-    const x = Math.cos(angle) * 1.3;
-    const z = Math.sin(angle) * 1.3;
-    const y = z * Math.sin(.2);
+    const orbitX = Math.cos(angle) * ORBIT_RADIUS;
+    const orbitZ = Math.sin(angle) * ORBIT_RADIUS;
+    const orbitY = orbitZ * ORBIT_INCLINATION_SINE;
     const cosTilt = Math.cos(tilt);
     const sinTilt = Math.sin(tilt);
-    orbitPosition.set(x * cosTilt - y * sinTilt, x * sinTilt + y * cosTilt, z * Math.cos(.2));
-    plane.position.copy(orbitPosition);
+    orbitPosition.set(
+      orbitX * cosTilt - orbitY * sinTilt,
+      orbitX * sinTilt + orbitY * cosTilt,
+      orbitZ * ORBIT_INCLINATION_COSINE,
+    );
+    planeOrbit.position.copy(orbitPosition);
 
-    const tangentX = -Math.sin(angle) * 1.3;
-    const tangentZ = Math.cos(angle) * 1.3;
-    const tangentY = tangentZ * Math.sin(.2);
-    orbitTangent.set(tangentX * cosTilt - tangentY * sinTilt, tangentX * sinTilt + tangentY * cosTilt, tangentZ * Math.cos(.2)).normalize();
+    const tangentX = -orbitZ;
+    const tangentZ = orbitX;
+    const tangentY = tangentZ * ORBIT_INCLINATION_SINE;
+    orbitTangent.set(
+      tangentX * cosTilt - tangentY * sinTilt,
+      tangentX * sinTilt + tangentY * cosTilt,
+      tangentZ * ORBIT_INCLINATION_COSINE,
+    ).normalize();
     radialDirection.copy(orbitPosition).normalize();
     bankRotation.setFromAxisAngle(orbitTangent, bank);
     planeUp.copy(radialDirection).applyQuaternion(bankRotation).normalize();
     direction.copy(orbitPosition).add(orbitTangent);
     orientation.lookAt(orbitPosition, direction, planeUp);
     targetRotation.setFromRotationMatrix(orientation);
-    plane.quaternion.slerp(targetRotation, alpha);
+    planeOrbit.quaternion.slerp(targetRotation, rotationBlend);
 
     shadow.position.copy(radialDirection).multiplyScalar(1.005);
     direction.copy(orbitTangent).addScaledVector(radialDirection, -orbitTangent.dot(radialDirection)).normalize();
@@ -153,7 +171,7 @@ onMounted(async () => {
   function addScrollBoost(delta: number) {
     if (!isActive || reduceMotion) return;
     const amount = THREE.MathUtils.clamp(Math.abs(delta) / 240, 0, 1);
-    scrollBoost = THREE.MathUtils.clamp(scrollBoost + amount * 1.1 * (1 + scrollBoost / 15 * .35), 0, 15);
+    scrollBoost = Math.min(scrollBoost + amount * 1.1 * (1 + scrollBoost / MAX_SCROLL_BOOST * .35), MAX_SCROLL_BOOST);
     scrollImpulse += amount * 2;
   }
 
@@ -173,7 +191,7 @@ onMounted(async () => {
     const offsetX = event.clientX - left - width / 2;
     const offsetY = event.clientY - top - height / 2;
     const distance = Math.hypot(offsetX, offsetY);
-    const strength = distance < 325 ? -.095 * Math.pow(1 - distance / 325, 1.1) : 0;
+    const strength = distance < MAGNET_RADIUS_PX ? -.095 * Math.pow(1 - distance / MAGNET_RADIUS_PX, 1.1) : 0;
     pointerOffset.x = offsetX * strength;
     pointerOffset.y = offsetY * strength;
   }
@@ -185,31 +203,32 @@ onMounted(async () => {
 
   function animate(now: number) {
     frameId = 0;
-    const deltaTime = Math.min((now - lastFrameAt) / 1000, .05);
+    const deltaSeconds = Math.min((now - lastFrameAt) / 1000, .05);
     lastFrameAt = now;
     if (!reduceMotion) {
-      orbitState.elapsed += deltaTime;
-      scrollBoost = THREE.MathUtils.clamp(scrollBoost * Math.exp(-1.5 * deltaTime), 0, 15);
-      scrollImpulse *= Math.exp(-10 * deltaTime);
-      const speed = THREE.MathUtils.clamp(.4 + scrollBoost + scrollImpulse, 0, 17.4);
-      orbitState.angle += deltaTime * speed;
-      orbitState.bank += (Math.sin(orbitState.elapsed * 1.2) * .35 - orbitState.bank) * (1 - Math.exp(-2.6 * deltaTime));
-      placePlane(1 - Math.exp(-20 * (1 + (Math.max(speed / .4, 1) - 1) * 1.1) * deltaTime));
-      globe.rotation.y += deltaTime * .2;
+      orbitState.elapsedSeconds += deltaSeconds;
+      scrollBoost *= Math.exp(-1.5 * deltaSeconds);
+      scrollImpulse *= Math.exp(-10 * deltaSeconds);
+      const orbitSpeed = Math.min(BASE_ORBIT_SPEED + scrollBoost + scrollImpulse, 17.4);
+      orbitState.angle += deltaSeconds * orbitSpeed;
+      orbitState.bank += (Math.sin(orbitState.elapsedSeconds * 1.2) * .35 - orbitState.bank) * (1 - Math.exp(-2.6 * deltaSeconds));
+      const rotationSpeed = 1 + (orbitSpeed / BASE_ORBIT_SPEED - 1) * 1.1;
+      placePlane(1 - Math.exp(-20 * rotationSpeed * deltaSeconds));
+      globe.rotation.y += deltaSeconds * .2;
       orbitState.globeRotation = globe.rotation.y;
-      dots.rotation.y += deltaTime * .06;
+      dots.rotation.y += deltaSeconds * .06;
     }
 
-    const timeStep = deltaTime / 3;
+    const timeStep = deltaSeconds / 3;
     for (let step = 0; step < 3; step++) {
       magnet.velocityX += (70 * (pointerOffset.x - magnet.x) - 24 * magnet.velocityX) / .28 * timeStep;
       magnet.velocityY += (70 * (pointerOffset.y - magnet.y) - 24 * magnet.velocityY) / .28 * timeStep;
       magnet.x += magnet.velocityX * timeStep;
       magnet.y += magnet.velocityY * timeStep;
     }
-    element.style.translate = magnet.x.toFixed(3) + 'px ' + magnet.y.toFixed(3) + 'px';
+    element.style.translate = `${magnet.x.toFixed(3)}px ${magnet.y.toFixed(3)}px`;
     renderer.render(scene, camera);
-    if (isActive && !disposed) frameId = requestAnimationFrame(animate);
+    if (isActive) frameId = requestAnimationFrame(animate);
   }
 
   function syncActive() {
@@ -226,70 +245,53 @@ onMounted(async () => {
     }
   }
 
-  function handleRouteChange(event: Event) {
-    const pathname = (event as CustomEvent<{ pathname?: string }>).detail?.pathname;
-    if (typeof pathname !== 'string') return;
-    isAboutRoute = isAboutPath(pathname);
-    syncActive();
-  }
-
   const intersectionObserver = new IntersectionObserver(([entry]) => {
     isIntersecting = entry?.isIntersecting ?? false;
     syncActive();
   });
   const resizeObserver = new ResizeObserver(resize);
 
-  new GLTFLoader().parse(planeModel, '/3d/models/', gltf => {
-    const originalMaterials = new Set<import('three').Material>();
-    gltf.scene.traverse(object => {
-      if (!(object instanceof THREE.Mesh)) return;
-      const materials = Array.isArray(object.material) ? object.material : [object.material];
-      for (const material of materials) originalMaterials.add(material);
-      planeGeometries.add(object.geometry);
-      object.material = planeMaterial;
-    });
-    for (const material of originalMaterials) material.dispose();
-    if (disposed) {
-      for (const geometry of planeGeometries) geometry.dispose();
+  void loadTravelPlane().then(async plane => {
+    if (isDisposed) {
+      plane.dispose();
       return;
     }
-    plane.add(gltf.scene);
+    disposePlane = plane.dispose;
+    planeOrbit.add(plane.scene);
 
     // Prepare the shader programs while the persistent island is still on Home.
-    void renderer.compileAsync(scene, camera).then(() => {
-      if (!disposed) renderer.render(scene, camera);
-    }).finally(() => {
-      if (!disposed) isPlaneReady.value = true;
-    }).catch(() => {});
-  });
+    await renderer.compileAsync(scene, camera).catch(() => {});
+    if (isDisposed) return;
+    renderer.render(scene, camera);
+    isPlaneReady.value = true;
+  }).catch(() => {});
 
   resize();
   placePlane();
   intersectionObserver.observe(element);
   resizeObserver.observe(element);
   syncActive();
-  window.addEventListener('wheel', handleWheel, { passive: true });
-  window.addEventListener('scroll', handleScroll, { passive: true });
-  window.addEventListener('mousemove', handlePointerMove);
-  window.addEventListener('gabriel:author-route', handleRouteChange);
-  document.documentElement.addEventListener('mouseleave', resetPointer);
-  document.addEventListener('visibilitychange', syncActive);
+  const eventListeners = new AbortController();
+  const { signal } = eventListeners;
+  window.addEventListener('wheel', handleWheel, { passive: true, signal });
+  window.addEventListener('scroll', handleScroll, { passive: true, signal });
+  window.addEventListener('mousemove', handlePointerMove, { signal });
+  window.addEventListener(AUTHOR_ROUTE_CHANGE_EVENT, event => {
+    isAboutRoute = isAboutPath(event.detail.pathname);
+    syncActive();
+  }, { signal });
+  document.documentElement.addEventListener('mouseleave', resetPointer, { signal });
+  document.addEventListener('visibilitychange', syncActive, { signal });
 
   release = () => {
     cancelAnimationFrame(frameId);
     intersectionObserver.disconnect();
     resizeObserver.disconnect();
-    window.removeEventListener('wheel', handleWheel);
-    window.removeEventListener('scroll', handleScroll);
-    window.removeEventListener('mousemove', handlePointerMove);
-    window.removeEventListener('gabriel:author-route', handleRouteChange);
-    document.documentElement.removeEventListener('mouseleave', resetPointer);
-    document.removeEventListener('visibilitychange', syncActive);
-    for (const geometry of planeGeometries) geometry.dispose();
-    planeMaterial.dispose();
-    for (const mesh of [globe, dots, occluder, shadow]) {
-      mesh.geometry.dispose();
-      mesh.material.dispose();
+    eventListeners.abort();
+    disposePlane?.();
+    for (const surface of [globe, dots, occluder, shadow]) {
+      surface.geometry.dispose();
+      surface.material.dispose();
     }
     scene.clear();
     renderer.dispose();
@@ -298,13 +300,13 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
-  disposed = true;
+  isDisposed = true;
   release?.();
 });
 </script>
 
 <template>
-  <canvas ref="canvas" class="travel-globe" :data-plane-ready="isPlaneReady" :aria-label="t('飞机环绕的旋转地球')" />
+  <canvas ref="canvas" class="travel-globe" :data-plane-ready="isPlaneReady" :aria-label="translateLabel('飞机环绕的旋转地球')" />
 </template>
 <style scoped>
 .travel-globe { opacity: 1; scale: 1; transition: opacity .7s cubic-bezier(.22,1,.36,1), scale .7s cubic-bezier(.22,1,.36,1); }

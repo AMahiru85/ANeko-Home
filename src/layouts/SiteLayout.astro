@@ -4,7 +4,7 @@ import '../styles/route-motion.css';
 import { ClientRouter } from 'astro:transitions';
 import LanguagePicker from '../components/LanguagePicker.vue';
 import { translate } from '../lib/language';
-import { DEFAULT_LANGUAGE, LANGUAGE_PREFERENCE_KEY, isHomePath, languageFromPath, localizedPath } from '../lib/locale';
+import { DEFAULT_LANGUAGE, isHomePath, languageFromPath, localizedPath } from '../lib/locale';
 
 interface Props {
   title?: string;
@@ -16,8 +16,8 @@ const locale = languageFromPath(Astro.url.pathname);
 const isHomePage = isHomePath(Astro.url.pathname);
 const canonicalPath = localizedPath(Astro.url.pathname, locale);
 const canonicalUrl = Astro.site ? new URL(canonicalPath, Astro.site).href : canonicalPath;
-const englishPath = localizedPath(Astro.url.pathname, DEFAULT_LANGUAGE);
-const chinesePath = localizedPath(Astro.url.pathname, 'zh-CN');
+const englishPath = localizedPath(Astro.url.pathname, 'en');
+const chinesePath = localizedPath(Astro.url.pathname, DEFAULT_LANGUAGE);
 const localizedTitle = translate(title, locale);
 const localizedDescription = translate(SITE_DESCRIPTION, locale);
 ---
@@ -25,22 +25,14 @@ const localizedDescription = translate(SITE_DESCRIPTION, locale);
 <!doctype html>
 <html lang={locale} transition:animate="none">
   <head>
-    <script define:vars={{ chinesePath, locale, LANGUAGE_PREFERENCE_KEY }}>
-      if (window.__gabrielInitialPathname === undefined) {
-        window.__gabrielInitialPathname = location.pathname;
-        if (['/', '/zh', '/zh/'].includes(location.pathname)) {
+    <script define:vars={{ isHomePage }}>
+      if (window.__anekoInitialEntry === undefined) {
+        window.__anekoInitialEntry = isHomePage ? 'home' : 'inner';
+        if (isHomePage) {
           document.documentElement.dataset.homeLoadState = 'loading';
         }
-        if (locale === 'en') {
-          let preference;
-          try { preference = localStorage.getItem(LANGUAGE_PREFERENCE_KEY); } catch {}
-          const browserLanguage = navigator.languages?.[0] || navigator.language || '';
-          if (preference === 'zh-CN' || (preference !== 'en' && /^zh(?:-|$)/i.test(browserLanguage))) {
-            location.replace(chinesePath + location.search + location.hash);
-          }
-        }
       }
-      document.documentElement.dataset.initialEntry = ['/', '/zh', '/zh/'].includes(window.__gabrielInitialPathname) ? 'home' : 'inner';
+      document.documentElement.dataset.initialEntry = window.__anekoInitialEntry;
     </script>
     <ClientRouter />
     <meta charset="UTF-8" />
@@ -49,7 +41,7 @@ const localizedDescription = translate(SITE_DESCRIPTION, locale);
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href={canonicalUrl} />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Gabriel Beaugonin" />
+    <meta property="og:site_name" content="ANeko Home" />
     <meta property="og:title" content={localizedTitle} />
     <meta property="og:description" content={localizedDescription} />
     <meta property="og:url" content={canonicalUrl} />
@@ -62,12 +54,13 @@ const localizedDescription = translate(SITE_DESCRIPTION, locale);
     {Astro.site && <Fragment>
       <link rel="alternate" hreflang="en" href={new URL(englishPath, Astro.site).href} />
       <link rel="alternate" hreflang="zh-CN" href={new URL(chinesePath, Astro.site).href} />
-      <link rel="alternate" hreflang="x-default" href={new URL(englishPath, Astro.site).href} />
+      <link rel="alternate" hreflang="x-default" href={new URL(chinesePath, Astro.site).href} />
     </Fragment>}
     <title>{localizedTitle}</title>
   </head>
   <body class:list={[isHomePage && 'home-page']}>
     <LanguagePicker initialLanguage={locale} client:load transition:persist="language-picker" />
+    <div id="email-copy-notice-target" transition:persist="email-copy-notice-target"></div>
     <slot />
     <script>
       import { installRouteMotion } from '../lib/route-motion';

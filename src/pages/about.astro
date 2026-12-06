@@ -12,9 +12,56 @@ import { languageFromPath, localizedPath } from '../lib/locale';
 
 const locale = languageFromPath(Astro.url.pathname);
 
-const ABOUT_LABEL = '关于 ANeko Home';
+const ABOUT_PAGE_LABEL = '关于 ANeko Home';
 const TRAVEL_GALLERY_LABEL = '打开旅行相册';
 const TRAVEL_CAPTION = '点击试试？';
+
+const introduction = locale === 'en' ? {
+  heading: 'How it all began',
+  paragraphs: [
+    [
+      { text: 'It started as a simple single-page site. That was when it got a name of its own: ' },
+      { text: 'ATBSPB WEB', emphasized: true },
+      { text: '.' },
+    ],
+    [{ text: 'It stood for "A-Tao isn\'t flat." And yes, A-Tao is Hu Tao.' }],
+    [{ text: 'Then one day, I started to wonder.' }],
+    [{ text: 'Was the name a bit of a mouthful? After giving it some thought, I decided to rename the site:' }],
+  ],
+  closing: [
+    { text: 'ANeko', emphasized: true },
+    { text: ', or should I say ' },
+    { text: 'AMahiru', emphasized: true },
+    { text: '?' },
+  ],
+} : {
+  heading: ' 开始的开始',
+  paragraphs: [
+    [
+      { text: ' 这里只有一个简单的单页文件' },
+      { text: ' 但是' },
+      { text: ' 在那一刻', keepTogether: true },
+      { text: ' 它有了自己的名字' },
+      { text: ' 「ATBSPB WEB」', emphasized: true },
+    ],
+    [
+      { text: ' 原意是阿桃不是平板' },
+      { text: ' 当然' },
+      { text: ' 阿桃就是胡桃啦' },
+    ],
+    [{ text: ' 但直到某一天' }, { text: ' 我开始担忧' }],
+    [
+      { text: ' 这是不是太过拗口' },
+      { text: ' 这般考虑之下' },
+      { text: ' 决定将这里更名为', keepTogether: true },
+    ],
+  ],
+  closing: [
+    { text: ' 「ANeko」', emphasized: true },
+    { text: ' 或者是说' },
+    { text: ' 「AMahiru」', emphasized: true },
+  ],
+};
 ---
 <SiteLayout title="ANeko Home - 关于">
   <SiteNav />
@@ -33,57 +80,72 @@ const TRAVEL_CAPTION = '点击试试？';
       from, to { visibility: hidden; }
     }
   </style>
-  <main class="about-route" data-about-page data-about-reveal-pending aria-label={translate(ABOUT_LABEL, locale)}>
+  <main class="about-route" data-about-page data-about-reveal-pending aria-label={translate(ABOUT_PAGE_LABEL, locale)}>
     <div class="about-content-position">
       <section class="about-content">
-        <div class="about-introduction" lang="zh-CN">
+        <div class="about-introduction">
           <div class="about-paragraphs">
-            <AboutRichText variant="lead" content={[{ text: ' 开始的开始' }]} />
-            <AboutRichText content={[
-              { text: ' 这里只有一个简单的单页文件' },
-              { text: ' 但是' },
-              { text: ' 在那一刻', keepTogether: true },
-              { text: ' 它有了自己的名字' },
-              { text: ' 「ATBSPB WEB」', ink: true },
-            ]} />
-            <AboutRichText content={[
-              { text: ' 原意是阿桃不是平板' },
-              { text: ' 当然' },
-              { text: ' 阿桃就是胡桃啦' },
-            ]} />
-            <AboutRichText content={[
-              { text: ' 但直到某一天' },
-              { text: ' 我开始担忧' },
-            ]} />
-            <AboutRichText content={[
-              { text: ' 这是不是太过拗口' },
-              { text: ' 这般考虑之下' },
-              { text: ' 决定将这里更名为', keepTogether: true },
-            ]} />
+            <AboutRichText variant="lead" content={[{ text: introduction.heading }]} />
+            {introduction.paragraphs.map(paragraph => <AboutRichText content={paragraph} />)}
           </div>
-          <AboutRichText variant="closing" content={[
-            { text: ' 「ANeko」', ink: true },
-            { text: ' 或者是说' },
-            { text: ' 「AMahiru」', ink: true },
-          ]} />
+          <AboutRichText variant="closing" content={introduction.closing} />
         </div>
         <GitHubWidget initialLanguage={locale} client:visible transition:persist="about-github" />
       </section>
     </div>
     <a class="about-globe-slot" href={localizedPath('/travel', locale)} aria-label={translate(TRAVEL_GALLERY_LABEL, locale)} data-about-globe>
-      <TravelGlobe initialLanguage={locale} client:load transition:persist="travel-globe" /><span>{translate(TRAVEL_CAPTION, locale)}</span>
+      <TravelGlobe initialLanguage={locale} client:load transition:persist="travel-globe" />
+      <span>{translate(TRAVEL_CAPTION, locale)}</span>
     </a>
     <div class="about-bottom-fade" aria-hidden="true"></div>
   </main>
 </SiteLayout>
 <script>
+  import { MOBILE_VIEWPORT_QUERY } from '../lib/media-queries';
   import { setupAboutReveals } from '../scripts/about-reveal';
+
+  const TRAVEL_ORIGIN_STORAGE_KEY = 'gabriel:travel-origin';
+  const TRAVEL_RETURN_STORAGE_KEY = 'gabriel:travel-return';
+  const TRAVEL_SCROLL_RESTORE_TIMEOUT_MS = 2_000;
+
   let disposeAboutPage: (() => void) | undefined;
   let activeAboutPage: HTMLElement | null = null;
 
+  function restoreTravelScroll(page: HTMLElement, scrollTop: number) {
+    const cancelOnInteraction = new AbortController();
+    const sizeObserver = new ResizeObserver(applyScroll);
+    let frameId = 0;
+    const timeoutId = window.setTimeout(stop, TRAVEL_SCROLL_RESTORE_TIMEOUT_MS);
+
+    function stop() {
+      cancelAnimationFrame(frameId);
+      window.clearTimeout(timeoutId);
+      sizeObserver.disconnect();
+      cancelOnInteraction.abort();
+    }
+
+    function applyScroll() {
+      window.scrollTo({ top: scrollTop, behavior: 'instant' });
+      if (Math.abs(scrollY - scrollTop) <= 1) stop();
+    }
+
+    for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const) {
+      window.addEventListener(event, stop, { passive: true, signal: cancelOnInteraction.signal });
+    }
+    // The GitHub island can expand the page after Astro has restored navigation.
+    frameId = requestAnimationFrame(() => {
+      frameId = requestAnimationFrame(() => {
+        sizeObserver.observe(page);
+        applyScroll();
+      });
+    });
+    return stop;
+  }
+
   function initializeAboutPage() {
-    const page = document.querySelector<HTMLElement>('[data-about-page]');
-    if (!page || page === activeAboutPage) return;
+    const nextPage = document.querySelector<HTMLElement>('[data-about-page]');
+    if (!nextPage || nextPage === activeAboutPage) return;
+    const page: HTMLElement = nextPage;
     disposeAboutPage?.();
     activeAboutPage = page;
 
@@ -92,7 +154,7 @@ const TRAVEL_CAPTION = '点击试试？';
       if (!globeLink) return;
       const bounds = globeLink.getBoundingClientRect();
       try {
-        sessionStorage.setItem('gabriel:travel-origin', JSON.stringify({
+        sessionStorage.setItem(TRAVEL_ORIGIN_STORAGE_KEY, JSON.stringify({
           x: (bounds.left + bounds.width / 2) / innerWidth,
           y: (bounds.top + bounds.height / 2) / innerHeight,
           scrollY,
@@ -101,36 +163,47 @@ const TRAVEL_CAPTION = '点击试试？';
       } catch {}
     }
     globeLink?.addEventListener('click', rememberTravelOrigin);
+
+    let cancelScrollRestore: (() => void) | undefined;
     try {
-      if (sessionStorage.getItem('gabriel:travel-return') === 'true') {
-        sessionStorage.removeItem('gabriel:travel-return');
-        const travelOrigin = JSON.parse(sessionStorage.getItem('gabriel:travel-origin') ?? 'null');
-        if (travelOrigin) requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, travelOrigin.scrollY || 0)));
+      if (sessionStorage.getItem(TRAVEL_RETURN_STORAGE_KEY) === 'true') {
+        sessionStorage.removeItem(TRAVEL_RETURN_STORAGE_KEY);
+        const travelOrigin: { scrollY?: number } | null = JSON.parse(sessionStorage.getItem(TRAVEL_ORIGIN_STORAGE_KEY) ?? 'null');
+        if (typeof travelOrigin?.scrollY === 'number' && Number.isFinite(travelOrigin.scrollY)) {
+          cancelScrollRestore = restoreTravelScroll(page, travelOrigin.scrollY);
+        }
       }
     } catch {}
 
-    let headerMeasureFrame = 0;
-    const header = document.querySelector<HTMLElement>('[data-about-author]');
-    const scheduleHeaderMeasurement = () => {
-      cancelAnimationFrame(headerMeasureFrame);
-      headerMeasureFrame = requestAnimationFrame(() => {
-        if (!header || window.innerWidth <= 768 || page !== activeAboutPage) return;
-        const anchors = header.querySelectorAll<HTMLElement>('[data-about-header-anchor]');
-        let headerBottom = 0;
-        for (const anchor of anchors) {
-          headerBottom = Math.max(headerBottom, anchor.getBoundingClientRect().bottom + window.scrollY);
+    let headerMeasureFrameId = 0;
+    const authorHeader = document.querySelector<HTMLElement>('[data-about-author]');
+    function scheduleHeaderMeasurement() {
+      cancelAnimationFrame(headerMeasureFrameId);
+      headerMeasureFrameId = requestAnimationFrame(() => {
+        if (!authorHeader || matchMedia(MOBILE_VIEWPORT_QUERY).matches || page !== activeAboutPage) return;
+        const headerAnchors = authorHeader.querySelectorAll<HTMLElement>('[data-about-header-anchor]');
+        let headerBottomPx = 0;
+        for (const anchor of headerAnchors) {
+          headerBottomPx = Math.max(headerBottomPx, anchor.getBoundingClientRect().bottom + window.scrollY);
         }
-        page.style.setProperty('--about-header-bottom', `${Math.ceil(headerBottom)}px`);
+        const headerBottom = `${Math.ceil(headerBottomPx)}px`;
+        if (page.style.getPropertyValue('--about-header-bottom') === headerBottom) return;
+        const documentRoot = document.documentElement;
+        const maxScrollY = documentRoot.scrollHeight - documentRoot.clientHeight;
+        const wasAtBottom = scrollY > 0 && maxScrollY - scrollY <= 1;
+        page.style.setProperty('--about-header-bottom', headerBottom);
+        if (wasAtBottom) window.scrollTo({ top: documentRoot.scrollHeight, behavior: 'instant' });
       });
-    };
+    }
     const headerObserver = new ResizeObserver(scheduleHeaderMeasurement);
-    if (header) headerObserver.observe(header);
+    if (authorHeader) headerObserver.observe(authorHeader);
     window.addEventListener('resize', scheduleHeaderMeasurement);
     scheduleHeaderMeasurement();
 
     const disposeReveals = setupAboutReveals(page);
     disposeAboutPage = () => {
-      cancelAnimationFrame(headerMeasureFrame);
+      cancelScrollRestore?.();
+      cancelAnimationFrame(headerMeasureFrameId);
       headerObserver.disconnect();
       window.removeEventListener('resize', scheduleHeaderMeasurement);
       globeLink?.removeEventListener('click', rememberTravelOrigin);

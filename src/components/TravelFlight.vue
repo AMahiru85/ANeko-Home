@@ -1,28 +1,47 @@
 <script setup lang="ts">
 import { navigate } from 'astro:transitions/client';
 import { onMounted, onUnmounted, ref } from 'vue';
-import { startTravelFlight } from '../lib/travel-flight-scene';
 import { useLanguage } from '../lib/language';
 import { localizedPath, type Language } from '../lib/locale';
+import { MOBILE_VIEWPORT_QUERY, REDUCED_MOTION_QUERY } from '../lib/media-queries';
+import { startTravelFlight } from '../lib/travel-flight-scene';
+
+const TRAVEL_ORIGIN_STORAGE_KEY = 'gabriel:travel-origin';
+const TRAVEL_RETURN_STORAGE_KEY = 'gabriel:travel-return';
+const TRAVEL_ORIGIN_MAX_AGE_MS = 60_000;
 
 const props = defineProps<{ initialLanguage: Language }>();
-const { language, t } = useLanguage(props.initialLanguage);
+const { language, t: translateLabel } = useLanguage(props.initialLanguage);
 const root = ref<HTMLElement>();
 const galleryCanvas = ref<HTMLCanvasElement>();
 const trailCanvas = ref<HTMLCanvasElement>();
 const destination = ref('Bangkok');
-const loadFailed = ref(false);
+const hasLoadFailed = ref(false);
 const isLeaving = ref(false);
+const eventListeners = new AbortController();
 let stopScene: (() => void) | undefined;
-let removeListeners: (() => void) | undefined;
-let transition: Animation | undefined;
-let origin = { x: .5, y: .5 };
+let maskAnimation: Animation | undefined;
+let maskOrigin = { x: .5, y: .5 };
+
+function getMaskOrigin() {
+  if (!matchMedia(MOBILE_VIEWPORT_QUERY).matches) return;
+  try {
+    const savedOrigin: { x?: number; y?: number; at?: number } | null =
+      JSON.parse(sessionStorage.getItem(TRAVEL_ORIGIN_STORAGE_KEY) ?? 'null');
+    if (!savedOrigin) return;
+    const { x, y, at: savedAtMs } = savedOrigin;
+    if (typeof x === 'number' && Number.isFinite(x) && typeof y === 'number' && Number.isFinite(y) &&
+      typeof savedAtMs === 'number' && Date.now() - savedAtMs < TRAVEL_ORIGIN_MAX_AGE_MS) {
+      return { x, y };
+    }
+  } catch {}
+}
 
 function animateMask(element: HTMLElement, isEntering: boolean) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const center = origin.x * 100 + '% ' + origin.y * 100 + '%';
-  const expanded = { clipPath: 'circle(' + Math.hypot(innerWidth, innerHeight) + 'px at ' + center + ')' };
-  const collapsed = { clipPath: 'circle(0px at ' + center + ')' };
+  if (matchMedia(REDUCED_MOTION_QUERY).matches) return;
+  const center = `${maskOrigin.x * 100}% ${maskOrigin.y * 100}%`;
+  const expanded = { clipPath: `circle(${Math.hypot(innerWidth, innerHeight)}px at ${center})` };
+  const collapsed = { clipPath: `circle(0px at ${center})` };
   return element.animate(isEntering ? [collapsed, expanded] : [expanded, collapsed], {
     duration: isEntering ? 1200 : 820,
     easing: 'cubic-bezier(.32,0,0,1)',
@@ -33,68 +52,62 @@ function animateMask(element: HTMLElement, isEntering: boolean) {
 async function returnToAbout() {
   if (isLeaving.value || !root.value) return;
   isLeaving.value = true;
-  try { sessionStorage.setItem('gabriel:travel-return', 'true'); } catch {}
-  transition?.cancel();
-  transition = animateMask(root.value, false);
-  await transition?.finished.catch(() => {});
+  maskAnimation?.cancel();
+  maskAnimation = animateMask(root.value, false);
+  await maskAnimation?.finished.catch(() => {});
+  if (eventListeners.signal.aborted) return;
+  try { sessionStorage.setItem(TRAVEL_RETURN_STORAGE_KEY, 'true'); } catch {}
   await navigate(localizedPath('/about', language.value));
 }
 
-onMounted(() => {
-  const element = root.value;
-  if (!element || !galleryCanvas.value || !trailCanvas.value) return;
-  if (innerWidth <= 768) {
-    try {
-      const saved = JSON.parse(sessionStorage.getItem('gabriel:travel-origin') || 'null');
-      if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) && Date.now() - saved.at < 60000) {
-        origin = { x: saved.x, y: saved.y };
-      }
-    } catch {}
-  }
-  element.style.clipPath = 'none';
-  transition = animateMask(element, true);
-  stopScene = startTravelFlight(
-    galleryCanvas.value,
-    trailCanvas.value,
-    element,
-    name => { destination.value = name; },
-    () => { loadFailed.value = true; },
-  );
+function releaseScene() {
+  stopScene?.();
+  stopScene = undefined;
+  maskAnimation?.cancel();
+  maskAnimation = undefined;
+}
 
-  const handleKeyDown = (event: KeyboardEvent) => {
+onMounted(() => {
+  if (!root.value || !galleryCanvas.value || !trailCanvas.value) return;
+  maskOrigin = getMaskOrigin() ?? maskOrigin;
+  root.value.style.clipPath = 'none';
+  maskAnimation = animateMask(root.value, true);
+  stopScene = startTravelFlight({
+    galleryCanvas: galleryCanvas.value,
+    trailCanvas: trailCanvas.value,
+    root: root.value,
+    onDestinationChange: name => { destination.value = name; },
+    onReturn: () => { void returnToAbout(); },
+    onError: () => { hasLoadFailed.value = true; },
+  });
+
+  const { signal } = eventListeners;
+  window.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
     event.preventDefault();
     void returnToAbout();
-  };
-  const handleReturn = () => { void returnToAbout(); };
-  const handleBeforeSwap = () => {
-    if (document.documentElement.dataset.routeTransition === 'language') return;
-    stopScene?.();
-    transition?.cancel();
-  };
-  window.addEventListener('keydown', handleKeyDown);
-  element.addEventListener('flight:return', handleReturn);
-  document.addEventListener('astro:before-swap', handleBeforeSwap);
-  removeListeners = () => {
-    window.removeEventListener('keydown', handleKeyDown);
-    element.removeEventListener('flight:return', handleReturn);
-    document.removeEventListener('astro:before-swap', handleBeforeSwap);
-  };
+  }, { signal });
+  document.addEventListener('astro:before-swap', () => {
+    if (document.documentElement.dataset.routeTransition !== 'language') {
+      eventListeners.abort();
+      releaseScene();
+    }
+  }, { signal });
 });
 
 onUnmounted(() => {
-  stopScene?.();
-  transition?.cancel();
-  removeListeners?.();
+  eventListeners.abort();
+  releaseScene();
 });
 </script>
 <template>
-  <main ref="root" class="travel-flight" :aria-label="t('互动旅行相册')" :aria-busy="isLeaving" data-travel-flight>
-    <canvas ref="galleryCanvas" class="flight-canvas" :aria-label="t('飞越旅行照片')" />
+  <main ref="root" class="travel-flight" :aria-label="translateLabel('互动旅行相册')" :aria-busy="isLeaving" data-travel-flight>
+    <canvas ref="galleryCanvas" class="flight-canvas" :aria-label="translateLabel('飞越旅行照片')" />
     <canvas ref="trailCanvas" class="flight-trails" aria-hidden="true" />
-    <p v-if="loadFailed" class="flight-fallback" role="status">{{ t('旅行相册加载失败，请重试。') }}</p>
-    <button class="flight-return" type="button" :aria-label="t('返回关于页面')" :disabled="isLeaving" @click="returnToAbout">
-      <span class="sr-only">{{ destination }}</span><span class="flight-return-caption">{{ t('点击返回') }}</span>
+    <p v-if="hasLoadFailed" class="flight-fallback" role="status">{{ translateLabel('旅行相册加载失败，请重试。') }}</p>
+    <button class="flight-return" type="button" :aria-label="translateLabel('返回关于页面')" :disabled="isLeaving" @click="returnToAbout">
+      <span class="sr-only">{{ destination }}</span>
+      <span class="flight-return-caption">{{ translateLabel('点击返回') }}</span>
     </button>
   </main>
 </template>

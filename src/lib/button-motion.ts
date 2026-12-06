@@ -1,4 +1,5 @@
 import { onMounted, onUnmounted, ref, type Ref } from 'vue';
+import { MOBILE_VIEWPORT_QUERY, REDUCED_MOTION_QUERY } from './media-queries';
 
 type ButtonSpring = { stiffness: number; damping: number; mass?: number };
 
@@ -50,7 +51,7 @@ class ButtonMotionValue {
 
   spring(target: number, config: ButtonSpring, delaySeconds = 0, onFinish?: () => void) {
     this.stop();
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (matchMedia(REDUCED_MOTION_QUERY).matches) {
       this.set(target);
       onFinish?.();
       return;
@@ -96,7 +97,7 @@ export function useButtonMotion(initialValue: number) {
   return { value, motion };
 }
 
-const MAGNET_RADIUS = 40;
+const MAGNET_RADIUS_PX = 40;
 const MAGNET_SPRING = { stiffness: 150, damping: 12, mass: .1 };
 const MAGNET_RELEASE_SPRING = { stiffness: 160, damping: 26, mass: .14 };
 
@@ -111,7 +112,7 @@ export function useButtonMagnet(element: Ref<HTMLElement | null>) {
     y.motion.spring(0, MAGNET_RELEASE_SPRING);
   }
   function onMouseMove(event: MouseEvent) {
-    if (window.innerWidth <= 768) {
+    if (matchMedia(MOBILE_VIEWPORT_QUERY).matches) {
       reset();
       return;
     }
@@ -120,11 +121,11 @@ export function useButtonMagnet(element: Ref<HTMLElement | null>) {
     const offsetX = event.clientX - (rect.left + rect.width / 2);
     const offsetY = event.clientY - (rect.top + rect.height / 2);
     const distance = Math.hypot(offsetX, offsetY);
-    if (distance >= MAGNET_RADIUS) {
+    if (distance >= MAGNET_RADIUS_PX) {
       reset();
       return;
     }
-    const fraction = 1 - distance / MAGNET_RADIUS;
+    const fraction = 1 - distance / MAGNET_RADIUS_PX;
     const falloff = fraction ** 2 * (3 - 2 * fraction);
     isPointerInRadius = true;
     x.motion.spring(offsetX * .15 * falloff, MAGNET_SPRING);

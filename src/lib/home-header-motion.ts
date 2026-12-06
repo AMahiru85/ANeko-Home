@@ -1,7 +1,8 @@
 import { HOME_INTRO_STAGE, subscribeHomeIntro } from './home-intro';
+import { REDUCED_MOTION_QUERY } from './media-queries';
 
 export function bindHomeHeader(root: HTMLElement) {
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const reducedMotionQuery = matchMedia(REDUCED_MOTION_QUERY);
 
   function syncAboutLink() {
     const canOpenAbout = root.dataset.homeActionsState !== 'waiting';
@@ -13,7 +14,7 @@ export function bindHomeHeader(root: HTMLElement) {
   }
 
   const unsubscribe = subscribeHomeIntro(({ playing, stage }) => {
-    const isAnimating = playing && !reducedMotion.matches;
+    const isAnimating = playing && !reducedMotionQuery.matches;
     root.dataset.homeHeadingState = !isAnimating ? 'ready' : stage >= HOME_INTRO_STAGE.heading ? 'entering' : 'waiting';
     root.dataset.homeActionsState = !isAnimating ? 'ready' : stage >= HOME_INTRO_STAGE.actions ? 'entering' : 'waiting';
     syncAboutLink();

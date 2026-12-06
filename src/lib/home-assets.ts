@@ -1,8 +1,9 @@
 import { getProjectVideoSource, PROJECTS } from '../data/projects';
+import { MOBILE_VIEWPORT_QUERY } from './media-queries';
 
 const ASSET_TIMEOUT_MS = 120_000;
 const PREVIEW_PROGRESS_WEIGHT = .8;
-const previewUrls = new Map<string, string>();
+const previewObjectUrls = new Map<string, string>();
 
 async function fetchAsset(path: string, signal?: AbortSignal) {
   const response = await fetch(path, { signal });
@@ -29,12 +30,12 @@ export function loadGlobeAssets() {
 }
 
 export function getPreloadedPreviewUrl(source: string) {
-  return previewUrls.get(source);
+  return previewObjectUrls.get(source);
 }
 
-function waitForPageLoad() {
+function waitForPageLoad(signal: AbortSignal) {
   if (document.readyState === 'complete') return Promise.resolve();
-  return new Promise<void>(resolve => window.addEventListener('load', () => resolve(), { once: true }));
+  return new Promise<void>(resolve => window.addEventListener('load', () => resolve(), { once: true, signal }));
 }
 
 function waitForHomeIslands(signal: AbortSignal) {
@@ -69,7 +70,7 @@ function readPreview(response: Response, onProgress: (fraction: number) => void)
 }
 
 async function downloadPreviews(signal: AbortSignal, onProgress: (fraction: number) => void) {
-  const mobileQuery = matchMedia('(max-width: 768px)');
+  const mobileQuery = matchMedia(MOBILE_VIEWPORT_QUERY);
   let isMobile: boolean;
   do {
     isMobile = mobileQuery.matches;
@@ -80,11 +81,11 @@ async function downloadPreviews(signal: AbortSignal, onProgress: (fraction: numb
         fractions[index] = fraction;
         onProgress(fractions.reduce((sum, value) => sum + value, 0) / fractions.length);
       };
-      if (!previewUrls.has(source)) {
+      if (!previewObjectUrls.has(source)) {
         const response = await fetchAsset(source, signal);
         const video = await readPreview(response, report);
         signal.throwIfAborted();
-        previewUrls.set(source, URL.createObjectURL(video));
+        previewObjectUrls.set(source, URL.createObjectURL(video));
       }
       report(1);
     }));
@@ -104,7 +105,7 @@ export async function loadHomeAssets(signal: AbortSignal, onProgress: (percent: 
       else assetSignal.addEventListener('abort', onAbort, { once: true });
     });
     const pageAssets = [
-      waitForPageLoad(),
+      waitForPageLoad(assetSignal),
       waitForHomeIslands(assetSignal),
       document.fonts.load('16px "Lemi Crayon"', 'ANeko 0123456789 \u9996\u9875!?\u3002'),
       loadGlobeAssets(),

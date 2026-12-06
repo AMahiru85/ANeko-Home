@@ -1,6 +1,8 @@
-import destinations from '../data/travel-destinations.json';
-import { applyPointerDeadZone, clamp, FlightMotion, FLIGHT_SETTINGS, smoothStep } from './flight-motion';
 import type * as Three from 'three';
+import destinations from '../data/travel-destinations.json';
+import { applyPointerDeadZone, clamp, FlightMotion, smoothStep } from './flight-motion';
+import { REDUCED_MOTION_QUERY } from './media-queries';
+import { loadTravelPlane } from './travel-plane-model';
 
 type TravelCard = (typeof destinations)[number]['cards'][number];
 type PhotoMesh = Three.Mesh<Three.PlaneGeometry, Three.ShaderMaterial>;
@@ -8,8 +10,9 @@ type TrailPoint = { x: number; y: number; life: number };
 type PhotoTexture = { texture: Three.Texture; aspect: number };
 type DeviceLayout = 'desktop' | 'mobile';
 
-const MOBILE_BREAKPOINT = 768;
+const MOBILE_MAX_WIDTH_PX = 768;
 const MAX_PIXEL_RATIO = 1.75;
+const PLANE_CAMERA = { y: -.43, z: 4.9, fieldOfViewDegrees: 38, lookY: -.7 } as const;
 const GALLERY_LAYOUT = {
   anchorZ: -6,
   farZ: -22,
@@ -27,9 +30,8 @@ const DEVICE_LAYOUTS = {
   mobile: { cardSpread: .95, groupParallax: 1.35, driftAmount: .38, cardScale: 1.5, layoutSpread: 1.32, nearFadeStart: .93, imageWidth: '700' },
 } as const;
 const GALLERY_DEPTH_RANGE = GALLERY_LAYOUT.behindCameraZ - GALLERY_LAYOUT.farZ;
-const MODEL_URL = '/3d/models/plane.glb';
-const TRAIL_INTERVAL = 1 / 45;
-const TAP_RADIUS = 12;
+const TRAIL_INTERVAL_SECONDS = 1 / 45;
+const TAP_RADIUS_PX = 12;
 const TAP_DURATION_MS = 400;
 
 function prepareDestinationLayout(device: DeviceLayout) {
@@ -83,20 +85,30 @@ const PHOTO_FRAGMENT_SHADER = `
 `;
 
 export function startTravelFlight(
-  galleryCanvas: HTMLCanvasElement,
-  trailCanvas: HTMLCanvasElement,
-  root: HTMLElement,
-  onDestinationChange: (name: string) => void,
-  onError: () => void,
+  {
+    galleryCanvas,
+    trailCanvas,
+    root,
+    onDestinationChange,
+    onReturn,
+    onError,
+  }: {
+    galleryCanvas: HTMLCanvasElement;
+    trailCanvas: HTMLCanvasElement;
+    root: HTMLElement;
+    onDestinationChange: (name: string) => void;
+    onReturn: () => void;
+    onError: () => void;
+  },
 ) {
-  let disposed = false;
+  let isDisposed = false;
   let release: (() => void) | undefined;
   const motion = new FlightMotion();
-  void initialize().catch(() => { if (!disposed) onError(); });
+  void initialize().catch(() => { if (!isDisposed) onError(); });
 
   async function initialize() {
-    const [THREE, { GLTFLoader }] = await Promise.all([import('three'), import('three/addons/loaders/GLTFLoader.js')]);
-    if (disposed) return;
+    const THREE = await import('three');
+    if (isDisposed) return;
 
     const pixelRatio = Math.min(devicePixelRatio, MAX_PIXEL_RATIO);
     const renderer = new THREE.WebGLRenderer({ canvas: galleryCanvas, alpha: true, antialias: devicePixelRatio < 1.5 });
@@ -104,17 +116,18 @@ export function startTravelFlight(
     renderer.autoClear = false;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NoToneMapping;
+    renderer.setClearColor(0xffffff, 1);
 
     const galleryScene = new THREE.Scene();
     const planeScene = new THREE.Scene();
     const galleryCamera = new THREE.PerspectiveCamera(36, 1, .1, 100);
     galleryCamera.position.z = 7.5;
     const galleryWorldHeight = 2 * Math.tan(THREE.MathUtils.degToRad(galleryCamera.fov / 2)) * galleryCamera.position.z;
-    const planeCamera = new THREE.PerspectiveCamera(FLIGHT_SETTINGS.cameraFov, 1, .1, 100);
-    planeCamera.position.set(0, FLIGHT_SETTINGS.cameraY, FLIGHT_SETTINGS.cameraZ);
-    planeCamera.lookAt(0, FLIGHT_SETTINGS.cameraLookY, 0);
+    const planeCamera = new THREE.PerspectiveCamera(PLANE_CAMERA.fieldOfViewDegrees, 1, .1, 100);
+    planeCamera.position.set(0, PLANE_CAMERA.y, PLANE_CAMERA.z);
+    planeCamera.lookAt(0, PLANE_CAMERA.lookY, 0);
     const planeWorldHeight = 2 * Math.tan(THREE.MathUtils.degToRad(planeCamera.fov / 2)) *
-      Math.hypot(FLIGHT_SETTINGS.cameraZ, FLIGHT_SETTINGS.cameraY);
+      Math.hypot(PLANE_CAMERA.z, PLANE_CAMERA.y);
     planeScene.add(new THREE.AmbientLight(0xfaf8f5, .85));
     const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
     keyLight.position.set(2, 8, 6);
@@ -124,8 +137,6 @@ export function startTravelFlight(
     planeScene.add(planeLayout);
     const plane = new THREE.Group();
     planeLayout.add(plane);
-    const planeMaterial = new THREE.MeshPhongMaterial({ color: '#f0eeeb', specular: '#888888', shininess: 18 });
-    const planeGeometries = new Set<Three.BufferGeometry>();
     const photoGeometry = new THREE.PlaneGeometry(1, 1, 26, 26);
     const textureLoader = new THREE.TextureLoader();
     const photoTextures = new Map<string, PhotoTexture>();
@@ -138,9 +149,9 @@ export function startTravelFlight(
     const rightWing = new THREE.Vector3(1, 0, 0);
     const wingTrails = [[leftTrail, leftWing, -1], [rightTrail, rightWing, 1]] as const;
     const projectedWing = new THREE.Vector3();
-    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduceMotion = matchMedia(REDUCED_MOTION_QUERY).matches;
     const textureAnisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-    let modelReady = false;
+    let disposePlane: (() => void) | undefined;
     let frameId = 0;
     let lastFrameAt = performance.now();
     let width = 1;
@@ -157,7 +168,7 @@ export function startTravelFlight(
     let pointerStartY = 0;
     let previousPointerY = 0;
     let pointerStartedAt = 0;
-    let trailElapsed = 0;
+    let trailElapsedSeconds = 0;
 
     function groupAnchor(group: number) {
       const layout = DESTINATION_LAYOUTS[device];
@@ -178,8 +189,7 @@ export function startTravelFlight(
       return nearest;
     }
 
-    function loadPhoto(card: TravelCard) {
-      const imageUrl = card.imageUrl;
+    function preloadPhoto(imageUrl: TravelCard['imageUrl']) {
       if (pendingTextures.has(imageUrl) || photoTextures.has(imageUrl)) return;
       pendingTextures.add(imageUrl);
       const url = new URL(imageUrl);
@@ -187,7 +197,7 @@ export function startTravelFlight(
       url.searchParams.set('q', '80');
       textureLoader.load(url.href, texture => {
         pendingTextures.delete(imageUrl);
-        if (disposed) {
+        if (isDisposed) {
           texture.dispose();
           return;
         }
@@ -254,7 +264,7 @@ export function startTravelFlight(
           mesh.visible = z >= GALLERY_LAYOUT.farZ && z <= GALLERY_LAYOUT.visibleZ;
           if (!mesh.visible) continue;
 
-          if (shouldLoadPhotos) loadPhoto(card);
+          if (shouldLoadPhotos) preloadPhoto(card.imageUrl);
           const progress = depthProgress(z);
           const drift = (progress - .5) * 1.35;
           mesh.position.set(
@@ -301,7 +311,7 @@ export function startTravelFlight(
     function resize() {
       width = Math.max(1, root.clientWidth);
       height = Math.max(1, root.clientHeight);
-      const isMobile = width <= MOBILE_BREAKPOINT;
+      const isMobile = width <= MOBILE_MAX_WIDTH_PX;
       device = isMobile ? 'mobile' : 'desktop';
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 10;
       renderer.setSize(width, height, false);
@@ -319,15 +329,15 @@ export function startTravelFlight(
       rightTrail.length = 0;
     }
 
-    function drawTrails(deltaTime: number, strength: number) {
+    function drawTrails(deltaSeconds: number, strength: number) {
       const context = trailContext;
       if (!context) return;
       context.clearRect(0, 0, width, height);
       context.lineCap = 'round';
       const isMobile = device === 'mobile';
-      const shouldAddPoint = plane.visible && strength > .08 && trailElapsed > TRAIL_INTERVAL;
-      const lifetime = isMobile ? .38 + strength * .67 : .45 + strength;
-      const drift = (isMobile ? 48 : 56) * deltaTime * (.4 + strength);
+      const shouldAddPoint = plane.visible && strength > .08 && trailElapsedSeconds > TRAIL_INTERVAL_SECONDS;
+      const lifetimeSeconds = isMobile ? .38 + strength * .67 : .45 + strength;
+      const driftX = (isMobile ? 48 : 56) * deltaSeconds * (.4 + strength);
       for (const [points, wing, direction] of wingTrails) {
         if (shouldAddPoint) {
           plane.localToWorld(projectedWing.copy(wing)).project(planeCamera);
@@ -338,9 +348,9 @@ export function startTravelFlight(
         }
         for (let index = points.length - 1; index >= 0; index--) {
           const point = points[index];
-          point.life -= deltaTime / lifetime;
-          point.x += direction * drift;
-          point.y += 35 * deltaTime;
+          point.life -= deltaSeconds / lifetimeSeconds;
+          point.x += direction * driftX;
+          point.y += 35 * deltaSeconds;
           if (point.life <= 0) points.splice(index, 1);
         }
         for (let index = 1; index < points.length; index++) {
@@ -350,26 +360,23 @@ export function startTravelFlight(
           context.beginPath();
           context.moveTo(from.x, from.y);
           context.lineTo(to.x, to.y);
-          context.strokeStyle = 'rgba(170,170,170,' + alpha * .2 + ')';
+          context.strokeStyle = `rgba(170,170,170,${alpha * .2})`;
           context.lineWidth = 2.2;
           context.stroke();
-          context.strokeStyle = 'rgba(255,255,255,' + alpha + ')';
+          context.strokeStyle = `rgba(255,255,255,${alpha})`;
           context.lineWidth = 1.3;
           context.stroke();
         }
       }
-      if (trailElapsed > TRAIL_INTERVAL) trailElapsed = 0;
+      if (trailElapsedSeconds > TRAIL_INTERVAL_SECONDS) trailElapsedSeconds = 0;
     }
 
     function animate(now: number) {
-      if (disposed) return;
-      frameId = requestAnimationFrame(animate);
-      const deltaTime = Math.min((now - lastFrameAt) / 1000, .05);
+      const deltaSeconds = Math.min((now - lastFrameAt) / 1000, .05);
       lastFrameAt = now;
-      if (document.hidden) return;
 
       const planeWorldWidth = planeWorldHeight * width / height;
-      const state = motion.step(deltaTime, planeWorldWidth, planeWorldHeight, device === 'mobile', reduceMotion);
+      const state = motion.step(deltaSeconds, planeWorldWidth, planeWorldHeight, device === 'mobile', reduceMotion);
       updateGallery();
 
       const planeCenterY = height - planeHeight / 2;
@@ -382,16 +389,14 @@ export function startTravelFlight(
       plane.position.set(state.x, state.y, state.z);
       plane.rotation.set(state.pitch, state.yaw, state.bank);
       plane.scale.setScalar(state.scale);
-      plane.visible = state.visible && modelReady;
-      plane.updateMatrixWorld(true);
-      renderer.setViewport(0, 0, width, height);
-      renderer.setClearColor(0xffffff, 1);
+      plane.visible = state.visible && disposePlane !== undefined;
       renderer.clear();
       renderer.render(galleryScene, galleryCamera);
       renderer.clearDepth();
       renderer.render(planeScene, planeCamera);
-      trailElapsed += deltaTime;
-      drawTrails(deltaTime, state.trailStrength);
+      trailElapsedSeconds += deltaSeconds;
+      drawTrails(deltaSeconds, state.trailStrength);
+      frameId = requestAnimationFrame(animate);
     }
 
     function handlePointerMove(event: PointerEvent) {
@@ -399,7 +404,7 @@ export function startTravelFlight(
         if (event.pointerId !== pointerId) return;
         const deltaY = previousPointerY - event.clientY;
         previousPointerY = event.clientY;
-        if (Math.hypot(event.clientX - pointerStartX, event.clientY - pointerStartY) > TAP_RADIUS) isDragging = true;
+        if (Math.hypot(event.clientX - pointerStartX, event.clientY - pointerStartY) > TAP_RADIUS_PX) isDragging = true;
         if (isDragging) motion.scrollBy(deltaY * 3);
         return;
       }
@@ -422,10 +427,10 @@ export function startTravelFlight(
     function handlePointerUp(event: PointerEvent) {
       if (event.pointerId !== pointerId) return;
       const distance = Math.hypot(event.clientX - pointerStartX, event.clientY - pointerStartY);
-      const isTap = !isDragging && performance.now() - pointerStartedAt <= TAP_DURATION_MS && distance <= TAP_RADIUS;
+      const isTap = !isDragging && performance.now() - pointerStartedAt <= TAP_DURATION_MS && distance <= TAP_RADIUS_PX;
       pointerId = -1;
       if (root.hasPointerCapture(event.pointerId)) root.releasePointerCapture(event.pointerId);
-      if (isTap) root.dispatchEvent(new CustomEvent('flight:return'));
+      if (isTap) onReturn();
     }
 
     function handlePointerCancel() {
@@ -435,71 +440,62 @@ export function startTravelFlight(
 
     function handleWheel(event: WheelEvent) {
       event.preventDefault();
-      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? height : 1;
-      motion.scrollBy(event.deltaY * unit);
+      const pixelMultiplier = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? height : 1;
+      motion.scrollBy(event.deltaY * pixelMultiplier);
     }
 
-    function resetFrameTime() {
-      lastFrameAt = performance.now();
+    function syncAnimation() {
+      cancelAnimationFrame(frameId);
+      if (!document.hidden) {
+        lastFrameAt = performance.now();
+        frameId = requestAnimationFrame(animate);
+      }
     }
 
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(root);
-    root.addEventListener('pointermove', handlePointerMove);
-    root.addEventListener('pointerdown', handlePointerDown);
-    root.addEventListener('pointerup', handlePointerUp);
-    root.addEventListener('pointercancel', handlePointerCancel);
-    root.addEventListener('wheel', handleWheel, { passive: false });
-    document.addEventListener('visibilitychange', resetFrameTime);
+    const eventListeners = new AbortController();
+    const { signal } = eventListeners;
+    root.addEventListener('pointermove', handlePointerMove, { signal });
+    root.addEventListener('pointerdown', handlePointerDown, { signal });
+    root.addEventListener('pointerup', handlePointerUp, { signal });
+    root.addEventListener('pointercancel', handlePointerCancel, { signal });
+    root.addEventListener('wheel', handleWheel, { passive: false, signal });
+    document.addEventListener('visibilitychange', syncAnimation, { signal });
 
     release = () => {
       cancelAnimationFrame(frameId);
       resizeObserver.disconnect();
-      root.removeEventListener('pointermove', handlePointerMove);
-      root.removeEventListener('pointerdown', handlePointerDown);
-      root.removeEventListener('pointerup', handlePointerUp);
-      root.removeEventListener('pointercancel', handlePointerCancel);
-      root.removeEventListener('wheel', handleWheel);
-      document.removeEventListener('visibilitychange', resetFrameTime);
+      eventListeners.abort();
       for (const meshes of photoGroups.values()) for (const mesh of meshes) mesh.material.dispose();
       for (const image of photoTextures.values()) image.texture.dispose();
-      for (const geometry of planeGeometries) geometry.dispose();
-      planeMaterial.dispose();
+      disposePlane?.();
       photoGeometry.dispose();
       renderer.dispose();
       trailContext?.clearRect(0, 0, width, height);
     };
 
-    new GLTFLoader().load(MODEL_URL, gltf => {
-      const originalMaterials = new Set<Three.Material>();
-      gltf.scene.traverse(object => {
-        if (!(object instanceof THREE.Mesh)) return;
-        planeGeometries.add(object.geometry);
-        const materials = Array.isArray(object.material) ? object.material : [object.material];
-        for (const material of materials) originalMaterials.add(material);
-        object.material = planeMaterial;
-      });
-      for (const material of originalMaterials) material.dispose();
-      if (disposed) {
-        for (const geometry of planeGeometries) geometry.dispose();
+    void loadTravelPlane().then(model => {
+      if (isDisposed) {
+        model.dispose();
         return;
       }
-      const bounds = new THREE.Box3().setFromObject(gltf.scene);
+      disposePlane = model.dispose;
+      const bounds = new THREE.Box3().setFromObject(model.scene);
       const center = bounds.getCenter(new THREE.Vector3());
       leftWing.set(bounds.min.x * .92, center.y, center.z);
       rightWing.set(bounds.max.x * .92, center.y, center.z);
-      plane.add(gltf.scene);
-      modelReady = true;
+      plane.add(model.scene);
       motion.resetEntry();
-    }, undefined, () => { if (!disposed) onError(); });
+    }).catch(() => { if (!isDisposed) onError(); });
 
     resize();
-    frameId = requestAnimationFrame(animate);
+    syncAnimation();
   }
 
   return () => {
-    if (disposed) return;
-    disposed = true;
+    if (isDisposed) return;
+    isDisposed = true;
     release?.();
   };
 }

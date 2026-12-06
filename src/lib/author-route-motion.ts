@@ -1,26 +1,31 @@
+import { MOBILE_VIEWPORT_QUERY } from './media-queries';
+
 type AuthorTransitionTarget = {
   selector: string;
-  scalesText?: boolean;
+  measureFontSize?: boolean;
 };
 
-const DESKTOP_HEADING_TARGETS: AuthorTransitionTarget[] = [
-  { selector: '.intro-title-mask', scalesText: true },
-  { selector: '.intro-subtitle-mask', scalesText: true },
+const DESKTOP_HEADING_TARGETS: readonly AuthorTransitionTarget[] = [
+  { selector: '.intro-title-mask', measureFontSize: true },
+  { selector: '.intro-subtitle-mask', measureFontSize: true },
   { selector: '.intro-tagline' },
 ];
 const MOBILE_HEADING_TARGET = { selector: '[data-home-heading]' };
-const CONTROL_TARGETS: AuthorTransitionTarget[] = [
+const CONTROL_TARGETS: readonly AuthorTransitionTarget[] = [
   { selector: '.intro-actions, .about-author-actions' },
   { selector: '.language-picker' },
 ];
 const AUTHOR_TRANSITION_OPTIONS = { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' } as const;
+const MOBILE_HEADING_PARTS_SELECTOR = 'h1, .intro-sub, .intro-title-mask, .intro-subtitle-mask';
+const POSITION_TOLERANCE_PX = .5;
+const SCALE_TOLERANCE = .01;
 
-function measureTarget({ selector, scalesText }: AuthorTransitionTarget) {
+function measureTarget({ selector, measureFontSize }: AuthorTransitionTarget) {
   const element = document.querySelector<HTMLElement>(selector);
   if (!element || element.getClientRects().length === 0) return;
   const bounds = element.getBoundingClientRect();
-  const textElement = element.firstElementChild;
-  const renderedFontSize = scalesText && textElement && element.offsetWidth
+  const textElement = measureFontSize ? element.firstElementChild : null;
+  const renderedFontSize = textElement && element.offsetWidth
     ? Number.parseFloat(getComputedStyle(textElement).fontSize) * (bounds.width / element.offsetWidth)
     : 1;
   const isVisible = bounds.width > 0 && bounds.height > 0
@@ -30,17 +35,18 @@ function measureTarget({ selector, scalesText }: AuthorTransitionTarget) {
 }
 
 function cloneMobileHeading(heading: HTMLElement) {
-  const copy = heading.cloneNode(true) as HTMLElement;
+  const headingCopy = heading.cloneNode(true) as HTMLElement;
   // The two mobile routes can have different root font sizes.
-  copy.style.fontSize = getComputedStyle(heading).fontSize;
-  const sourceParts = heading.querySelectorAll<HTMLElement>('h1, .intro-sub, .intro-title-mask, .intro-subtitle-mask');
-  const copiedParts = copy.querySelectorAll<HTMLElement>('h1, .intro-sub, .intro-title-mask, .intro-subtitle-mask');
-  sourceParts.forEach((part, index) => {
-    const style = getComputedStyle(part);
-    copiedParts[index].style.fontSize = style.fontSize;
-    copiedParts[index].style.paddingBottom = style.paddingBottom;
+  headingCopy.style.fontSize = getComputedStyle(heading).fontSize;
+  const sourceParts = heading.querySelectorAll<HTMLElement>(MOBILE_HEADING_PARTS_SELECTOR);
+  const copiedParts = headingCopy.querySelectorAll<HTMLElement>(MOBILE_HEADING_PARTS_SELECTOR);
+  sourceParts.forEach((sourcePart, index) => {
+    const { fontSize, paddingBottom } = getComputedStyle(sourcePart);
+    const copiedPart = copiedParts[index];
+    copiedPart.style.fontSize = fontSize;
+    copiedPart.style.paddingBottom = paddingBottom;
   });
-  return copy;
+  return headingCopy;
 }
 
 function animateHeadingExit(copy: HTMLElement, bounds: DOMRect, opacity: string) {
@@ -68,7 +74,7 @@ function animateHeadingExit(copy: HTMLElement, bounds: DOMRect, opacity: string)
 }
 
 export function captureAuthorTransition() {
-  const isMobile = matchMedia('(max-width: 768px)').matches;
+  const isMobile = matchMedia(MOBILE_VIEWPORT_QUERY).matches;
   const headingTargets = isMobile ? [MOBILE_HEADING_TARGET] : DESKTOP_HEADING_TARGETS;
   const targets = [...headingTargets, ...CONTROL_TARGETS];
   const originMeasurements = targets.map(measureTarget);
@@ -97,7 +103,7 @@ export function captureAuthorTransition() {
       const offsetX = origin.bounds.left - destination.bounds.left;
       const offsetY = origin.bounds.top - destination.bounds.top;
       const scale = origin.renderedFontSize / destination.renderedFontSize;
-      if (Math.abs(offsetX) < .5 && Math.abs(offsetY) < .5 && Math.abs(scale - 1) < .01
+      if (Math.abs(offsetX) < POSITION_TOLERANCE_PX && Math.abs(offsetY) < POSITION_TOLERANCE_PX && Math.abs(scale - 1) < SCALE_TOLERANCE
         && origin.opacity === destination.opacity) return [];
 
       return [destination.element.animate([

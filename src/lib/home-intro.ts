@@ -1,4 +1,5 @@
 import { isHomePath } from './locale';
+import { REDUCED_MOTION_QUERY } from './media-queries';
 
 export const HOME_INTRO_STAGE = {
   loading: 0,
@@ -18,7 +19,7 @@ type HomeIntroController = {
   start: (animate?: boolean) => void;
 };
 
-const HOME_INTRO_TIMING = {
+const HOME_INTRO_TIMING_MS = {
   heading: 50,
   actions: 230,
   stack: 280,
@@ -29,18 +30,17 @@ const HOME_INTRO_TIMING = {
 
 declare global {
   interface Window {
-    __gabrielInitialPathname?: string;
+    __anekoInitialEntry?: 'home' | 'inner';
   }
 }
 
 let homeIntroController: HomeIntroController | undefined;
 
 function createHomeIntroController(): HomeIntroController {
-  const entryPath = window.__gabrielInitialPathname ?? location.pathname;
-  const isInitialHome = isHomePath(entryPath) && isHomePath(location.pathname);
+  const isInitialHome = window.__anekoInitialEntry !== 'inner' && isHomePath(location.pathname);
   const listeners = new Set<HomeIntroListener>();
   const timers = new Set<number>();
-  let started = !isInitialHome;
+  let hasStarted = !isInitialHome;
 
   function publish(stage: HomeIntroStage, playing: boolean) {
     controller.snapshot = Object.freeze({ stage, playing });
@@ -55,21 +55,20 @@ function createHomeIntroController(): HomeIntroController {
     publish(HOME_INTRO_STAGE.indicators, false);
   }
 
-  function schedule(milliseconds: number, callback: () => void) {
+  function schedule(delayMs: number, callback: () => void) {
     const timer = window.setTimeout(() => {
       timers.delete(timer);
       callback();
-    }, milliseconds);
+    }, delayMs);
     timers.add(timer);
   }
 
   function play() {
-    schedule(HOME_INTRO_TIMING.heading, () => publish(HOME_INTRO_STAGE.heading, true));
-    schedule(HOME_INTRO_TIMING.actions, () => publish(HOME_INTRO_STAGE.actions, true));
-    schedule(HOME_INTRO_TIMING.stack, () => publish(HOME_INTRO_STAGE.stack, true));
-    schedule(HOME_INTRO_TIMING.activeCard, () => publish(HOME_INTRO_STAGE.activeCard, true));
-    schedule(HOME_INTRO_TIMING.indicators, () => publish(HOME_INTRO_STAGE.indicators, true));
-    schedule(HOME_INTRO_TIMING.complete, finish);
+    const stages = ['heading', 'actions', 'stack', 'activeCard', 'indicators'] as const;
+    for (const stage of stages) {
+      schedule(HOME_INTRO_TIMING_MS[stage], () => publish(HOME_INTRO_STAGE[stage], true));
+    }
+    schedule(HOME_INTRO_TIMING_MS.complete, finish);
   }
 
   const controller: HomeIntroController = {
@@ -79,9 +78,9 @@ function createHomeIntroController(): HomeIntroController {
     }),
     listeners,
     start(animate = true) {
-      if (started) return;
-      started = true;
-      if (!animate || !isHomePath(location.pathname) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (hasStarted) return;
+      hasStarted = true;
+      if (!animate || !isHomePath(location.pathname) || matchMedia(REDUCED_MOTION_QUERY).matches) {
         finish();
         return;
       }

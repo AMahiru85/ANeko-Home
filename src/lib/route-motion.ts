@@ -2,13 +2,19 @@ import type { TransitionBeforePreparationEvent, TransitionBeforeSwapEvent } from
 import { DEFAULT_LANGUAGE, isAboutPath, isHomePath, languageFromPath, localizedPath } from './locale';
 import { startAboutExit, type AboutExit } from './about-exit';
 import { captureAuthorTransition } from './author-route-motion';
+import { AUTHOR_ROUTE_CHANGE_EVENT } from './author-route-event';
+import { MOBILE_VIEWPORT_QUERY, REDUCED_MOTION_QUERY } from './media-queries';
 
-let routeMotionInstalled = false;
+let isRouteMotionInstalled = false;
 type RouteTransition = 'home-about' | 'about-home' | 'language';
-type AboutScrollPosition = { left: number; top: number; anchorIndex: number; anchorTop: number; atBottom: boolean };
+type AboutScrollPosition = { left: number; top: number; anchorIndex: number; anchorTop: number; isAtBottom: boolean };
+const ABOUT_SCROLL_ANCHORS = '[data-about-rich-text], .github-widget, [data-about-globe]';
+const ROUTE_TRANSITION_DURATION_PROPERTY = '--route-transition-duration';
+const ABOUT_HEADER_BOTTOM_PROPERTY = '--about-header-bottom';
+const ROUTE_CLEANUP_DELAY_MS = 80;
 
 function getAboutScrollAnchors(page: HTMLElement) {
-  return [...page.querySelectorAll<HTMLElement>('[data-about-rich-text], .github-widget, [data-about-globe]')];
+  return page.querySelectorAll<HTMLElement>(ABOUT_SCROLL_ANCHORS);
 }
 
 function captureAboutScroll(page: HTMLElement): AboutScrollPosition {
@@ -25,21 +31,21 @@ function captureAboutScroll(page: HTMLElement): AboutScrollPosition {
       anchorTop = bounds.top;
     });
   }
-  return { left: scrollX, top, anchorIndex, anchorTop, atBottom: top > 0 && maxScroll - top <= 1 };
+  return { left: scrollX, top, anchorIndex, anchorTop, isAtBottom: top > 0 && maxScroll - top <= 1 };
 }
 
 function restoreAboutScroll(page: HTMLElement, position: AboutScrollPosition) {
   const anchor = getAboutScrollAnchors(page)[position.anchorIndex];
-  const top = position.atBottom
+  const top = position.isAtBottom
     ? document.documentElement.scrollHeight
     : anchor ? scrollY + anchor.getBoundingClientRect().top - position.anchorTop : position.top;
   window.scrollTo({ left: position.left, top, behavior: 'instant' });
 }
 
-function transitionDuration(transition: RouteTransition) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
+function getTransitionDurationMs(transition: RouteTransition) {
+  if (matchMedia(REDUCED_MOTION_QUERY).matches) return 0;
   if (transition === 'language') return 220;
-  return innerWidth > 768 ? 1200 : 800;
+  return matchMedia(MOBILE_VIEWPORT_QUERY).matches ? 800 : 1200;
 }
 
 function getRouteTransition(fromPath: string, toPath: string): RouteTransition | undefined {
@@ -59,13 +65,13 @@ function syncAuthorRoute(pathname: string) {
     aboutLink.inert = isAbout;
     aboutLink.setAttribute('aria-hidden', String(isAbout));
   }
-  window.dispatchEvent(new CustomEvent('gabriel:author-route', { detail: { pathname } }));
+  window.dispatchEvent(new CustomEvent(AUTHOR_ROUTE_CHANGE_EVENT, { detail: { pathname } }));
 }
 
 export function installRouteMotion() {
-  if (routeMotionInstalled) return;
-  routeMotionInstalled = true;
-  let cleanupTimer = 0;
+  if (isRouteMotionInstalled) return;
+  isRouteMotionInstalled = true;
+  let cleanupTimerId = 0;
   let navigationId = 0;
   let aboutExit: AboutExit | undefined;
   let languageTransitionFinished: Promise<void> | undefined;
@@ -75,10 +81,10 @@ export function installRouteMotion() {
   syncAuthorRoute(location.pathname);
 
   function clearTransition() {
-    clearTimeout(cleanupTimer);
+    clearTimeout(cleanupTimerId);
     aboutLanguageScroll = undefined;
     delete document.documentElement.dataset.routeTransition;
-    document.documentElement.style.removeProperty('--route-transition-duration');
+    document.documentElement.style.removeProperty(ROUTE_TRANSITION_DURATION_PROPERTY);
   }
 
   function cancelAboutExit() {
@@ -97,7 +103,7 @@ export function installRouteMotion() {
     const transition = getRouteTransition(from.pathname, to.pathname);
     if (transition) {
       document.documentElement.dataset.routeTransition = transition;
-      document.documentElement.style.setProperty('--route-transition-duration', transitionDuration(transition) + 'ms');
+      document.documentElement.style.setProperty(ROUTE_TRANSITION_DURATION_PROPERTY, `${getTransitionDurationMs(transition)}ms`);
     }
     if (transition === 'about-home') {
       preparation.loader = async () => {
@@ -120,7 +126,6 @@ export function installRouteMotion() {
         if (preparation.defaultPrevented || !isHomePath(preparation.to.pathname)) {
           cancelAboutExit();
           clearTransition();
-          return;
         }
       };
     }
@@ -138,15 +143,18 @@ export function installRouteMotion() {
     const swapEvent = event as TransitionBeforeSwapEvent;
     const destination = swapEvent.newDocument;
     const destinationAbout = destination.querySelector<HTMLElement>('[data-about-page]');
-    const transition = document.documentElement.dataset.routeTransition;
+    const currentRoot = document.documentElement;
+    const destinationRoot = destination.documentElement;
+    const transition = currentRoot.dataset.routeTransition as RouteTransition | undefined;
     if (transition) {
-      destination.documentElement.dataset.routeTransition = transition;
-      destination.documentElement.style.setProperty('--route-transition-duration', document.documentElement.style.getPropertyValue('--route-transition-duration'));
-    }
-    if ((transition === 'home-about' || transition === 'about-home') && transitionDuration(transition) > 0) {
-      animateAuthor = captureAuthorTransition();
+      destinationRoot.dataset.routeTransition = transition;
+      destinationRoot.style.setProperty(
+        ROUTE_TRANSITION_DURATION_PROPERTY,
+        currentRoot.style.getPropertyValue(ROUTE_TRANSITION_DURATION_PROPERTY),
+      );
     }
     if (transition === 'home-about' || transition === 'about-home') {
+      if (getTransitionDurationMs(transition) > 0) animateAuthor = captureAuthorTransition();
       void swapEvent.viewTransition.ready.catch(() => {});
       swapEvent.viewTransition.skipTransition();
     }
@@ -159,11 +167,11 @@ export function installRouteMotion() {
       if (sourceAbout && destinationAbout && swapEvent.navigationType !== 'traverse') {
         aboutLanguageScroll = captureAboutScroll(sourceAbout);
         // Keep the content offset stable until the destination measures its header.
-        const headerBottom = sourceAbout.style.getPropertyValue('--about-header-bottom');
-        if (headerBottom) destinationAbout.style.setProperty('--about-header-bottom', headerBottom);
+        const headerBottom = sourceAbout.style.getPropertyValue(ABOUT_HEADER_BOTTOM_PROPERTY);
+        if (headerBottom) destinationAbout.style.setProperty(ABOUT_HEADER_BOTTOM_PROPERTY, headerBottom);
       }
     }
-    destination.documentElement.dataset.authorRoute = destinationAbout ? 'about' : 'home';
+    destinationRoot.dataset.authorRoute = destinationAbout ? 'about' : 'home';
     if (aboutExit) {
       const exit = aboutExit;
       exit.beforeSwap();
@@ -187,8 +195,8 @@ export function installRouteMotion() {
       void languageTransitionFinished.then(cleanup, cleanup);
       return;
     }
-    clearTimeout(cleanupTimer);
-    cleanupTimer = window.setTimeout(cleanup, transitionDuration(transition) + 80);
+    clearTimeout(cleanupTimerId);
+    cleanupTimerId = window.setTimeout(cleanup, getTransitionDurationMs(transition) + ROUTE_CLEANUP_DELAY_MS);
   });
 
   document.addEventListener('astro:after-swap', () => {

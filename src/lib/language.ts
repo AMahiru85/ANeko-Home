@@ -3,15 +3,15 @@ import { ENGLISH_TRANSLATIONS } from '../data/english';
 import { DEFAULT_LANGUAGE, languageFromPath, localizedPath, type Language } from './locale';
 
 const routeLanguage = ref<Language>(DEFAULT_LANGUAGE);
-let languageInstalled = false;
+let isLanguageInstalled = false;
 
 export function translate(text: string, locale: Language = DEFAULT_LANGUAGE) {
   return locale === 'en' && Object.hasOwn(ENGLISH_TRANSLATIONS, text) ? ENGLISH_TRANSLATIONS[text] : text;
 }
 
 export function installLanguage() {
-  if (languageInstalled || typeof window === 'undefined') return;
-  languageInstalled = true;
+  if (isLanguageInstalled || typeof window === 'undefined') return;
+  isLanguageInstalled = true;
   routeLanguage.value = languageFromPath(location.pathname);
 
   document.addEventListener('astro:after-swap', () => {
@@ -20,11 +20,13 @@ export function installLanguage() {
     routeLanguage.value = locale;
     // These elements can survive a swap through transition:persist.
     document.querySelectorAll<HTMLElement>('[data-i18n]').forEach(element => {
-      element.textContent = translate(element.dataset.i18n ?? '', locale);
+      const text = element.dataset.i18n;
+      if (text !== undefined) element.textContent = translate(text, locale);
     });
     document.querySelectorAll<HTMLAnchorElement>('[data-home-about-link]').forEach(link => {
       link.href = localizedPath('/about', locale);
-      link.setAttribute('aria-label', translate(link.dataset.i18nLabel ?? '', locale));
+      const label = link.dataset.i18nLabel;
+      if (label !== undefined) link.setAttribute('aria-label', translate(label, locale));
     });
   });
 }
