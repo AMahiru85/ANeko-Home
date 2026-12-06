@@ -1,10 +1,11 @@
 import type * as Three from 'three';
-import destinations from '../data/travel-destinations.json';
+import gallery from '../data/travel-gallery.json';
 import { applyPointerDeadZone, clamp, FlightMotion, smoothStep } from './flight-motion';
 import { REDUCED_MOTION_QUERY } from './media-queries';
 import { loadTravelPlane } from './travel-plane-model';
 
-type TravelCard = (typeof destinations)[number]['cards'][number];
+type TravelCardLayout = (typeof gallery.groups)[number]['cards'][number];
+type TravelGroup = { groupSpacing: Record<DeviceLayout, number>; cards: (TravelCardLayout & { imagePath: string })[] };
 type PhotoMesh = Three.Mesh<Three.PlaneGeometry, Three.ShaderMaterial>;
 type TrailPoint = { x: number; y: number; life: number };
 type PhotoTexture = { texture: Three.Texture; aspect: number };
@@ -26,17 +27,31 @@ const GALLERY_LAYOUT = {
   fogStrength: .62,
 } as const;
 const DEVICE_LAYOUTS = {
-  desktop: { cardSpread: 1.53, groupParallax: 3, driftAmount: .28, cardScale: 1.03, layoutSpread: 1, nearFadeStart: .83, imageWidth: '1100' },
-  mobile: { cardSpread: .95, groupParallax: 1.35, driftAmount: .38, cardScale: 1.5, layoutSpread: 1.32, nearFadeStart: .93, imageWidth: '700' },
+  desktop: { cardSpread: 1.53, groupParallax: 3, driftAmount: .28, cardScale: 1.03, layoutSpread: 1, nearFadeStart: .83 },
+  mobile: { cardSpread: .95, groupParallax: 1.35, driftAmount: .38, cardScale: 1.5, layoutSpread: 1.32, nearFadeStart: .93 },
 } as const;
 const GALLERY_DEPTH_RANGE = GALLERY_LAYOUT.behindCameraZ - GALLERY_LAYOUT.farZ;
 const TRAIL_INTERVAL_SECONDS = 1 / 45;
 const TAP_RADIUS_PX = 12;
 const TAP_DURATION_MS = 400;
 
-function prepareDestinationLayout(device: DeviceLayout) {
+function createGalleryGroups(): TravelGroup[] {
+  const imagePaths = [...gallery.imagePaths];
+  for (let index = imagePaths.length - 1; index > 0; index--) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [imagePaths[index], imagePaths[swapIndex]] = [imagePaths[swapIndex], imagePaths[index]];
+  }
+
+  let imageIndex = 0;
+  return gallery.groups.map(group => ({
+    groupSpacing: group.groupSpacing,
+    cards: group.cards.map(card => ({ ...card, imagePath: imagePaths[imageIndex++] })),
+  }));
+}
+
+function prepareDestinationLayout(galleryGroups: TravelGroup[], device: DeviceLayout) {
   let cycleLength = 0;
-  const groups = destinations.map(destination => {
+  const groups = galleryGroups.map(destination => {
     const anchor = cycleLength;
     const spacing = destination.groupSpacing[device];
     cycleLength += spacing;
@@ -50,11 +65,7 @@ function prepareDestinationLayout(device: DeviceLayout) {
   return { groups, cycleLength, averageSpacing: cycleLength / groups.length };
 }
 
-const DESTINATION_LAYOUTS = {
-  desktop: prepareDestinationLayout('desktop'),
-  mobile: prepareDestinationLayout('mobile'),
-};
-const destinationIndex = (group: number) => ((group % destinations.length) + destinations.length) % destinations.length;
+const groupIndex = (group: number) => ((group % gallery.groups.length) + gallery.groups.length) % gallery.groups.length;
 const smoothRange = (start: number, end: number, value: number) => smoothStep((value - start) / (end - start));
 const depthProgress = (z: number) => clamp((z - GALLERY_LAYOUT.farZ) / GALLERY_DEPTH_RANGE, 0, 1);
 
@@ -89,14 +100,12 @@ export function startTravelFlight(
     galleryCanvas,
     trailCanvas,
     root,
-    onDestinationChange,
     onReturn,
     onError,
   }: {
     galleryCanvas: HTMLCanvasElement;
     trailCanvas: HTMLCanvasElement;
     root: HTMLElement;
-    onDestinationChange: (name: string) => void;
     onReturn: () => void;
     onError: () => void;
   },
@@ -109,6 +118,12 @@ export function startTravelFlight(
   async function initialize() {
     const THREE = await import('three');
     if (isDisposed) return;
+
+    const galleryGroups = createGalleryGroups();
+    const destinationLayouts = {
+      desktop: prepareDestinationLayout(galleryGroups, 'desktop'),
+      mobile: prepareDestinationLayout(galleryGroups, 'mobile'),
+    };
 
     const pixelRatio = Math.min(devicePixelRatio, MAX_PIXEL_RATIO);
     const renderer = new THREE.WebGLRenderer({ canvas: galleryCanvas, alpha: true, antialias: devicePixelRatio < 1.5 });
@@ -171,12 +186,12 @@ export function startTravelFlight(
     let trailElapsedSeconds = 0;
 
     function groupAnchor(group: number) {
-      const layout = DESTINATION_LAYOUTS[device];
-      return Math.floor(group / layout.groups.length) * layout.cycleLength + layout.groups[destinationIndex(group)].anchor;
+      const layout = destinationLayouts[device];
+      return Math.floor(group / layout.groups.length) * layout.cycleLength + layout.groups[groupIndex(group)].anchor;
     }
 
     function nearestGroup(scrollZ: number) {
-      const estimate = Math.round((scrollZ - GALLERY_LAYOUT.triggerZ) / DESTINATION_LAYOUTS[device].averageSpacing);
+      const estimate = Math.round((scrollZ - GALLERY_LAYOUT.triggerZ) / destinationLayouts[device].averageSpacing);
       let nearest = estimate;
       let nearestDistance = Infinity;
       for (let group = estimate - 5; group <= estimate + 5; group++) {
@@ -189,22 +204,19 @@ export function startTravelFlight(
       return nearest;
     }
 
-    function preloadPhoto(imageUrl: TravelCard['imageUrl']) {
-      if (pendingTextures.has(imageUrl) || photoTextures.has(imageUrl)) return;
-      pendingTextures.add(imageUrl);
-      const url = new URL(imageUrl);
-      url.searchParams.set('w', DEVICE_LAYOUTS[device].imageWidth);
-      url.searchParams.set('q', '80');
-      textureLoader.load(url.href, texture => {
-        pendingTextures.delete(imageUrl);
+    function preloadPhoto(imagePath: string) {
+      if (pendingTextures.has(imagePath) || photoTextures.has(imagePath)) return;
+      pendingTextures.add(imagePath);
+      textureLoader.load(imagePath, texture => {
+        pendingTextures.delete(imagePath);
         if (isDisposed) {
           texture.dispose();
           return;
         }
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.anisotropy = textureAnisotropy;
-        photoTextures.set(imageUrl, { texture, aspect: texture.image.width / texture.image.height });
-      }, undefined, () => pendingTextures.delete(imageUrl));
+        photoTextures.set(imagePath, { texture, aspect: texture.image.width / texture.image.height });
+      }, undefined, () => pendingTextures.delete(imagePath));
     }
 
     function createPhoto() {
@@ -234,12 +246,12 @@ export function startTravelFlight(
       const firstGroup = nearest - GALLERY_LAYOUT.visibleBehind;
       const lastGroup = nearest + GALLERY_LAYOUT.visibleAhead;
       const worldWidth = galleryWorldHeight * width / height;
-      let selected = destinationIndex(nearest);
+      let selected = groupIndex(nearest);
       let selectedDistance = Infinity;
 
       for (let group = firstGroup; group <= lastGroup; group++) {
-        const index = destinationIndex(group);
-        const destination = DESTINATION_LAYOUTS[device].groups[index];
+        const index = groupIndex(group);
+        const destination = destinationLayouts[device].groups[index];
         const groupZ = scrollZ - groupAnchor(group);
         const triggerZ = groupZ + destination.leadingOffset * settings.cardSpread * .42;
         const triggerDistance = Math.abs(triggerZ - GALLERY_LAYOUT.triggerZ);
@@ -264,7 +276,7 @@ export function startTravelFlight(
           mesh.visible = z >= GALLERY_LAYOUT.farZ && z <= GALLERY_LAYOUT.visibleZ;
           if (!mesh.visible) continue;
 
-          if (shouldLoadPhotos) preloadPhoto(card.imageUrl);
+          if (shouldLoadPhotos) preloadPhoto(card.imagePath);
           const progress = depthProgress(z);
           const drift = (progress - .5) * 1.35;
           mesh.position.set(
@@ -275,7 +287,7 @@ export function startTravelFlight(
           let photoWidth = card.width * worldWidth * settings.cardScale;
           let photoHeight = card.height * galleryWorldHeight * settings.cardScale;
           if (device === 'mobile') photoHeight *= (worldWidth / galleryWorldHeight) / (1440 / 900);
-          const image = photoTextures.get(card.imageUrl);
+          const image = photoTextures.get(card.imagePath);
           const uniforms = mesh.material.uniforms;
           if (image) {
             uniforms.map.value = image.texture;
@@ -304,7 +316,6 @@ export function startTravelFlight(
       if (selected !== activeDestination) {
         activeDestination = selected;
         motion.changeDestination(selected);
-        onDestinationChange(destinations[selected].name);
       }
     }
 

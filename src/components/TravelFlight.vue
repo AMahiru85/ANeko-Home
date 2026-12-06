@@ -15,7 +15,6 @@ const { language, t: translateLabel } = useLanguage(props.initialLanguage);
 const root = ref<HTMLElement>();
 const galleryCanvas = ref<HTMLCanvasElement>();
 const trailCanvas = ref<HTMLCanvasElement>();
-const destination = ref('Bangkok');
 const hasLoadFailed = ref(false);
 const isLeaving = ref(false);
 const eventListeners = new AbortController();
@@ -76,7 +75,6 @@ onMounted(() => {
     galleryCanvas: galleryCanvas.value,
     trailCanvas: trailCanvas.value,
     root: root.value,
-    onDestinationChange: name => { destination.value = name; },
     onReturn: () => { void returnToAbout(); },
     onError: () => { hasLoadFailed.value = true; },
   });
@@ -106,7 +104,6 @@ onUnmounted(() => {
     <canvas ref="trailCanvas" class="flight-trails" aria-hidden="true" />
     <p v-if="hasLoadFailed" class="flight-fallback" role="status">{{ translateLabel('旅行相册加载失败，请重试。') }}</p>
     <button class="flight-return" type="button" :aria-label="translateLabel('返回关于页面')" :disabled="isLeaving" @click="returnToAbout">
-      <span class="sr-only">{{ destination }}</span>
       <span class="flight-return-caption">{{ translateLabel('点击返回') }}</span>
     </button>
   </main>

@@ -1,0 +1,48 @@
+{
+  "imagePaths": [
+    "/images/travel/a70fb1.jpg",
+    "/images/travel/263fd7.jpg",
+    "/images/travel/1afe9f.jpg",
+    "/images/travel/30477e.jpg",
+    "/images/travel/6ca1bb.jpg",
+    "/images/travel/d03c85.jpg",
+    "/images/travel/d8fecb.jpg",
+    "/images/travel/403226.jpg",
+    "/images/travel/97417e.jpg",
+    "/images/travel/71efee.jpg",
+    "/images/travel/85daf0.jpg",
+    "/images/travel/244100.jpg",
+    "/images/travel/50b73d.jpg"
+  ],
+  "groups": [
+    {
+      "groupSpacing": {
+        "desktop": 32.8,
+        "mobile": 26.8
+      },
+      "cards": [
+        { "left": -0.076, "top": 0.461, "width": 0.4264, "height": 0.48, "depthTravel": 1.86, "driftX": -0.14, "driftY": 0.06, "flowOffset": 0, "flowSpeedBias": 0.34 },
+        { "left": 0.615, "top": 0.304, "width": 0.29, "height": 0.384, "depthTravel": 1.62, "driftX": 0.22, "driftY": 0.02, "flowOffset": -1.4, "flowSpeedBias": 0.18 },
+        { "left": 0.251, "top": 0.104, "width": 0.098, "height": 0.264, "depthTravel": 1.9, "driftX": -0.18, "driftY": -0.08, "flowOffset": -2.45, "flowSpeedBias": 0.04 },
+        { "left": 0.526, "top": 0.162, "width": 0.211, "height": 0.304, "depthTravel": 2.54, "driftX": 0.12, "driftY": -0.06, "flowOffset": -3.7, "flowSpeedBias": -0.18 },
+        { "left": 0.404, "top": 0.401, "width": 0.107, "height": 0.123, "depthTravel": 2.88, "driftX": 0.05, "driftY": 0.08, "flowOffset": -4.8, "flowSpeedBias": -0.34 },
+        { "left": -0.076, "top": 0.461, "width": 0.4264, "height": 0.48, "depthTravel": 2.88, "driftX": -0.14, "driftY": 0.06, "flowOffset": -9.25, "flowSpeedBias": -0.415 },
+        { "left": 0.615, "top": 0.304, "width": 0.29, "height": 0.384, "depthTravel": 2.88, "driftX": 0.22, "driftY": 0.02, "flowOffset": -10.6, "flowSpeedBias": -0.44 }
+      ]
+    },
+    {
+      "groupSpacing": {
+        "desktop": 30.991475,
+        "mobile": 25.707125
+      },
+      "cards": [
+        { "left": -0.0866, "top": 0.4712, "width": 0.4392, "height": 0.4896, "depthTravel": 1.86, "driftX": -0.1316, "driftY": 0.0564, "flowOffset": 0, "flowSpeedBias": 0.34 },
+        { "left": 0.6028, "top": 0.3154, "width": 0.2987, "height": 0.3917, "depthTravel": 1.62, "driftX": 0.2068, "driftY": 0.0188, "flowOffset": -1.4, "flowSpeedBias": 0.18 },
+        { "left": 0.234, "top": 0.119, "width": 0.1009, "height": 0.2693, "depthTravel": 1.9, "driftX": -0.1692, "driftY": -0.0752, "flowOffset": -2.45, "flowSpeedBias": 0.04 },
+        { "left": 0.5106, "top": 0.1758, "width": 0.2173, "height": 0.3101, "depthTravel": 2.54, "driftX": 0.1128, "driftY": -0.0564, "flowOffset": -3.7, "flowSpeedBias": -0.18 },
+        { "left": 0.3902, "top": 0.4136, "width": 0.1102, "height": 0.1255, "depthTravel": 2.88, "driftX": 0.047, "driftY": 0.0752, "flowOffset": -4.8, "flowSpeedBias": -0.34 },
+        { "left": -0.0866, "top": 0.4712, "width": 0.4392, "height": 0.4896, "depthTravel": 2.88, "driftX": -0.1316, "driftY": 0.0564, "flowOffset": -9.25, "flowSpeedBias": -0.415 }
+      ]
+    }
+  ]
+}
