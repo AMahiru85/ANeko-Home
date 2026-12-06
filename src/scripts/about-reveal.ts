@@ -9,7 +9,7 @@ type RevealState = {
 
 const LINE_REVEAL_OPTIONS = { duration: 550, easing: 'cubic-bezier(.215,.61,.355,1)', fill: 'both' } as const;
 const LINE_STAGGER_MS = 55;
-const HIDDEN_LINE_TRANSFORM = 'translateY(1.15em)';
+const HIDDEN_LINE_TRANSFORM = 'translateY(100%)';
 
 export function setupAboutReveals(root: HTMLElement) {
   let isDisposed = false;
@@ -22,7 +22,7 @@ export function setupAboutReveals(root: HTMLElement) {
     animations: [],
   }));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const segmenter = document.documentElement.lang === 'zh-CN' && typeof Intl.Segmenter === 'function'
+  const chineseSegmenter = typeof Intl.Segmenter === 'function'
     ? new Intl.Segmenter('zh-CN', { granularity: 'word' })
     : undefined;
   const observer = new IntersectionObserver((entries) => {
@@ -50,16 +50,17 @@ export function setupAboutReveals(root: HTMLElement) {
 
   function layoutLines(state: RevealState, isInitialLayout: boolean) {
     const { element } = state;
+    const segmenter = element.closest('[lang]')?.getAttribute('lang') === 'zh-CN' ? chineseSegmenter : undefined;
     state.animations.forEach((animation) => animation.cancel());
     state.animations = [];
     const lineItems: LineItem[] = [];
     const measurementContent = document.createDocumentFragment();
     for (const fragment of state.fragments) {
-      if (fragment.tagName === 'A') {
-        const link = fragment.cloneNode(true) as HTMLElement;
-        link.style.whiteSpace = 'nowrap';
-        measurementContent.append(link);
-        lineItems.push({ kind: 'node', node: link });
+      if (fragment.tagName === 'A' || fragment.classList.contains('about-phrase')) {
+        const node = fragment.cloneNode(true) as HTMLElement;
+        node.style.whiteSpace = 'nowrap';
+        measurementContent.append(node);
+        lineItems.push({ kind: 'node', node });
         continue;
       }
       const text = fragment.textContent ?? '';

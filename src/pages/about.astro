@@ -36,31 +36,35 @@ const TRAVEL_CAPTION = '点击试试？';
   <main class="about-route" data-about-page data-about-reveal-pending aria-label={translate(ABOUT_LABEL, locale)}>
     <div class="about-content-position">
       <section class="about-content">
-        <div class="about-paragraphs">
-          <AboutRichText content={[{ text: ' 开始的开始' },
-            { text: ' 这里只有一个简单的单页文件' },
-            { text: ' 但是'},
-            { text: ' 在那一刻' },
-            { text: ' 它有了自己的名字' },
-            { text: ' 「ATBSPB WEB」',  ink:true }
-          ]} />
-          <AboutRichText content={[
-            { text: ' 原意是阿桃不是平板' },
-            { text: ' 当然' },
-            { text: ' 阿桃就是胡桃啦' },
-          ]} />
-        <AboutRichText content={[
-            { text: ' 但直到某一天' },
-            { text: ' 我开始担忧'},
-
-          ]} />
-          <AboutRichText content={[
-            { text: ' 这是不是太过拗口'},
-            { text: ' 这般考虑之下' },
-            { text: ' 决定将这里更名为' },
-          ]} />
-          <AboutRichText content={[
-            { text: ' 「ANeko」', ink:true },
+        <div class="about-introduction" lang="zh-CN">
+          <div class="about-paragraphs">
+            <AboutRichText variant="lead" content={[{ text: ' 开始的开始' }]} />
+            <AboutRichText content={[
+              { text: ' 这里只有一个简单的单页文件' },
+              { text: ' 但是' },
+              { text: ' 在那一刻', keepTogether: true },
+              { text: ' 它有了自己的名字' },
+              { text: ' 「ATBSPB WEB」', ink: true },
+            ]} />
+            <AboutRichText content={[
+              { text: ' 原意是阿桃不是平板' },
+              { text: ' 当然' },
+              { text: ' 阿桃就是胡桃啦' },
+            ]} />
+            <AboutRichText content={[
+              { text: ' 但直到某一天' },
+              { text: ' 我开始担忧' },
+            ]} />
+            <AboutRichText content={[
+              { text: ' 这是不是太过拗口' },
+              { text: ' 这般考虑之下' },
+              { text: ' 决定将这里更名为', keepTogether: true },
+            ]} />
+          </div>
+          <AboutRichText variant="closing" content={[
+            { text: ' 「ANeko」', ink: true },
+            { text: ' 或者是说' },
+            { text: ' 「AMahiru」', ink: true },
           ]} />
         </div>
         <GitHubWidget initialLanguage={locale} client:visible transition:persist="about-github" />
@@ -146,7 +150,13 @@ const TRAVEL_CAPTION = '点击试试？';
   .about-author-actions { pointer-events: auto; }
   .about-route { position: relative; z-index: 10; min-height: 100svh; width: 100%; padding-bottom: 21.217rem; background: #f6f6f6; }
   .about-content-position { padding: calc(var(--about-header-bottom, 50svh + 8.8rem) + 4rem) 0 0 25.7rem; }
-  .about-content { display: flex; flex-direction: column; gap: clamp(48px, 7rem, 88px); width: 57.1rem; }
+  .about-content { display: flex; flex-direction: column; gap: clamp(52px, 7rem, 88px); width: 57.1rem; }
+  .about-introduction {
+    display: grid;
+    gap: clamp(22px, 2.8rem, 34px);
+    max-inline-size: clamp(270px, 31vw, 460px);
+  }
+  .about-paragraphs { display: grid; gap: clamp(8px, 1.15rem, 14px); }
   .about-globe-slot { display: block; position: fixed; top: 50%; right: 10rem; z-index: 10; width: 40rem; height: 40rem; transform: translateY(-50%); }
   .about-globe-slot :global(.travel-globe) { width: 100%; height: 100%; }
   .about-globe-slot > span { position: absolute; top: calc(75.8666% + 3.5rem); left: 50%; transform: translateX(-50%); color: rgba(10,10,10,.3); font-size: 1.4rem; white-space: nowrap; pointer-events: none; }
@@ -156,8 +166,13 @@ const TRAVEL_CAPTION = '点击试试？';
     .about-author { inset: 0; width: 100%; height: 100svh; align-items: center; justify-content: flex-start; gap: 0; padding-top: 6rem; }
     .about-author-actions { position: fixed; left: 50%; bottom: 4rem; transform: translateX(-50%); }
     .about-route { padding-bottom: 13rem; }
-    .about-content-position { padding: max(16rem, 145px) 4.4rem 0; }
-    .about-content { width: 100%; }
+    .about-content-position { padding: max(16rem, 145px) clamp(24px, 7vw, 44px) 0; }
+    .about-content { width: min(100%, 520px); margin-inline: auto; }
+    .about-introduction {
+      max-inline-size: 460px;
+      border-block-start: 1px solid var(--line);
+      padding-block-start: 14px;
+    }
     .about-globe-slot { position: relative; top: auto; right: auto; width: min(40rem,calc(100vw - 3.2rem)); height: min(40rem,calc(100vw - 3.2rem)); margin: 13.7rem auto 6.85rem; transform: none; }
     .about-globe-slot > span { display: none; }
     .about-bottom-fade { height: 16rem; }
