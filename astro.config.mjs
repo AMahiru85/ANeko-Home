@@ -7,6 +7,9 @@ import vue from '@astrojs/vue';
 export default defineConfig({
   site: process.env.SITE_URL,
   integrations: [vue()],
+  image: {
+    remotePatterns: [{ protocol: 'https', hostname: 'iconbu.com', pathname: '/wp-content/uploads/**' }],
+  },
   devToolbar: { enabled: false },
   redirects: {
     '/zh': { status: 301, destination: '/' },

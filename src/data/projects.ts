@@ -1,13 +1,11 @@
 export const PROJECTS = [
-  { title: '博客', path: '/blog', video: 'lightship-01' },
-  { title: '相册', path: '/gallery', video: 'coercive-control-01' },
-  { title: '云盘', path: '/drive', video: 'mcalpine-01' },
-  { title: '邮箱', path: '/mail', video: 'candiac-01' },
+  { title: '博客', path: '/blog' },
+  { title: '相册', path: '/gallery' },
+  { title: '云盘', path: '/drive' },
+  { title: '邮箱', path: '/mail' },
 ] as const;
 
-export function getProjectVideoSource(project: typeof PROJECTS[number], isMobile: boolean) {
-  return `/videos/${project.video}${isMobile ? '-mobile' : ''}.mp4`;
-}
+export type ProjectPath = typeof PROJECTS[number]['path'];
 
 export function projectIndexForPath(path = '') {
   return PROJECTS.findIndex(project => path.startsWith(`${project.path}/`));

@@ -3,11 +3,10 @@ let savedCarouselCursor: number | undefined;
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
-import { getProjectVideoSource, PROJECTS, projectIndexForPath, wrapProjectIndex } from '../data/projects';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { PROJECTS, projectIndexForPath, wrapProjectIndex, type ProjectPath } from '../data/projects';
 import { AUTHOR_ROUTE_CHANGE_EVENT } from '../lib/author-route-event';
 import { CARD_MAGNET, CAROUSEL_OPACITY_EASING, CAROUSEL_ROUTE_EASING, getCardMagneticTarget, MotionValue } from '../lib/carousel-motion';
-import { getPreloadedPreviewUrl } from '../lib/home-assets';
 import { getHomeIntroSnapshot, HOME_INTRO_STAGE, subscribeHomeIntro, type HomeIntroSnapshot } from '../lib/home-intro';
 import { useLanguage } from '../lib/language';
 import { isAboutPath, isHomePath, localizedPath, type Language } from '../lib/locale';
@@ -43,7 +42,7 @@ const MIN_WHEEL_DELTA = 20;
 const MIN_WHEEL_COOLDOWN_MS = 30;
 const WHEEL_COOLDOWN_MS = 165;
 
-const props = defineProps<{ initialLanguage: Language; startsOnAbout: boolean }>();
+const props = defineProps<{ initialLanguage: Language; startsOnAbout: boolean; covers: Record<ProjectPath, string> }>();
 const { language, t } = useLanguage(props.initialLanguage);
 const initialIntro = getHomeIntroSnapshot();
 const isIntroPlaying = ref(initialIntro.playing);
@@ -56,7 +55,6 @@ const isMobile = ref(false);
 const isMounted = ref(false);
 const routePhase = ref<CarouselRoutePhase>(props.startsOnAbout ? 'about' : 'home');
 
-const visitedCardKeys = reactive(new Set<number>());
 const activeProjectIndex = computed(() => wrapProjectIndex(carouselCursor.value));
 const isAboutRoute = computed(() => routePhase.value === 'exiting-about' || routePhase.value === 'about');
 // Absolute keys retain all overlapping cards when the cursor wraps around the project list.
@@ -67,7 +65,6 @@ const cardStack = computed(() => Array.from({ length: STACK_RADIUS * 2 + 1 }, (_
 }));
 
 const cardMotions = new Map<number, CardMotion>();
-const previewVideos = new Map<number, HTMLVideoElement>();
 const topMask = ref<HTMLElement>();
 const bottomMask = ref<HTMLElement>();
 const maskOffset = new MotionValue(0);
@@ -228,46 +225,6 @@ function deferMagnetAfterReturn() {
   }, MAGNET_RESUME_DELAY_MS);
 }
 
-function syncPreviewPlayback(video: HTMLVideoElement, key: number) {
-  if (key === carouselCursor.value && routePhase.value !== 'about') {
-    if (video.paused) void video.play().catch(() => {});
-  } else if (!video.paused) {
-    video.pause();
-  }
-}
-
-function syncAllPreviewPlayback() {
-  previewVideos.forEach(syncPreviewPlayback);
-}
-
-function removePreview(video: HTMLVideoElement) {
-  video.pause();
-  video.remove();
-}
-
-function bindVideoSlot(key: number, project: typeof PROJECTS[number], element: unknown) {
-  if (!(element instanceof HTMLElement)) return;
-
-  const previewSource = getProjectVideoSource(project, isMobile.value);
-  const source = getPreloadedPreviewUrl(previewSource) ?? previewSource;
-  let video = previewVideos.get(key);
-  if (!video) {
-    video = document.createElement('video');
-    video.muted = true;
-    video.loop = true;
-    video.playsInline = true;
-    video.preload = 'auto';
-    video.src = source;
-    previewVideos.set(key, video);
-  } else if (video.getAttribute('src') !== source) {
-    video.src = source;
-    video.load();
-  }
-  video.setAttribute('aria-label', `${t(project.title)} ${t('预览')}`);
-  if (video.parentElement !== element) element.appendChild(video);
-  syncPreviewPlayback(video, key);
-}
-
 function bindCard(key: number, element: unknown) {
   const motion = cardMotions.get(key);
   if (!motion || motion.elements?.card === element) return;
@@ -289,17 +246,8 @@ function syncCards(motionMode?: 'tween' | 'snap') {
   const routeDurationSeconds = getRouteDurationSeconds();
   const routeEasing = isRouteTransition ? CAROUSEL_ROUTE_EASING : undefined;
   cardMotions.forEach((_, key) => {
-    if (Math.abs(key - carouselCursor.value) <= STACK_RADIUS) return;
-
-    cardMotions.delete(key);
-    visitedCardKeys.delete(key);
-    const preview = previewVideos.get(key);
-    if (preview) {
-      removePreview(preview);
-      previewVideos.delete(key);
-    }
+    if (Math.abs(key - carouselCursor.value) > STACK_RADIUS) cardMotions.delete(key);
   });
-  visitedCardKeys.add(carouselCursor.value);
 
   cardStack.value.forEach(({ key, offset }) => {
     const target = getRoutePosition(offset);
@@ -350,9 +298,6 @@ function syncCards(motionMode?: 'tween' | 'snap') {
   cardMotions.forEach(motion => drawCard(motion));
   drawMasks();
   syncMagnetAvailability();
-  void nextTick(() => {
-    if (isMounted.value) syncAllPreviewPlayback();
-  });
 }
 
 function animateIntroStage(stage: HomeIntroSnapshot['stage']) {
@@ -420,7 +365,6 @@ function syncRoute(pathname: string) {
 
   routeTimer = window.setTimeout(() => {
     routePhase.value = isGoingToAbout ? 'about' : 'home';
-    syncAllPreviewPlayback();
     syncMagnetAvailability();
   }, durationSeconds * 1000 + ROUTE_SETTLE_DELAY_MS);
 }
@@ -589,7 +533,6 @@ onUnmounted(() => {
   document.documentElement.removeEventListener('mouseleave', handleMagnetLeave);
   window.removeEventListener(AUTHOR_ROUTE_CHANGE_EVENT, handleAuthorRoute);
   document.removeEventListener('astro:page-load', handlePageLoad);
-  previewVideos.forEach(removePreview);
 });
 </script>
 
@@ -627,11 +570,13 @@ onUnmounted(() => {
           @click="handleCardClick"
         >
           <div class="card-media">
-            <div class="card-visuals">
-              <div
-                v-if="(!isIntroPlaying || introStage >= HOME_INTRO_STAGE.heading) && visitedCardKeys.has(card.key)"
-                :ref="element => bindVideoSlot(card.key, card.project, element)"
-                class="card-video-slot"
+            <div class="card-visuals" :data-cover="card.project.path" aria-hidden="true">
+              <img
+                v-if="routePhase !== 'about'"
+                :src="covers[card.project.path]"
+                :fetchpriority="card.offset === 0 ? 'high' : 'low'"
+                alt=""
+                draggable="false"
               />
             </div>
             <div class="card-copy"><strong>{{ t(card.project.title) }}</strong></div>
@@ -671,11 +616,27 @@ onUnmounted(() => {
 .card-magnet:focus-visible { outline: 2px solid var(--ink); outline-offset: 5px; }
 .project-card:not(.current) .card-magnet, .dragging .card-magnet { pointer-events: none; }
 .card-media { border-radius: inherit; background: #eaeaea; }
-.card-visuals { position: absolute; inset: 0; border-radius: inherit; transform: translateZ(0); backface-visibility: hidden; }
-.card-video-slot { width: 100%; height: 100%; }
-.card-video-slot :deep(video) { display: block; width: 100%; height: 100%; object-fit: cover; }
-.project-card .card-copy { left: 3rem; bottom: 3rem; color: #fff; mix-blend-mode: exclusion; }
-.project-card .card-copy strong { font-size: 1.6rem; font-weight: 400; line-height: 1; letter-spacing: 0; }
+.card-visuals { position: absolute; inset: 0; pointer-events: none; }
+.project-card:not(.current) .card-visuals { opacity: 0; }
+.card-visuals[data-cover="/blog"] { background: #f6ecde; }
+.card-visuals[data-cover="/gallery"] { background: #e1ede6; --cover-size: 89%; }
+.card-visuals[data-cover="/drive"] { background: #e2ecf4; --cover-size: 109%; }
+.card-visuals[data-cover="/mail"] { background: #f4e5e5; --cover-size: 103%; }
+.card-visuals img {
+  position: absolute;
+  width: var(--cover-size, 100%);
+  left: 50%;
+  top: 54%;
+  translate: -50% -50%;
+  transition: scale .45s ease-out;
+}
+/* The blog illustration includes a tabletop that meets the bottom edge. */
+.card-visuals[data-cover="/blog"] img { inset: auto 0 0; translate: none; transform-origin: center bottom; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .current .card-magnet:is(:hover, :focus-visible) img { scale: 1.04; }
+}
+.project-card .card-copy { left: 9%; top: 8%; color: var(--text); }
+.project-card .card-copy strong { font-size: max(16px, 2.1rem); font-weight: 400; line-height: 1; }
 .carousel-mask { position: absolute; left: 0; width: 100%; height: 8rem; z-index: 50; pointer-events: none; }
 .carousel-mask-top { top: 0; background: linear-gradient(to bottom, var(--paper), transparent); }
 .carousel-mask-bottom { bottom: 0; background: linear-gradient(to top, var(--paper), transparent); }
@@ -685,6 +646,6 @@ onUnmounted(() => {
 .carousel-dots span.active { opacity: 1; }
 @media (max-width: 768px) {
   .carousel-dots { right: 2.5rem; }
-  .project-card .card-copy strong { font-size: 1.4rem; }
+  .project-card .card-copy strong { font-size: 18px; }
 }
 </style>

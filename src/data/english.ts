@@ -88,7 +88,6 @@ export const ENGLISH_TRANSLATIONS: Readonly<Record<string, string>> = {
   '栏目轮播': 'Section Carousel',
   '栏目': 'Section',
   '共': 'of',
-  '预览': 'preview',
   'GitHub 资料与贡献': 'GitHub profile and contributions',
   '正在加载 GitHub 数据': 'Loading GitHub data',
   '刷新 GitHub 数据': 'Refresh GitHub data',

@@ -1,9 +1,27 @@
 ---
+import { getImage } from 'astro:assets';
 import ProjectCarousel from './ProjectCarousel.vue';
 import { isAboutPath, languageFromPath } from '../lib/locale';
 
 const locale = languageFromPath(Astro.url.pathname);
+
+// Illustrations © ふにゃ猫 / フリーペンシル (https://iconbu.com/info02).
+// Let Astro optimize them at build time rather than checking in the original PNGs.
+async function cover(path: string) {
+  const image = await getImage({
+    src: `https://iconbu.com/wp-content/uploads/${path}.png`,
+    width: 500, height: 500, format: 'webp', quality: 90,
+  });
+  return image.src;
+}
+
+const covers = {
+  '/blog': await cover('2024/04/パソコンをがんばる猫さん'),
+  '/gallery': await cover('2023/03/カメラねこさん'),
+  '/drive': await cover('2025/06/フォルダアイコン猫さん'),
+  '/mail': await cover('2025/06/メールアイコン猫さん'),
+};
 ---
 <div class="project-stage" transition:persist="project-carousel">
-  <ProjectCarousel initialLanguage={locale} startsOnAbout={isAboutPath(Astro.url.pathname)} client:load />
+  <ProjectCarousel initialLanguage={locale} startsOnAbout={isAboutPath(Astro.url.pathname)} covers={covers} client:load />
 </div>
