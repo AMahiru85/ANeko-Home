@@ -11,6 +11,7 @@ import { getHomeIntroSnapshot, HOME_INTRO_STAGE, subscribeHomeIntro, type HomeIn
 import { useLanguage } from '../lib/language';
 import { isAboutPath, isHomePath, localizedPath, type Language } from '../lib/locale';
 import { MOBILE_VIEWPORT_QUERY, REDUCED_MOTION_QUERY } from '../lib/media-queries';
+import ProjectCover from './ProjectCover.vue';
 
 type CardMotion = {
   x: MotionValue;
@@ -570,13 +571,12 @@ onUnmounted(() => {
           @click="handleCardClick"
         >
           <div class="card-media">
-            <div class="card-visuals" :data-cover="card.project.path" aria-hidden="true">
-              <img
+            <div class="card-visuals" aria-hidden="true">
+              <ProjectCover
                 v-if="routePhase !== 'about'"
+                :path="card.project.path"
                 :src="covers[card.project.path]"
-                :fetchpriority="card.offset === 0 ? 'high' : 'low'"
-                alt=""
-                draggable="false"
+                :playing="isMounted && card.offset === 0 && !isIntroPlaying && routePhase === 'home'"
               />
             </div>
             <div class="card-copy"><strong>{{ t(card.project.title) }}</strong></div>
@@ -618,22 +618,8 @@ onUnmounted(() => {
 .card-media { border-radius: inherit; background: #eaeaea; }
 .card-visuals { position: absolute; inset: 0; pointer-events: none; }
 .project-card:not(.current) .card-visuals { opacity: 0; }
-.card-visuals[data-cover="/blog"] { background: #f6ecde; }
-.card-visuals[data-cover="/gallery"] { background: #e1ede6; --cover-size: 89%; }
-.card-visuals[data-cover="/drive"] { background: #e2ecf4; --cover-size: 109%; }
-.card-visuals[data-cover="/mail"] { background: #f4e5e5; --cover-size: 103%; }
-.card-visuals img {
-  position: absolute;
-  width: var(--cover-size, 100%);
-  left: 50%;
-  top: 54%;
-  translate: -50% -50%;
-  transition: scale .45s ease-out;
-}
-/* The blog illustration includes a tabletop that meets the bottom edge. */
-.card-visuals[data-cover="/blog"] img { inset: auto 0 0; translate: none; transform-origin: center bottom; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .current .card-magnet:is(:hover, :focus-visible) img { scale: 1.04; }
+  .current .card-magnet:is(:hover, :focus-visible) .card-visuals { --cover-zoom: 1.04; }
 }
 .project-card .card-copy { left: 9%; top: 8%; color: var(--text); }
 .project-card .card-copy strong { font-size: max(16px, 2.1rem); font-weight: 400; line-height: 1; }
