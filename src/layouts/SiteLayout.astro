@@ -8,10 +8,11 @@ import { DEFAULT_LANGUAGE, isHomePath, languageFromPath, localizedPath } from '.
 
 interface Props {
   title?: string;
+  noindex?: boolean;
 }
 
-const { title = 'ANeko Home' } = Astro.props;
-const SITE_DESCRIPTION = 'ANeko Home 是基于 Astro、Vue 和 Cloudflare Workers 的个人主页项目，包含博客、相册、网盘、邮箱和后台管理等功能。';
+const { title = 'ANeko Home', noindex = false } = Astro.props;
+const SITE_DESCRIPTION = 'ANeko 的个人主页，收藏文章、插画和旅行片段。';
 const locale = languageFromPath(Astro.url.pathname);
 const isHomePage = isHomePath(Astro.url.pathname);
 const canonicalPath = localizedPath(Astro.url.pathname, locale);
@@ -38,7 +39,7 @@ const localizedDescription = translate(SITE_DESCRIPTION, locale);
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={localizedDescription} />
-    <meta name="robots" content="index, follow" />
+    <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow'} />
     <link rel="canonical" href={canonicalUrl} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="ANeko Home" />

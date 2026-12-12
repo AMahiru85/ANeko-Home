@@ -32,6 +32,105 @@ html:is([data-route-transition="home-about"], [data-route-transition="about-home
 @keyframes language-fallback-in { from { opacity: .35; } to { opacity: 1; } }
 @keyframes about-language-fallback-in { from { opacity: .85; } to { opacity: 1; } }
 
+.section-surface { display: none; }
+@keyframes filter-fade-in { from { opacity: .45; } to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .section-reveal { animation: route-copy-in 260ms cubic-bezier(.22,1,.36,1) both; }
+  .filter-fade { animation: filter-fade-in 180ms ease-out; }
+  html[data-route-transition] :is(.section-reveal, .filter-fade) { animation-duration: 0s; }
+  html[data-route-transition^="section-"] {
+    view-transition-name: root !important;
+    --section-ease: cubic-bezier(.65,0,.18,1);
+    --section-step: clamp(46px, 6vw, 96px);
+  }
+
+  /* Give the carousel cover a viewport-sized destination, independent of page length. */
+  html:is([data-route-transition="section-open"], [data-route-transition="section-close"]) .section-surface {
+    display: block;
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    view-transition-name: section-cover !important;
+  }
+  html:is([data-route-transition="section-open"], [data-route-transition="section-close"]) .home-shell .project-card.current .card-magnet {
+    view-transition-name: section-cover !important;
+    visibility: visible;
+  }
+  html::view-transition-group(section-cover) {
+    z-index: 2;
+    animation-duration: var(--route-transition-duration);
+    animation-timing-function: var(--section-ease);
+  }
+  html::view-transition-image-pair(section-cover) {
+    overflow: clip;
+    animation: cover-corners var(--route-transition-duration) var(--section-ease) both;
+  }
+  html::view-transition-old(section-cover), html::view-transition-new(section-cover) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    mix-blend-mode: normal;
+    animation: none;
+  }
+  html[data-route-transition="section-open"]::view-transition-old(section-cover),
+  html[data-route-transition="section-close"]::view-transition-new(section-cover) {
+    animation: cover-dissolve var(--route-transition-duration) ease-in-out both;
+  }
+  html[data-route-transition="section-open"]::view-transition-old(root),
+  html[data-route-transition="section-close"]::view-transition-new(root) {
+    animation: home-recede var(--route-transition-duration) ease-in-out both !important;
+  }
+  html[data-route-transition="section-open"]::view-transition-new(root),
+  html[data-route-transition="section-close"]::view-transition-old(root) {
+    animation: section-unfold var(--route-transition-duration) cubic-bezier(.22,1,.36,1) both !important;
+  }
+  html[data-route-transition="section-close"]::view-transition-image-pair(section-cover),
+  html[data-route-transition="section-close"]::view-transition-new(section-cover),
+  html[data-route-transition="section-close"]::view-transition-old(root),
+  html[data-route-transition="section-close"]::view-transition-new(root) { animation-direction: reverse !important; }
+
+  /* Keep the header and language picker still while the article slides. */
+  html:is([data-route-transition="section-next"], [data-route-transition="section-prev"]) .section-page > header { view-transition-name: section-header !important; }
+  html:is([data-route-transition="section-next"], [data-route-transition="section-prev"]) .language-picker { view-transition-name: section-language !important; }
+  html[data-route-transition="section-prev"] { --section-step: clamp(-96px, -6vw, -46px); }
+  html:is([data-route-transition="section-next"], [data-route-transition="section-prev"])::view-transition-old(root) {
+    animation: section-slide-out var(--route-transition-duration) ease-in-out both !important;
+  }
+  html:is([data-route-transition="section-next"], [data-route-transition="section-prev"])::view-transition-new(root) {
+    animation: section-slide-in var(--route-transition-duration) cubic-bezier(.22,1,.36,1) both !important;
+  }
+  html[data-route-transition^="section-"][data-astro-transition-fallback="old"] main {
+    animation: section-slide-out calc(var(--route-transition-duration) / 2) ease-in both;
+  }
+  html[data-route-transition^="section-"][data-astro-transition-fallback="new"] main {
+    animation: section-slide-in calc(var(--route-transition-duration) / 2) ease-out both;
+  }
+}
+@keyframes cover-corners {
+  from { border-radius: 32px; }
+  to { border-radius: 0; }
+}
+@keyframes cover-dissolve {
+  0%, 20% { opacity: 1; }
+  69%, 100% { opacity: 0; }
+}
+@keyframes home-recede {
+  0% { opacity: 1; transform: scale(1); }
+  60%, 100% { opacity: 0; transform: scale(.96); }
+}
+@keyframes section-unfold {
+  0%, 45% { opacity: 0; transform: scale(.96) translateY(18px); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes section-slide-out {
+  0% { opacity: 1; transform: none; }
+  55%, 100% { opacity: 0; transform: translateX(calc(-1 * var(--section-step))); }
+}
+@keyframes section-slide-in {
+  0%, 20% { opacity: 0; transform: translateX(var(--section-step)); }
+  100% { opacity: 1; transform: none; }
+}
+
 .project-stage { position: fixed; inset: 0; z-index: 15; pointer-events: none; overflow: hidden; }
 .project-stage .project-slider[data-route-phase="home"] { pointer-events: auto; }
 .author-actions { position: relative; display: flex; align-items: center; gap: .4rem; width: 11.2rem; height: 5.4rem; }

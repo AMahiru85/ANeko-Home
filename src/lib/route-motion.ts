@@ -1,4 +1,5 @@
 import type { TransitionBeforePreparationEvent, TransitionBeforeSwapEvent } from 'astro:transitions/client';
+import { PROJECTS } from '../data/projects';
 import { DEFAULT_LANGUAGE, isAboutPath, isHomePath, languageFromPath, localizedPath } from './locale';
 import { startAboutExit, type AboutExit } from './about-exit';
 import { captureAuthorTransition } from './author-route-motion';
@@ -6,7 +7,7 @@ import { AUTHOR_ROUTE_CHANGE_EVENT } from './author-route-event';
 import { MOBILE_VIEWPORT_QUERY, REDUCED_MOTION_QUERY } from './media-queries';
 
 let isRouteMotionInstalled = false;
-type RouteTransition = 'home-about' | 'about-home' | 'language';
+type RouteTransition = 'home-about' | 'about-home' | 'language' | 'section-open' | 'section-close' | 'section-next' | 'section-prev';
 type AboutScrollPosition = { left: number; top: number; anchorIndex: number; anchorTop: number; isAtBottom: boolean };
 const ABOUT_SCROLL_ANCHORS = '[data-about-rich-text], .github-widget, [data-about-globe]';
 const ROUTE_TRANSITION_DURATION_PROPERTY = '--route-transition-duration';
@@ -45,15 +46,26 @@ function restoreAboutScroll(page: HTMLElement, position: AboutScrollPosition) {
 function getTransitionDurationMs(transition: RouteTransition) {
   if (matchMedia(REDUCED_MOTION_QUERY).matches) return 0;
   if (transition === 'language') return 220;
-  return matchMedia(MOBILE_VIEWPORT_QUERY).matches ? 800 : 1200;
+  const mobile = matchMedia(MOBILE_VIEWPORT_QUERY).matches;
+  if (transition === 'section-open' || transition === 'section-close') return mobile ? 490 : 620;
+  if (transition === 'section-next' || transition === 'section-prev') return mobile ? 340 : 420;
+  return mobile ? 800 : 1200;
 }
 
 function getRouteTransition(fromPath: string, toPath: string): RouteTransition | undefined {
   if (isHomePath(fromPath) && isAboutPath(toPath)) return 'home-about';
   if (isAboutPath(fromPath) && isHomePath(toPath)) return 'about-home';
-  if (languageFromPath(fromPath) !== languageFromPath(toPath)
-    && localizedPath(fromPath, DEFAULT_LANGUAGE) === localizedPath(toPath, DEFAULT_LANGUAGE)) {
-    return 'language';
+  const from = localizedPath(fromPath, DEFAULT_LANGUAGE);
+  const to = localizedPath(toPath, DEFAULT_LANGUAGE);
+  if (from === to) return languageFromPath(fromPath) !== languageFromPath(toPath) ? 'language' : undefined;
+
+  const origin = PROJECTS.findIndex(project => from.startsWith(`${project.path}/`));
+  const destination = PROJECTS.findIndex(project => to.startsWith(`${project.path}/`));
+  if (from === '/' && destination >= 0) return 'section-open';
+  if (to === '/' && origin >= 0) return 'section-close';
+  if (origin >= 0 && origin === destination) {
+    // Article detail sits one step deeper than its archive.
+    return to.startsWith(from) ? 'section-next' : 'section-prev';
   }
 }
 
@@ -74,7 +86,7 @@ export function installRouteMotion() {
   let cleanupTimerId = 0;
   let navigationId = 0;
   let aboutExit: AboutExit | undefined;
-  let languageTransitionFinished: Promise<void> | undefined;
+  let routeAnimationFinished: Promise<void> | undefined;
   let aboutLanguageScroll: AboutScrollPosition | undefined;
   let animateAuthor: ReturnType<typeof captureAuthorTransition> | undefined;
   const authorAnimations = new Set<Animation>();
@@ -98,7 +110,7 @@ export function installRouteMotion() {
     const currentNavigationId = ++navigationId;
     cancelAboutExit();
     clearTransition();
-    languageTransitionFinished = undefined;
+    routeAnimationFinished = undefined;
     animateAuthor = undefined;
     const transition = getRouteTransition(from.pathname, to.pathname);
     if (transition) {
@@ -146,6 +158,9 @@ export function installRouteMotion() {
     const currentRoot = document.documentElement;
     const destinationRoot = destination.documentElement;
     const transition = currentRoot.dataset.routeTransition as RouteTransition | undefined;
+    if (transition === 'section-close') {
+      destination.body.dataset.returnSection = localizedPath(swapEvent.from.pathname, DEFAULT_LANGUAGE);
+    }
     if (transition) {
       destinationRoot.dataset.routeTransition = transition;
       destinationRoot.style.setProperty(
@@ -157,12 +172,13 @@ export function installRouteMotion() {
       if (getTransitionDurationMs(transition) > 0) animateAuthor = captureAuthorTransition();
       void swapEvent.viewTransition.ready.catch(() => {});
       swapEvent.viewTransition.skipTransition();
+    } else if (transition) {
+      routeAnimationFinished = swapEvent.viewTransition.finished;
     }
     if (transition === 'home-about' || transition === 'language') {
       destination.querySelector('[data-about-reveal-pending]')?.removeAttribute('data-about-reveal-pending');
     }
     if (transition === 'language') {
-      languageTransitionFinished = swapEvent.viewTransition?.finished;
       const sourceAbout = document.querySelector<HTMLElement>('[data-about-page]');
       if (sourceAbout && destinationAbout && swapEvent.navigationType !== 'traverse') {
         aboutLanguageScroll = captureAboutScroll(sourceAbout);
@@ -191,8 +207,8 @@ export function installRouteMotion() {
     const transition = document.documentElement.dataset.routeTransition as RouteTransition | undefined;
     if (!transition || transition === 'about-home') return;
     const cleanup = () => { if (currentNavigationId === navigationId) clearTransition(); };
-    if (transition === 'language' && languageTransitionFinished) {
-      void languageTransitionFinished.then(cleanup, cleanup);
+    if (routeAnimationFinished) {
+      void routeAnimationFinished.then(cleanup, cleanup);
       return;
     }
     clearTimeout(cleanupTimerId);

@@ -1,0 +1,23 @@
+---
+import { statSync } from 'node:fs';
+import { join } from 'node:path';
+import SectionLayout from '../layouts/SectionLayout.astro';
+import CloudDrive from '../components/CloudDrive.vue';
+import { collections, pictures, type Picture } from '../data/gallery';
+import { languageFromPath } from '../lib/locale';
+import { demoMode } from '../lib/section-api';
+
+const locale = languageFromPath(Astro.url.pathname);
+const file = (item: Picture) => ({
+  name: `${item.title[locale]}.jpg`, url: item.src, preview: item.src,
+  bytes: statSync(join('public', item.src)).size,
+});
+const [cover, ...rest] = pictures;
+const sample = demoMode ? {
+  folders: collections.map(name => ({ name, files: rest.filter(item => item.collection === name).map(file) })),
+  files: [file(cover)],
+} : { folders: [], files: [] };
+---
+<SectionLayout title="云盘">
+  <CloudDrive initialLanguage={locale} sample={sample} client:load />
+</SectionLayout>

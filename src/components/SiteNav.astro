@@ -1,4 +1,5 @@
 ---
+import { PROJECTS } from '../data/projects';
 import { translate } from '../lib/language';
 import { languageFromPath, localizedPath } from '../lib/locale';
 
@@ -7,6 +8,7 @@ const NAV_LINKS = [
   ['主页', '/'],
   ['关于', '/about'],
   ['旅行', '/travel'],
+  ...PROJECTS.map(({ title, path }) => [title, path] as const),
 ] as const;
 ---
 

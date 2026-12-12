@@ -10,7 +10,7 @@ import { CARD_MAGNET, CAROUSEL_OPACITY_EASING, CAROUSEL_ROUTE_EASING, getCardMag
 import { getPreloadedPreviewUrl } from '../lib/home-assets';
 import { getHomeIntroSnapshot, HOME_INTRO_STAGE, subscribeHomeIntro, type HomeIntroSnapshot } from '../lib/home-intro';
 import { useLanguage } from '../lib/language';
-import { isAboutPath, isHomePath, type Language } from '../lib/locale';
+import { isAboutPath, isHomePath, localizedPath, type Language } from '../lib/locale';
 import { MOBILE_VIEWPORT_QUERY, REDUCED_MOTION_QUERY } from '../lib/media-queries';
 
 type CardMotion = {
@@ -49,6 +49,8 @@ const initialIntro = getHomeIntroSnapshot();
 const isIntroPlaying = ref(initialIntro.playing);
 const introStage = ref(initialIntro.stage);
 const carouselCursor = ref(0);
+// Keep the center DOM node captured by the browser while restoring the cursor after hydration.
+let initialCursor = 0;
 const isDragging = ref(false);
 const isMobile = ref(false);
 const isMounted = ref(false);
@@ -87,6 +89,8 @@ let magnetResumeTimer = 0;
 let routeTimer = 0;
 let unsubscribeIntro: (() => void) | undefined;
 const dragPointer = { id: null as number | null, x: 0, y: 0, isCaptured: false, hasAdvanced: false };
+// A browser may dispatch click after pointerup, once resetDrag has already run.
+let suppressClick = false;
 
 function canInteract() {
   return isMounted.value && !isIntroPlaying.value && routePhase.value === 'home' && isHomePath(location.pathname);
@@ -233,7 +237,7 @@ function removePreview(video: HTMLVideoElement) {
 }
 
 function setPreviewLabel(video: HTMLVideoElement, project: Project) {
-  video.setAttribute('aria-label', `${project.title} ${t('预览')}`);
+  video.setAttribute('aria-label', `${t(project.title)} ${t('预览')}`);
 }
 
 function bindVideoSlot(key: number, project: Project, element: unknown) {
@@ -447,6 +451,7 @@ function advanceDrag(deltaY: number) {
 
 function handlePointerDown(event: PointerEvent) {
   if (!canInteract() || (event.pointerType === 'mouse' && event.button !== 0)) return;
+  suppressClick = false;
   dragPointer.id = event.pointerId;
   dragPointer.x = event.clientX;
   dragPointer.y = event.clientY;
@@ -462,6 +467,7 @@ function getVerticalDragDistance(event: PointerEvent, thresholdPx: number) {
 
 function handlePointerMove(event: PointerEvent) {
   if (!canInteract() || dragPointer.id !== event.pointerId) return;
+  if (Math.hypot(event.clientX - dragPointer.x, event.clientY - dragPointer.y) > 9) suppressClick = true;
   const deltaY = getVerticalDragDistance(event, DRAG_MOVE_THRESHOLD_PX);
   if (deltaY === null) return;
 
@@ -484,7 +490,12 @@ function handlePointerEnd(event: PointerEvent) {
     const deltaY = getVerticalDragDistance(event, DRAG_END_THRESHOLD_PX);
     if (deltaY !== null) advanceDrag(deltaY);
   }
+  suppressClick ||= dragPointer.hasAdvanced || event.type === 'pointercancel';
   resetDrag();
+}
+
+function handleCardClick(event: MouseEvent) {
+  if (!canInteract() || (event.detail > 0 && suppressClick)) event.preventDefault();
 }
 
 function handleWheel(event: WheelEvent) {
@@ -505,7 +516,9 @@ function handleKeyDown(event: KeyboardEvent) {
     if (nowMs - lastKeyRepeatTimeMs < KEY_REPEAT_DELAY_MS) return;
     lastKeyRepeatTimeMs = nowMs;
   }
+  const focusedCard = document.activeElement?.matches('.project-card .card-magnet');
   advanceCarousel(event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? 1 : -1);
+  if (focusedCard) nextTick(() => document.querySelector<HTMLElement>('.project-card.current .card-magnet')?.focus({ preventScroll: true }));
 }
 
 function measureViewport() {
@@ -532,9 +545,13 @@ watch(language, () => {
 
 onMounted(() => {
   measureViewport();
-  if (savedCarouselCursor !== undefined) {
+  const section = document.body.dataset.returnSection;
+  const returnIndex = props.projects.findIndex(project => section?.startsWith(`${project.path}/`));
+  if (returnIndex >= 0 || savedCarouselCursor !== undefined) {
     deferMagnetAfterReturn();
-    carouselCursor.value = savedCarouselCursor;
+    initialCursor = returnIndex >= 0 ? returnIndex : savedCarouselCursor ?? 0;
+    carouselCursor.value = initialCursor;
+    savedCarouselCursor = initialCursor;
   }
   const snapshot = getHomeIntroSnapshot();
   isIntroPlaying.value = snapshot.playing;
@@ -547,7 +564,7 @@ onMounted(() => {
   isMounted.value = true;
   maskOffset.set(isIntroPlaying.value ? viewportHeightPx * .6 : 0);
   maskOpacity.set(isIntroPlaying.value ? 0 : 1);
-  syncCards(savedCarouselCursor === undefined ? undefined : 'tween');
+  syncCards(returnIndex >= 0 ? 'snap' : savedCarouselCursor === undefined ? undefined : 'tween');
 
   window.addEventListener('wheel', handleWheel, { passive: false });
   window.addEventListener('keydown', handleKeyDown);
@@ -580,7 +597,7 @@ onUnmounted(() => {
 <template>
   <section
     class="project-slider"
-    :aria-label="t('项目轮播')"
+    :aria-label="t('栏目轮播')"
     :data-intro-stage="introStage"
     :data-intro-playing="isIntroPlaying"
     :data-route-phase="routePhase"
@@ -598,13 +615,21 @@ onUnmounted(() => {
     >
       <div
         v-for="card in cardStack"
-        :key="card.key"
+        :key="card.key - initialCursor"
         :ref="element => bindCard(card.key, element)"
         class="project-card"
         :class="{ current: card.offset === 0 }"
         :data-card-offset="card.offset"
       >
-        <div class="card-magnet">
+        <a
+          class="card-magnet"
+          :href="card.offset === 0 && !isAboutRoute ? localizedPath(card.project.path, language) : undefined"
+          :aria-label="t(card.project.title)"
+          :aria-hidden="card.offset !== 0"
+          :tabindex="isMounted && card.offset === 0 && !isIntroPlaying && !isAboutRoute ? 0 : -1"
+          draggable="false"
+          @click="handleCardClick"
+        >
           <div class="card-media">
             <div class="card-visuals">
               <div
@@ -613,9 +638,9 @@ onUnmounted(() => {
                 class="card-video-slot"
               />
             </div>
-            <div class="card-copy"><strong>{{ card.project.title }}</strong></div>
+            <div class="card-copy"><strong>{{ t(card.project.title) }}</strong></div>
           </div>
-        </div>
+        </a>
       </div>
     </div>
     <div ref="topMask" class="carousel-mask carousel-mask-top" aria-hidden="true" />
@@ -626,7 +651,7 @@ onUnmounted(() => {
     class="carousel-dots"
     :class="{ 'intro-visible': introStage >= HOME_INTRO_STAGE.indicators && !isAboutRoute }"
     role="img"
-    :aria-label="`${t('项目')} ${activeProjectIndex + 1} ${t('共')} ${props.projects.length}`"
+    :aria-label="`${t('栏目')} ${activeProjectIndex + 1} ${t('共')} ${props.projects.length}`"
   >
     <span
       v-for="(_, index) in props.projects"
@@ -646,7 +671,9 @@ onUnmounted(() => {
   .project-slider[data-route-phase="home"] .cards { touch-action: pan-x pinch-zoom; }
 }
 .project-card { translate: 0 -50%; transform-style: preserve-3d; border-radius: 32px; }
-.card-magnet { position: relative; width: 100%; height: 100%; border-radius: inherit; overflow: hidden; background: #eaeaea; transform-style: preserve-3d; }
+.card-magnet { display: block; position: relative; width: 100%; height: 100%; border-radius: inherit; overflow: hidden; background: #eaeaea; transform-style: preserve-3d; }
+.card-magnet:focus-visible { outline: 2px solid var(--ink); outline-offset: 5px; }
+.project-card:not(.current) .card-magnet, .dragging .card-magnet { pointer-events: none; }
 .card-media { border-radius: inherit; background: #eaeaea; }
 .card-visuals { position: absolute; inset: 0; border-radius: inherit; transform: translateZ(0); backface-visibility: hidden; }
 .card-video-slot { width: 100%; height: 100%; }

@@ -1,0 +1,53 @@
+---
+import { ArrowLeft } from '@lucide/vue';
+import SiteLayout from './SiteLayout.astro';
+import { translate } from '../lib/language';
+import { languageFromPath, localizedPath } from '../lib/locale';
+
+interface Props { title: string; noindex?: boolean }
+const { title, noindex } = Astro.props;
+const locale = languageFromPath(Astro.url.pathname);
+const t = (label: string) => translate(label, locale);
+---
+
+<SiteLayout title={`${t(title)} · ANeko`} noindex={noindex}>
+  <div class="section-page">
+    <div class="section-surface" aria-hidden="true"></div>
+    <header>
+      <a class="signature" href={localizedPath('/', locale)} aria-label={t('返回主页')} title={t('返回主页')}>
+        <ArrowLeft size={18} /><span>ANeko</span>
+      </a>
+    </header>
+    <main><slot /></main>
+  </div>
+</SiteLayout>
+
+<style>
+  .section-page {
+    --edge: clamp(24px, 4vw, 72px);
+    --bar: 90px;
+    --secondary: #707070;
+    font: 15px/1.55 'Suisse Intl', Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    padding: 0 var(--edge);
+  }
+  header, .signature { display: flex; align-items: center; }
+  header { height: var(--bar); }
+  .signature { gap: 11px; font: 23px/1 var(--font-sans); min-height: 44px; }
+  .signature :global(svg) { transition: transform .2s; }
+  .signature:hover :global(svg) { transform: translateX(-4px); }
+  :global(body:has(.section-page) .language-picker) {
+    position: absolute; top: 23px; left: auto; right: calc(clamp(24px, 4vw, 72px) - 10px);
+  }
+  :global(body:has(.section-page) .language-picker svg) { width: 20px; height: 20px; }
+  :global(.section-page :where(button)) { cursor: pointer; padding: 0; background: none; border: none; }
+  .section-page :global(button:disabled) { cursor: default; opacity: .32; }
+  .section-page :global(:is(button, a):focus-visible) { outline: 2px solid currentColor; outline-offset: 2px; }
+  .section-page :global(.section-title) { font-size: 30px; line-height: 1.35; }
+  .section-page :global(.tool) { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 6px; transition: background .18s; }
+  .section-page :global(.tool:hover:not(:disabled)) { background: rgb(125 125 125 / .11); }
+  @media (max-width: 640px) {
+    .section-page { --edge: 16px; --bar: 70px; }
+    :global(body:has(.section-page) .language-picker) { top: 13px; right: 5px; }
+    .section-page :global(.section-title) { font-size: 25px; }
+  }
+</style>

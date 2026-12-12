@@ -12,5 +12,11 @@ export default defineConfig({
     '/zh': { status: 301, destination: '/' },
     '/about/zh': { status: 301, destination: '/about/' },
     '/travel/zh': { status: 301, destination: '/travel/' },
+    '/en/about': { status: 301, destination: '/about/en/' },
+    '/en/travel': { status: 301, destination: '/travel/en/' },
+    '/en/blog': { status: 301, destination: '/blog/en/' },
+    '/en/gallery': { status: 301, destination: '/gallery/en/' },
+    '/en/drive': { status: 301, destination: '/drive/en/' },
+    '/en/mail': { status: 301, destination: '/mail/en/' },
   },
 });
