@@ -1,7 +1,6 @@
 import { getProjectVideoSource, PROJECTS } from '../data/projects';
 import { MOBILE_VIEWPORT_QUERY } from './media-queries';
 
-const ASSET_TIMEOUT_MS = 120_000;
 const PREVIEW_PROGRESS_WEIGHT = .8;
 const previewObjectUrls = new Map<string, string>();
 
@@ -95,7 +94,6 @@ async function downloadPreviews(signal: AbortSignal, onProgress: (fraction: numb
 export async function loadHomeAssets(signal: AbortSignal, onProgress: (percent: number) => void) {
   const assetController = new AbortController();
   const assetSignal = AbortSignal.any([signal, assetController.signal]);
-  const timeout = window.setTimeout(() => assetController.abort(), ASSET_TIMEOUT_MS);
   let onAbort: () => void = () => {};
 
   try {
@@ -138,6 +136,5 @@ export async function loadHomeAssets(signal: AbortSignal, onProgress: (percent: 
   } finally {
     assetSignal.removeEventListener('abort', onAbort);
     assetController.abort();
-    window.clearTimeout(timeout);
   }
 }
