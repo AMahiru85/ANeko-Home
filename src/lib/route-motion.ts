@@ -1,5 +1,5 @@
 import type { TransitionBeforePreparationEvent, TransitionBeforeSwapEvent } from 'astro:transitions/client';
-import { PROJECTS } from '../data/projects';
+import { projectIndexForPath } from '../data/projects';
 import { DEFAULT_LANGUAGE, isAboutPath, isHomePath, languageFromPath, localizedPath } from './locale';
 import { startAboutExit, type AboutExit } from './about-exit';
 import { captureAuthorTransition } from './author-route-motion';
@@ -59,8 +59,8 @@ function getRouteTransition(fromPath: string, toPath: string): RouteTransition |
   const to = localizedPath(toPath, DEFAULT_LANGUAGE);
   if (from === to) return languageFromPath(fromPath) !== languageFromPath(toPath) ? 'language' : undefined;
 
-  const origin = PROJECTS.findIndex(project => from.startsWith(`${project.path}/`));
-  const destination = PROJECTS.findIndex(project => to.startsWith(`${project.path}/`));
+  const origin = projectIndexForPath(from);
+  const destination = projectIndexForPath(to);
   if (from === '/' && destination >= 0) return 'section-open';
   if (to === '/' && origin >= 0) return 'section-close';
   if (origin >= 0 && origin === destination) {

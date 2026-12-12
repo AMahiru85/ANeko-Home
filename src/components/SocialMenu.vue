@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-import ButtonIcon from './ButtonIcon.vue';
+import { ChevronLeft, MessageCircleMore, X } from '@lucide/vue';
 import ButtonMagnet from './ButtonMagnet.vue';
 import { AUTHOR_ROUTE_CHANGE_EVENT } from '../lib/author-route-event';
 import { CONTACT_ICONS } from '../lib/button-icons';
@@ -190,18 +190,15 @@ function animateContacts(isVisible: boolean) {
     return tracks;
   });
   let pendingTracks = springTracks.length + animations.length;
-  function onTrackSettled() {
+  const onTrackSettled = () => {
     if (--pendingTracks || generation !== contactAnimationGeneration || isVisible || isMenuOpen.value) return;
     shouldRenderContacts.value = false;
     void nextTick(() => {
       if (generation !== contactAnimationGeneration || isMenuOpen.value) return;
-      elementAnimations.forEach((tracks, element) => {
-        if (element !== row && !row.contains(element)) return;
-        tracks.forEach(track => track.animation?.cancel());
-        elementAnimations.delete(element);
-      });
+      elementAnimations.get(row)?.forEach(track => track.animation?.cancel());
+      elementAnimations.delete(row);
     });
-  }
+  };
   animations.forEach(animation => { void animation.finished.then(onTrackSettled, onTrackSettled); });
   springTracks.forEach(({ axis, target, delaySeconds }) => {
     axis.motion.spring(target, CONTACT_SPRING, delaySeconds, onTrackSettled);
@@ -438,10 +435,10 @@ onUnmounted(() => {
             @click="handleToggle"
           >
             <span class="social-icon-mask" aria-hidden="true">
-              <span ref="chatIcon" class="social-toggle-icon" :style="initialChatStyle"><ButtonIcon name="chat" color="#1a1a1a" /></span>
-              <span ref="closeIcon" class="social-toggle-icon" style="transform:scale(.5);opacity:0"><ButtonIcon name="close" color="#fff" /></span>
+              <span ref="chatIcon" class="social-toggle-icon" :style="initialChatStyle"><MessageCircleMore size="1.4rem" color="#1a1a1a" /></span>
+              <span ref="closeIcon" class="social-toggle-icon" style="transform:scale(.5);opacity:0"><X size="1.4rem" color="#fff" /></span>
               <span ref="backIcon" class="social-toggle-icon" :style="initialBackStyle">
-                <span style="display:inline-flex;transform:rotate(90deg)"><ButtonIcon name="back" color="#f6f6f6" /></span>
+                <ChevronLeft size="1.4rem" color="#f6f6f6" style="transform:rotate(90deg)" />
               </span>
             </span>
           </button>

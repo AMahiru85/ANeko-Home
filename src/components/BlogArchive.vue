@@ -5,12 +5,13 @@ import { localizedPath, type Language } from '../lib/locale';
 import { demoMode, sectionApi, usePageData, type PostSummary } from '../lib/section-api';
 import RequestState from './RequestState.vue';
 
-const props = defineProps<{ initialLanguage: Language; sample: PostSummary[] }>();
+type Entry = Pick<PostSummary, 'slug' | 'title' | 'date'>;
+const props = defineProps<{ initialLanguage: Language; sample?: Entry[] }>();
 const { language, t } = useLanguage(props.initialLanguage);
 const { data: posts, error, reload } = usePageData(() => props.sample, signal => sectionApi.posts(language.value, signal));
 const shortDate = new Intl.DateTimeFormat('en-US', { month: '2-digit', day: '2-digit', timeZone: 'UTC' });
 const years = computed(() => {
-  const groups = new Map<number, PostSummary[]>();
+  const groups = new Map<number, Entry[]>();
   const ordered = [...(posts.value ?? [])].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
   for (const post of ordered) {
     const year = new Date(post.date).getUTCFullYear();

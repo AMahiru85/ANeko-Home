@@ -99,7 +99,7 @@ onUnmounted(() => {
 });
 </script>
 <template>
-  <main ref="root" class="travel-flight" :aria-label="translateLabel('互动旅行相册')" :aria-busy="isLeaving" data-travel-flight>
+  <main ref="root" class="travel-flight" :aria-label="translateLabel('互动旅行相册')" :aria-busy="isLeaving">
     <canvas ref="galleryCanvas" class="flight-canvas" :aria-label="translateLabel('飞越旅行照片')" />
     <canvas ref="trailCanvas" class="flight-trails" aria-hidden="true" />
     <p v-if="hasLoadFailed" class="flight-fallback" role="status">{{ translateLabel('旅行相册加载失败，请重试。') }}</p>

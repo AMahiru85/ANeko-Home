@@ -130,6 +130,7 @@ const calendar = computed(() => {
   width: max(100%, 380px);
   grid-auto-flow: column;
   grid-template-rows: repeat(7, auto);
+  grid-template-columns: repeat(53, minmax(0, 1fr));
   grid-auto-columns: minmax(0, 1fr);
   gap: 2px;
 }

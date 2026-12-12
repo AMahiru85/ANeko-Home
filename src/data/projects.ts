@@ -1,41 +1,18 @@
-export type Project = {
-  readonly title: string;
-  readonly path: string;
-  readonly desktopVideo: string;
-  readonly mobileVideo: string;
-};
+export const PROJECTS = [
+  { title: '博客', path: '/blog', video: 'lightship-01' },
+  { title: '相册', path: '/gallery', video: 'coercive-control-01' },
+  { title: '云盘', path: '/drive', video: 'mcalpine-01' },
+  { title: '邮箱', path: '/mail', video: 'candiac-01' },
+] as const;
 
-export const PROJECTS: readonly Project[] = [
-  {
-    title: '博客',
-    path: '/blog',
-    desktopVideo: '/videos/lightship-01.mp4',
-    mobileVideo: '/videos/lightship-01-mobile.mp4',
-  },
-  {
-    title: '相册',
-    path: '/gallery',
-    desktopVideo: '/videos/coercive-control-01.mp4',
-    mobileVideo: '/videos/coercive-control-01-mobile.mp4',
-  },
-  {
-    title: '云盘',
-    path: '/drive',
-    desktopVideo: '/videos/mcalpine-01.mp4',
-    mobileVideo: '/videos/mcalpine-01-mobile.mp4',
-  },
-  {
-    title: '邮箱',
-    path: '/mail',
-    desktopVideo: '/videos/candiac-01.mp4',
-    mobileVideo: '/videos/candiac-01-mobile.mp4',
-  },
-];
-
-export function getProjectVideoSource(project: Project, isMobile: boolean) {
-  return isMobile && project.mobileVideo.trim() ? project.mobileVideo : project.desktopVideo;
+export function getProjectVideoSource(project: typeof PROJECTS[number], isMobile: boolean) {
+  return `/videos/${project.video}${isMobile ? '-mobile' : ''}.mp4`;
 }
 
-export function wrapProjectIndex(index: number, projectCount: number) {
-  return ((index % projectCount) + projectCount) % projectCount;
+export function projectIndexForPath(path = '') {
+  return PROJECTS.findIndex(project => path.startsWith(`${project.path}/`));
+}
+
+export function wrapProjectIndex(index: number) {
+  return ((index % PROJECTS.length) + PROJECTS.length) % PROJECTS.length;
 }

@@ -18,7 +18,7 @@ async function fetchPlaneModel() {
 let globeAssets: ReturnType<typeof downloadGlobeAssets> | undefined;
 
 function downloadGlobeAssets() {
-  return Promise.all([import('three'), import('three/addons/loaders/GLTFLoader.js'), fetchPlaneModel()]);
+  return Promise.all([import('three/addons/loaders/GLTFLoader.js'), fetchPlaneModel()]);
 }
 
 export function loadGlobeAssets() {

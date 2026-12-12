@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight, Download, X } from '@lucide/vue';
 import { computed, ref } from 'vue';
+import { horizontalSwipe } from '../lib/horizontal-swipe';
 import { translate } from '../lib/language';
 import type { Language } from '../lib/locale';
 
@@ -10,7 +11,10 @@ const dialog = ref<HTMLDialogElement>();
 const index = ref(0);
 const direction = ref(1);
 const picture = computed(() => props.pictures[index.value]);
-let start: Touch | undefined;
+const swipe = horizontalSwipe(45, (step, event) => {
+  if (event.cancelable) event.preventDefault();
+  move(step);
+});
 
 function open(at: number) {
   index.value = at;
@@ -21,17 +25,6 @@ function move(by: number) {
   const count = props.pictures.length;
   direction.value = by;
   index.value = (index.value + by + count) % count;
-}
-
-function onSwipe(event: TouchEvent) {
-  if (!start || event.touches.length) return;
-  const end = event.changedTouches[0];
-  const x = end.clientX - start.clientX;
-  if (Math.abs(x) > Math.max(45, Math.abs(end.clientY - start.clientY))) {
-    if (event.cancelable) event.preventDefault();
-    move(x < 0 ? 1 : -1);
-  }
-  start = undefined;
 }
 
 defineExpose({ open });
@@ -47,8 +40,7 @@ defineExpose({ open });
         <button class="tool" :aria-label="t('关闭')" :title="t('关闭')" autofocus @touchend.prevent="dialog?.close()" @click="dialog?.close()"><X :size="22" /></button>
       </div>
       <Transition :name="direction > 0 ? 'next' : 'previous'">
-        <img :key="picture.src" :src="picture.src" :alt="picture.title" @touchstart="start = $event.touches.length === 1 ? $event.touches[0] : undefined"
-          @touchend="onSwipe" @touchcancel="start = undefined" />
+        <img :key="picture.src" :src="picture.src" :alt="picture.title" v-on="swipe" />
       </Transition>
       <div class="viewer-caption">
         <button v-if="pictures.length > 1" class="tool" :aria-label="t('上一张')" :title="t('上一张')" @touchend.prevent="move(-1)" @click="move(-1)"><ChevronLeft /></button>

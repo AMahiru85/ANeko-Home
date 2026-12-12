@@ -1,11 +1,10 @@
 import type { Language } from '../lib/locale';
 
-export const labels = ['插画', '站点', '日常'] as const;
 type Sample = {
   sender: string;
   address: string;
   date: string;
-  label: typeof labels[number];
+  label: '插画' | '站点' | '日常';
   unread?: boolean;
   starred?: boolean;
 } & Record<Language, { subject: string; body: string }>;

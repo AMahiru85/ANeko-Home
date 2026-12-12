@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import ButtonIcon from './ButtonIcon.vue';
+import { Languages } from '@lucide/vue';
 import { navigate } from 'astro:transitions/client';
 import { useLanguage } from '../lib/language';
 import { localizedPath, type Language } from '../lib/locale';
@@ -19,7 +19,7 @@ function switchLanguage() {
 <template>
   <div class="language-picker">
     <button class="language-trigger" type="button" :aria-label="switchLabel" :title="switchLabel" @click="switchLanguage">
-      <ButtonIcon name="language" class="language-icon" />
+      <Languages class="language-icon" :size="20" color="#374151" aria-hidden="true" />
     </button>
   </div>
 </template>

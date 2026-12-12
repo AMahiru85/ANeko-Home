@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { ChevronLeft, ChevronRight, Download, File, FileImage, Folder } from '@lucide/vue';
 import { sectionApi, usePageData, type Drive, type DriveFile } from '../lib/section-api';
+import { horizontalSwipe } from '../lib/horizontal-swipe';
 import { useLanguage } from '../lib/language';
 import type { Language } from '../lib/locale';
 import PictureViewer from './PictureViewer.vue';
@@ -20,10 +21,11 @@ const files = computed(() => slides.value.flatMap(slide => slide.files));
 const current = computed(() => slides.value[index.value]);
 const entries = computed(() => current.value.files.length + (index.value === 0 ? folders.value.length : 0));
 const previews = computed(() => current.value.files.flatMap(file => file.preview ? [{ src: file.preview, title: file.name, download: file.url }] : []));
-let touch: Touch | undefined;
+const swipe = horizontalSwipe(50, step => go(index.value + step));
 
-function size(files: DriveFile[]) {
-  const kilobytes = files.reduce((total, file) => total + file.bytes, 0) / 1024;
+function size(entry: DriveFile | DriveFile[]) {
+  const bytes = Array.isArray(entry) ? entry.reduce((total, file) => total + file.bytes, 0) : entry.bytes;
+  const kilobytes = bytes / 1024;
   return kilobytes >= 1024 ? `${(kilobytes / 1024).toFixed(1)} MB` : `${Math.round(kilobytes)} KB`;
 }
 
@@ -31,14 +33,6 @@ function go(to: number) {
   if (to < 0 || to >= slides.value.length || to === index.value) return;
   direction.value = to > index.value ? 'forward' : 'back';
   index.value = to;
-}
-
-function swipe(event: TouchEvent) {
-  if (!touch || event.touches.length) return;
-  const end = event.changedTouches[0];
-  const dx = end.clientX - touch.clientX;
-  if (Math.abs(dx) > Math.max(50, Math.abs(end.clientY - touch.clientY))) go(index.value + (dx < 0 ? 1 : -1));
-  touch = undefined;
 }
 </script>
 
@@ -55,7 +49,7 @@ function swipe(event: TouchEvent) {
         <span aria-current="page">{{ t(current.name) }}</span>
         <small>{{ entries }} {{ t('个项目') }}<template v-if="index"> · {{ size(current.files) }}</template></small>
       </nav>
-      <div class="window" @touchstart="touch = $event.touches.length === 1 ? $event.touches[0] : undefined" @touchend="swipe">
+      <div class="window" v-on="swipe">
         <Transition :name="direction">
           <div :key="index" class="listing">
             <template v-if="index === 0">
@@ -71,9 +65,9 @@ function swipe(event: TouchEvent) {
               <button v-if="file.preview" class="row" @click="viewer?.open(previews.findIndex(image => image.download === file.url))">
                 <FileImage :size="18" />
                 <span>{{ file.name }}</span>
-                <small>{{ size([file]) }}</small>
+                <small>{{ size(file) }}</small>
               </button>
-              <a v-else class="row" :href="file.url" :download="file.name" data-astro-prefetch="false"><File :size="18" /><span>{{ file.name }}</span><small>{{ size([file]) }}</small></a>
+              <a v-else class="row" :href="file.url" :download="file.name" data-astro-prefetch="false"><File :size="18" /><span>{{ file.name }}</span><small>{{ size(file) }}</small></a>
               <a class="tool" :href="file.url" :download="file.name" data-astro-prefetch="false" :aria-label="`${t('下载')} · ${file.name}`" :title="t('下载')"><Download :size="16" /></a>
             </div>
           </div>

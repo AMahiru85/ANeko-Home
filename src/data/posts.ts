@@ -4,12 +4,11 @@ import { demoMode } from '../lib/section-api';
 type Post = {
   slug: string;
   date: string;
-  category: '随笔' | '开发笔记';
 } & Record<Language, { title: string; paragraphs: string[] }>;
 
 export const posts: Post[] = [
   {
-    slug: 'room-for-the-sky', date: '2026-12-08', category: '随笔',
+    slug: 'room-for-the-sky', date: '2026-12-08',
     'zh-CN': {
       title: '给天空留一点位置',
       paragraphs: [
@@ -28,7 +27,7 @@ export const posts: Post[] = [
     },
   },
   {
-    slug: 'after-a-swipe', date: '2026-09-16', category: '开发笔记',
+    slug: 'after-a-swipe', date: '2026-09-16',
     'zh-CN': {
       title: '松开手指之后，轮播还收到了一个点击',
       paragraphs: [
@@ -47,7 +46,7 @@ export const posts: Post[] = [
     },
   },
   {
-    slug: 'light-in-a-corner', date: '2026-04-21', category: '随笔',
+    slug: 'light-in-a-corner', date: '2026-04-21',
     'zh-CN': {
       title: '房间一角，下午四点',
       paragraphs: [
@@ -66,7 +65,7 @@ export const posts: Post[] = [
     },
   },
   {
-    slug: 'a-paper-plane', date: '2025-11-02', category: '开发笔记',
+    slug: 'a-paper-plane', date: '2025-11-02',
     'zh-CN': {
       title: '在旅行页试飞一架小飞机',
       paragraphs: [
@@ -85,7 +84,7 @@ export const posts: Post[] = [
     },
   },
   {
-    slug: 'pencil-lines', date: '2025-07-12', category: '随笔',
+    slug: 'pencil-lines', date: '2025-07-12',
     'zh-CN': {
       title: '铅笔线没有擦干净',
       paragraphs: [
@@ -102,7 +101,7 @@ export const posts: Post[] = [
     },
   },
   {
-    slug: 'two-languages', date: '2025-03-09', category: '开发笔记',
+    slug: 'two-languages', date: '2025-03-09',
     'zh-CN': {
       title: '两种语言，同一个书签',
       paragraphs: [
@@ -119,11 +118,6 @@ export const posts: Post[] = [
     },
   },
 ];
-
-export function readingMinutes(post: Post, locale: Language) {
-  const text = post[locale].paragraphs.join(' ');
-  return Math.ceil(locale === 'en' ? text.split(/\s+/).length / 220 : text.length / 350);
-}
 
 export const postPaths = () => demoMode
   ? posts.map(post => ({ params: { slug: post.slug }, props: { post } }))

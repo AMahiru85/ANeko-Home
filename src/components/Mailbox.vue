@@ -26,7 +26,6 @@ const { data, error, reload } = usePageData<Message[]>(
   async signal => (await sectionApi.mail(signal)).map(item => ({ ...item, reply: item.draft })),
 );
 const messages = computed(() => data.value ?? []);
-const labels = computed(() => [...new Set(messages.value.flatMap(item => item.label ? [item.label] : []))]);
 const mailboxName = computed(() => t(demoMode ? '演示邮箱' : '私人邮箱'));
 const folder = ref('收件箱');
 const query = ref('');
@@ -45,26 +44,46 @@ function text(message: Message) {
   return message.sample?.[language.value] ?? message;
 }
 
-function inFolder(message: Message, name: string) {
-  if (message.folder === 'trash') return name === '已删除';
-  if (name === '收件箱') return message.folder === 'inbox';
-  if (name === '已归档') return message.folder === 'archive';
-  if (name === '星标邮件') return message.starred;
-  if (name === '草稿箱') return Boolean(message.draft);
-  return name === `tag:${message.label}`;
-}
+const mailbox = computed(() => {
+  const groups = new Map<string, Message[]>();
+  const labels = new Set<string>();
+  let unreadCount = 0;
+  function add(name: string, message: Message) {
+    const group = groups.get(name);
+    if (group) group.push(message);
+    else groups.set(name, [message]);
+  }
+  for (const message of messages.value) {
+    if (message.label) labels.add(message.label);
+    if (message.folder === 'trash') {
+      add('已删除', message);
+      continue;
+    }
+    if (message.folder === 'inbox' && message.unread) unreadCount++;
+    add(message.folder === 'inbox' ? '收件箱' : '已归档', message);
+    if (message.starred) add('星标邮件', message);
+    if (message.draft) add('草稿箱', message);
+    if (message.label) add(`tag:${message.label}`, message);
+  }
+  return { groups, labels, unreadCount };
+});
 
 function count(name: string) {
-  return messages.value.filter(m => inFolder(m, name) && (name !== '收件箱' || m.unread)).length;
+  return name === '收件箱' ? mailbox.value.unreadCount : mailbox.value.groups.get(name)?.length ?? 0;
 }
 
-const filtered = computed(() => messages.value.filter(message => {
-  if (!inFolder(message, folder.value)) return false;
-  // Keep the open message in place until the reader moves on to another one.
-  if (unread.value && !message.unread && selected.value !== message) return false;
-  const { subject, body } = text(message);
-  return [message.sender, message.address, subject, body, message.draft].some(text => text.toLowerCase().includes(query.value.trim().toLowerCase()));
-}));
+const currentMessages = computed(() => mailbox.value.groups.get(folder.value) ?? []);
+const filtered = computed(() => {
+  const search = query.value.trim().toLowerCase();
+  if (!unread.value && !search) return currentMessages.value;
+  return currentMessages.value.filter(message => {
+    // Keep the open message in place until the reader moves on to another one.
+    if (unread.value && !message.unread && selected.value !== message) return false;
+    if (!search) return true;
+    const { subject, body } = text(message);
+    return [message.sender, message.address, subject, body, message.draft].some(value => value.toLowerCase().includes(search));
+  });
+});
 
 watch(folder, () => {
   query.value = '';
@@ -105,7 +124,7 @@ async function update(message: Message, change: MailPatch | { text: string }) {
       Object.assign(message, change);
       if (change.draft === '') message.reply = '';
     }
-    if (selected.value === message && !inFolder(message, folder.value)) {
+    if (selected.value === message && !currentMessages.value.includes(message)) {
       selected.value = undefined;
       reading.value = false;
     }
@@ -134,8 +153,8 @@ const readLabel = computed(() => t(selected.value?.unread ? '标为已读' : '�
           <component :is="item.icon" :size="16" />{{ t(item.name) }}<span>{{ count(item.name) || '' }}</span>
         </button>
       </div>
-      <div v-if="labels.length" class="folders" role="group" :aria-label="t('标签')">
-        <button v-for="label in labels" :key="label" :aria-pressed="folder === `tag:${label}`" @click="folder = `tag:${label}`">
+      <div v-if="mailbox.labels.size" class="folders" role="group" :aria-label="t('标签')">
+        <button v-for="label in mailbox.labels" :key="label" :aria-pressed="folder === `tag:${label}`" @click="folder = `tag:${label}`">
           <Tag :size="15" />{{ t(label) }}<span>{{ count(`tag:${label}`) }}</span>
         </button>
       </div>
@@ -147,8 +166,8 @@ const readLabel = computed(() => t(selected.value?.unread ? '标为已读' : '�
           {{ t(folder.replace(/^tag:/, '')) }}<ChevronDown class="compact" :size="16" />
           <select v-model="folder" class="compact" :aria-label="t('文件夹')">
             <option v-for="item in folders" :key="item.name" :value="item.name">{{ t(item.name) }} {{ count(item.name) || '' }}</option>
-            <optgroup :label="t('标签')">
-              <option v-for="label in labels" :key="label" :value="`tag:${label}`">{{ t(label) }} {{ count(`tag:${label}`) }}</option>
+            <optgroup v-if="mailbox.labels.size" :label="t('标签')">
+              <option v-for="label in mailbox.labels" :key="label" :value="`tag:${label}`">{{ t(label) }} {{ count(`tag:${label}`) }}</option>
             </optgroup>
           </select>
         </h2>

@@ -2,9 +2,9 @@
 const orbitState = { angle: 0, elapsedSeconds: 0, bank: 0, globeRotation: 2.2 };
 </script>
 <script setup lang="ts">
+import * as THREE from 'three';
 import { onMounted, onUnmounted, ref } from 'vue';
 import { AUTHOR_ROUTE_CHANGE_EVENT } from '../lib/author-route-event';
-import { loadGlobeAssets } from '../lib/home-assets';
 import { useLanguage } from '../lib/language';
 import { isAboutPath, type Language } from '../lib/locale';
 import { MOBILE_VIEWPORT_QUERY, REDUCED_MOTION_QUERY } from '../lib/media-queries';
@@ -26,11 +26,11 @@ let isDisposed = false;
 let release: (() => void) | undefined;
 
 onMounted(async () => {
+  if (!canvas.value) return;
   const element = canvas.value;
-  if (!element) return;
-  const assets = await loadGlobeAssets().catch(() => undefined);
-  if (isDisposed || !assets) return;
-  const [THREE] = assets;
+  const plane = await loadTravelPlane().catch(() => undefined);
+  if (!plane) return;
+  if (isDisposed) return plane.dispose();
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45, 1, .1, 100);
@@ -64,6 +64,7 @@ onMounted(async () => {
   world.add(dots);
   const planeOrbit = new THREE.Group();
   planeOrbit.scale.setScalar(.06);
+  planeOrbit.add(plane.scene);
   world.add(planeOrbit);
   const shadowMaterial = new THREE.ShaderMaterial({
     transparent: true,
@@ -98,7 +99,6 @@ onMounted(async () => {
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), shadowMaterial);
   shadow.scale.setScalar(.15 * (1 + .3 * 1.5));
   world.add(shadow);
-  let disposePlane: (() => void) | undefined;
 
   const orbitPosition = new THREE.Vector3();
   const orbitTangent = new THREE.Vector3();
@@ -166,6 +166,7 @@ onMounted(async () => {
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    if (reduceMotion && isPlaneReady.value) renderer.render(scene, camera);
   }
 
   function addScrollBoost(delta: number) {
@@ -228,7 +229,7 @@ onMounted(async () => {
     }
     element.style.translate = `${magnet.x.toFixed(3)}px ${magnet.y.toFixed(3)}px`;
     renderer.render(scene, camera);
-    if (isActive) frameId = requestAnimationFrame(animate);
+    if (isActive && !reduceMotion) frameId = requestAnimationFrame(animate);
   }
 
   function syncActive() {
@@ -250,21 +251,6 @@ onMounted(async () => {
     syncActive();
   });
   const resizeObserver = new ResizeObserver(resize);
-
-  void loadTravelPlane().then(async plane => {
-    if (isDisposed) {
-      plane.dispose();
-      return;
-    }
-    disposePlane = plane.dispose;
-    planeOrbit.add(plane.scene);
-
-    // Prepare the shader programs while the persistent island is still on Home.
-    await renderer.compileAsync(scene, camera).catch(() => {});
-    if (isDisposed) return;
-    renderer.render(scene, camera);
-    isPlaneReady.value = true;
-  }).catch(() => {});
 
   resize();
   placePlane();
@@ -288,7 +274,7 @@ onMounted(async () => {
     intersectionObserver.disconnect();
     resizeObserver.disconnect();
     eventListeners.abort();
-    disposePlane?.();
+    plane.dispose();
     for (const surface of [globe, dots, occluder, shadow]) {
       surface.geometry.dispose();
       surface.material.dispose();
@@ -297,6 +283,12 @@ onMounted(async () => {
     renderer.dispose();
     element.style.removeProperty('translate');
   };
+
+  // Warm the persistent canvas while it is still offscreen on Home.
+  await renderer.compileAsync(scene, camera).catch(() => {});
+  if (isDisposed) return;
+  renderer.render(scene, camera);
+  isPlaneReady.value = true;
 });
 
 onUnmounted(() => {

@@ -1,5 +1,5 @@
 ---
-import ButtonIcon from './ButtonIcon.vue';
+import { UserRound } from '@lucide/vue';
 import ButtonMagnet from './ButtonMagnet.vue';
 import SocialMenu from './SocialMenu.vue';
 import { translate } from '../lib/language';
@@ -14,7 +14,7 @@ const OPEN_ABOUT_LABEL = '查看关于页面';
     <div class="home-about-slot" data-home-about-enter>
       <ButtonMagnet client:load>
         <a class="about-button" href={localizedPath('/about', locale)} aria-label={translate(OPEN_ABOUT_LABEL, locale)} data-i18n-label={OPEN_ABOUT_LABEL} data-home-about-link>
-          <span class="home-about-icon-mask"><span data-home-about-icon><ButtonIcon name="user" /></span></span>
+          <UserRound size="1.4rem" aria-hidden="true" />
         </a>
       </ButtonMagnet>
     </div>

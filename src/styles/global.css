@@ -6,7 +6,6 @@
   --heading: #292929;
   --text: #474747;
   --prose: #626262;
-  --muted: #9f9f9f;
   --line: rgba(10,10,10,.14);
   --font-site: 'Lemi Crayon', 'Klee One', 'Yu Kyokasho', 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
@@ -19,7 +18,6 @@ button, input, textarea, select, option { color: inherit; font: inherit; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .home-shell { height: 100svh; min-height: 100svh; position: relative; overflow: hidden; }
 .intro { position: absolute; left: 25.7rem; top: 0; height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 5rem; z-index: 30; pointer-events: none; }
-.intro-heading { display: flex; flex-direction: column; gap: .8rem; }
 h1, h2, h3, p { margin: 0; font-weight: 400; }
 .section-page {
   --ink: var(--heading);
@@ -36,8 +34,6 @@ h1, h2, h3, p { margin: 0; font-weight: 400; }
 .section-page > header a { color: var(--prose); transition: color .18s; }
 .section-page > header a:is(:hover, :focus-visible) { color: var(--ink); }
 body:has(.section-page) .language-picker { color: var(--text); }
-.intro h1 { font-size: 3.2rem; line-height: 1; width: 40rem; white-space: nowrap; }
-.intro-sub { font-size: 3.2rem; line-height: 1; color: var(--muted); }
 .intro-actions { position: relative; z-index: 31; display: flex; gap: .4rem; align-items: center; pointer-events: auto; }
 .about-button { display: grid; place-items: center; width: 5.4rem; height: 5.4rem; border-radius: 1.5rem; background: #fff; font-size: 1.6rem; }
 .project-slider { position: absolute; right: 25.7rem; top: 50%; transform: translateY(-50%); width: 33.5rem; height: 100%; z-index: 2; }
@@ -54,9 +50,6 @@ body:has(.section-page) .language-picker { color: var(--text); }
 @media (max-width: 768px) {
   html { font-size: 2.66667vw; }
   .intro { inset: 0; left: 0; height: auto; padding: 2rem 0 4rem; align-items: center; justify-content: space-between; gap: 0; }
-  .intro-heading { align-items: center; text-align: center; gap: .8rem; }
-  .intro h1 { width: auto; font-size: 1.8rem; max-width: none; }
-  .intro-sub { font-size: 1.8rem; }
   .intro-actions { position: fixed; left: 50%; bottom: 4rem; transform: translateX(-50%); }
   .project-slider { left: 50%; right: auto; top: 50%; transform: translate(-50%, -50%); width: 26.9rem; }
   .project-card { height: 26.9rem; }

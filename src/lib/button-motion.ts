@@ -1,30 +1,6 @@
 import { onMounted, onUnmounted, ref, type Ref } from 'vue';
 import { MOBILE_VIEWPORT_QUERY, REDUCED_MOTION_QUERY } from './media-queries';
-
-type ButtonSpring = { stiffness: number; damping: number; mass?: number };
-
-function sampleSpring(elapsedSeconds: number, initial: number, target: number, velocity: number, config: ButtonSpring) {
-  const mass = config.mass ?? 1;
-  const dampingRate = config.damping / (2 * mass);
-  const displacement = initial - target;
-  const discriminant = dampingRate ** 2 - config.stiffness / mass;
-  const dampedVelocity = velocity + dampingRate * displacement;
-  if (discriminant < -1e-8) {
-    const frequency = Math.sqrt(-discriminant);
-    const angle = frequency * elapsedSeconds;
-    return target + Math.exp(-dampingRate * elapsedSeconds)
-      * (displacement * Math.cos(angle) + dampedVelocity / frequency * Math.sin(angle));
-  }
-  if (discriminant > 1e-8) {
-    const root = Math.sqrt(discriminant);
-    const slowRate = -dampingRate + root;
-    const fastRate = -dampingRate - root;
-    const slowDisplacement = (velocity - fastRate * displacement) / (slowRate - fastRate);
-    return target + slowDisplacement * Math.exp(slowRate * elapsedSeconds)
-      + (displacement - slowDisplacement) * Math.exp(fastRate * elapsedSeconds);
-  }
-  return target + Math.exp(-dampingRate * elapsedSeconds) * (displacement + dampedVelocity * elapsedSeconds);
-}
+import { sampleSpring, type SpringParameters } from './spring';
 
 class ButtonMotionValue {
   private value: number;
@@ -49,13 +25,13 @@ class ButtonMotionValue {
     this.frameId = 0;
   }
 
-  spring(target: number, config: ButtonSpring, delaySeconds = 0, onFinish?: () => void) {
-    this.stop();
+  spring(target: number, config: SpringParameters, delaySeconds = 0, onFinish?: () => void) {
     if (matchMedia(REDUCED_MOTION_QUERY).matches) {
       this.set(target);
       onFinish?.();
       return;
     }
+    this.stop();
     const initial = this.value;
     const initialVelocity = this.velocity;
     const generation = this.generation;

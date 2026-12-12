@@ -1,4 +1,5 @@
-import type * as Three from 'three';
+import * as THREE from 'three';
+import { pictures } from '../data/gallery';
 import gallery from '../data/travel-gallery.json';
 import { applyPointerDeadZone, clamp, FlightMotion, smoothStep } from './flight-motion';
 import { REDUCED_MOTION_QUERY } from './media-queries';
@@ -6,9 +7,9 @@ import { loadTravelPlane } from './travel-plane-model';
 
 type TravelCardLayout = (typeof gallery.groups)[number]['cards'][number];
 type TravelGroup = { groupSpacing: Record<DeviceLayout, number>; cards: (TravelCardLayout & { imagePath: string })[] };
-type PhotoMesh = Three.Mesh<Three.PlaneGeometry, Three.ShaderMaterial>;
+type PhotoMesh = THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
 type TrailPoint = { x: number; y: number; life: number };
-type PhotoTexture = { texture: Three.Texture; aspect: number };
+type PhotoTexture = { texture: THREE.Texture; aspect: number };
 type DeviceLayout = 'desktop' | 'mobile';
 
 const MOBILE_MAX_WIDTH_PX = 768;
@@ -36,7 +37,7 @@ const TAP_RADIUS_PX = 12;
 const TAP_DURATION_MS = 400;
 
 function createGalleryGroups(): TravelGroup[] {
-  const imagePaths = [...gallery.imagePaths];
+  const imagePaths = pictures.map(picture => picture.src);
   for (let index = imagePaths.length - 1; index > 0; index--) {
     const swapIndex = Math.floor(Math.random() * (index + 1));
     [imagePaths[index], imagePaths[swapIndex]] = [imagePaths[swapIndex], imagePaths[index]];
@@ -45,7 +46,7 @@ function createGalleryGroups(): TravelGroup[] {
   let imageIndex = 0;
   return gallery.groups.map(group => ({
     groupSpacing: group.groupSpacing,
-    cards: group.cards.map(card => ({ ...card, imagePath: imagePaths[imageIndex++] })),
+    cards: group.cards.map(card => ({ ...card, imagePath: imagePaths[imageIndex++ % imagePaths.length] })),
   }));
 }
 
@@ -113,12 +114,7 @@ export function startTravelFlight(
   let isDisposed = false;
   let release: (() => void) | undefined;
   const motion = new FlightMotion();
-  void initialize().catch(() => { if (!isDisposed) onError(); });
-
-  async function initialize() {
-    const THREE = await import('three');
-    if (isDisposed) return;
-
+  try {
     const galleryGroups = createGalleryGroups();
     const destinationLayouts = {
       desktop: prepareDestinationLayout(galleryGroups, 'desktop'),
@@ -175,7 +171,6 @@ export function startTravelFlight(
     let planeWidth = 1;
     let planeHeight = 1;
     let planeCenterX = 0;
-    let activeDestination = -1;
     let previousNearestGroup: number | undefined;
     let isDragging = false;
     let pointerId = -1;
@@ -313,10 +308,7 @@ export function startTravelFlight(
         }
         previousNearestGroup = nearest;
       }
-      if (selected !== activeDestination) {
-        activeDestination = selected;
-        motion.changeDestination(selected);
-      }
+      motion.changeDestination(selected);
     }
 
     function resize() {
@@ -502,6 +494,8 @@ export function startTravelFlight(
 
     resize();
     syncAnimation();
+  } catch {
+    onError();
   }
 
   return () => {

@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
 
 export const GITHUB_USERNAME = 'AMahiru85';
 export const GITHUB_PROFILE_URL = `https://github.com/${GITHUB_USERNAME}`;
@@ -125,7 +125,7 @@ function writeCache(data: GitHubProfileData): void {
 }
 
 export function useGitHubProfile() {
-  const data = ref<GitHubProfileData>({ profile: null, contributions: null });
+  const data = shallowRef<GitHubProfileData>({ profile: null, contributions: null });
   const loading = ref(true);
   let controller: AbortController | null = null;
   let disposed = false;

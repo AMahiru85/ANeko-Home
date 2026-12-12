@@ -1,3 +1,5 @@
+import { sampleSpring } from './spring';
+
 function cubicBezier(x1: number, y1: number, x2: number, y2: number) {
   const sample = (time: number, first: number, second: number) =>
     3 * first * (1 - time) ** 2 * time + 3 * second * (1 - time) * time * time + time ** 3;
@@ -19,8 +21,7 @@ const CAROUSEL_EASING = cubicBezier(.32, 0, 0, 1);
 export const CAROUSEL_OPACITY_EASING = cubicBezier(.25, .1, .35, 1);
 export const CAROUSEL_ROUTE_EASING = cubicBezier(.22, 1, .36, 1);
 
-type SpringParameters = { stiffness: number; damping: number; mass: number };
-const CAROUSEL_SPRING: SpringParameters = { stiffness: 190, damping: 18, mass: 1 };
+const CAROUSEL_SPRING = { stiffness: 190, damping: 18, mass: 1 };
 export const CARD_MAGNET = {
   strength: .095,
   radiusPx: 325,
@@ -93,25 +94,7 @@ export class MotionValue {
   }
 
   private sampleSpring(seconds: number) {
-    const { stiffness, damping, mass } = this.springParameters;
-    const naturalFrequency = Math.sqrt(stiffness / mass);
-    const decayRate = damping / (2 * mass);
-    const dampingRatio = damping / (2 * Math.sqrt(stiffness * mass));
-    const displacement = this.startValue - this.target;
-
-    if (dampingRatio < 1) {
-      const frequency = naturalFrequency * Math.sqrt(1 - dampingRatio * dampingRatio);
-      return this.target + Math.exp(-decayRate * seconds) * (displacement * Math.cos(frequency * seconds)
-        + (this.initialVelocity + decayRate * displacement) / frequency * Math.sin(frequency * seconds));
-    }
-    if (dampingRatio === 1) {
-      return this.target + Math.exp(-naturalFrequency * seconds)
-        * (displacement + (this.initialVelocity + naturalFrequency * displacement) * seconds);
-    }
-    const frequency = naturalFrequency * Math.sqrt(dampingRatio * dampingRatio - 1);
-    const hyperbolicTime = Math.min(frequency * seconds, 300);
-    return this.target + Math.exp(-decayRate * seconds) * (displacement * Math.cosh(hyperbolicTime)
-      + (this.initialVelocity + decayRate * displacement) / frequency * Math.sinh(hyperbolicTime));
+    return sampleSpring(seconds, this.startValue, this.target, this.initialVelocity, this.springParameters);
   }
 
   step(deltaSeconds: number) {

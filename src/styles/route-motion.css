@@ -137,8 +137,6 @@ html:is([data-route-transition="home-about"], [data-route-transition="about-home
 .author-user-route { width: 5.4rem; height: 5.4rem; flex: 0 0 5.4rem; transition: transform .45s cubic-bezier(.215,.61,.355,1), opacity .25s cubic-bezier(.215,.61,.355,1); }
 html[data-author-route="about"] .author-user-route { transform: translateX(-.8rem) scale(.92); opacity: 0; pointer-events: none; }
 .home-about-slot { width: 5.4rem; height: 5.4rem; flex-shrink: 0; }
-.home-about-icon-mask { position: relative; display: block; width: 2rem; height: 2rem; overflow: hidden; }
-[data-home-about-icon] { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 @media (prefers-reduced-motion: no-preference) {
   .project-slider { transition: opacity 170ms ease-out; }
   html[data-route-transition="home-about"] .project-slider { opacity: .9; }

@@ -13,15 +13,16 @@ export type MailItem = {
 };
 export type MailPatch = Partial<Pick<MailItem, 'folder' | 'unread' | 'starred' | 'draft'>>;
 
-const base = import.meta.env.PUBLIC_API_BASE_URL?.trim() ?? '';
-export const demoMode = !base;
+const apiUrl = import.meta.env.PUBLIC_API_BASE_URL?.trim() ?? '';
+const base = apiUrl.replace(/\/+$/, '');
+export const demoMode = !apiUrl;
 
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor(readonly status: number) { super(`Request failed (${status})`); }
 }
 
 async function request<T>(path: string, signal: AbortSignal, method = 'GET', body?: unknown): Promise<T> {
-  const response = await fetch(base.replace(/\/+$/, '') + path, {
+  const response = await fetch(base + path, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]), method,
     headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
     credentials: 'include', cache: 'no-store', body: body ? JSON.stringify(body) : undefined,

@@ -4,7 +4,7 @@ let savedCarouselCursor: number | undefined;
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
-import { getProjectVideoSource, wrapProjectIndex, type Project } from '../data/projects';
+import { getProjectVideoSource, PROJECTS, projectIndexForPath, wrapProjectIndex } from '../data/projects';
 import { AUTHOR_ROUTE_CHANGE_EVENT } from '../lib/author-route-event';
 import { CARD_MAGNET, CAROUSEL_OPACITY_EASING, CAROUSEL_ROUTE_EASING, getCardMagneticTarget, MotionValue } from '../lib/carousel-motion';
 import { getPreloadedPreviewUrl } from '../lib/home-assets';
@@ -43,7 +43,7 @@ const MIN_WHEEL_DELTA = 20;
 const MIN_WHEEL_COOLDOWN_MS = 30;
 const WHEEL_COOLDOWN_MS = 165;
 
-const props = defineProps<{ initialLanguage: Language; projects: readonly Project[]; startsOnAbout: boolean }>();
+const props = defineProps<{ initialLanguage: Language; startsOnAbout: boolean }>();
 const { language, t } = useLanguage(props.initialLanguage);
 const initialIntro = getHomeIntroSnapshot();
 const isIntroPlaying = ref(initialIntro.playing);
@@ -57,19 +57,14 @@ const isMounted = ref(false);
 const routePhase = ref<CarouselRoutePhase>(props.startsOnAbout ? 'about' : 'home');
 
 const visitedCardKeys = reactive(new Set<number>());
-const activeProjectIndex = computed(() => props.projects.length
-  ? wrapProjectIndex(carouselCursor.value, props.projects.length)
-  : 0);
+const activeProjectIndex = computed(() => wrapProjectIndex(carouselCursor.value));
 const isAboutRoute = computed(() => routePhase.value === 'exiting-about' || routePhase.value === 'about');
 // Absolute keys retain all overlapping cards when the cursor wraps around the project list.
-const cardStack = computed(() => {
-  if (!props.projects.length) return [];
-  return Array.from({ length: STACK_RADIUS * 2 + 1 }, (_, stackIndex) => {
-    const offset = stackIndex - STACK_RADIUS;
-    const key = carouselCursor.value + offset;
-    return { key, offset, project: props.projects[wrapProjectIndex(key, props.projects.length)] };
-  });
-});
+const cardStack = computed(() => Array.from({ length: STACK_RADIUS * 2 + 1 }, (_, stackIndex) => {
+  const offset = stackIndex - STACK_RADIUS;
+  const key = carouselCursor.value + offset;
+  return { key, offset, project: PROJECTS[wrapProjectIndex(key)] };
+}));
 
 const cardMotions = new Map<number, CardMotion>();
 const previewVideos = new Map<number, HTMLVideoElement>();
@@ -119,16 +114,32 @@ function getRoutePosition(offset: number) {
   return { ...position, x: 0, opacity: offset === 0 ? 1 : 0 };
 }
 
-function drawCard(motion: CardMotion) {
-  if (!motion.elements) return;
-  const { card, magnet, layers } = motion.elements;
-  card.style.transform = `translateX(${motion.x.value}px) translateY(${motion.y.value}px) scale(${motion.scale.value}) rotateX(${motion.rotation.value}deg)`;
-  if (magnet) magnet.style.transform = `translateX(${motion.magnetX.value}px) translateY(${motion.magnetY.value}px)`;
-  layers.forEach(layer => { layer.style.opacity = String(motion.opacity.value); });
+function drawCard({ elements, x, y, scale, rotation, opacity, magnetX, magnetY }: CardMotion, deltaSeconds?: number) {
+  // A direct sync paints all properties. Frames only paint moving groups, including their last step.
+  if (deltaSeconds === undefined || x.isMoving || y.isMoving || scale.isMoving || rotation.isMoving) {
+    if (deltaSeconds !== undefined) {
+      x.step(deltaSeconds);
+      y.step(deltaSeconds);
+      scale.step(deltaSeconds);
+      rotation.step(deltaSeconds);
+    }
+    if (elements) elements.card.style.transform = `translateX(${x.value}px) translateY(${y.value}px) scale(${scale.value}) rotateX(${rotation.value}deg)`;
+  }
+  if (deltaSeconds === undefined || magnetX.isMoving || magnetY.isMoving) {
+    if (deltaSeconds !== undefined) {
+      magnetX.step(deltaSeconds);
+      magnetY.step(deltaSeconds);
+    }
+    if (elements?.magnet) elements.magnet.style.transform = `translateX(${magnetX.value}px) translateY(${magnetY.value}px)`;
+  }
+  if (deltaSeconds === undefined || opacity.isMoving) {
+    if (deltaSeconds !== undefined) opacity.step(deltaSeconds);
+    elements?.layers.forEach(layer => { layer.style.opacity = String(opacity.value); });
+  }
+  return x.isMoving || y.isMoving || scale.isMoving || rotation.isMoving || opacity.isMoving || magnetX.isMoving || magnetY.isMoving;
 }
 
-function drawCarousel() {
-  cardMotions.forEach(drawCard);
+function drawMasks() {
   drawMask(topMask.value, -maskOffset.value);
   drawMask(bottomMask.value, maskOffset.value);
 }
@@ -144,17 +155,15 @@ function renderFrame(nowMs: number) {
   lastFrameTimeMs = nowMs;
   animationFrameId = 0;
   let isAnimating = false;
-  const step = (value: MotionValue) => {
-    value.step(deltaSeconds);
-    isAnimating ||= value.isMoving;
-  };
-  cardMotions.forEach(({ x, y, rotation, scale, opacity, magnetX, magnetY }) => {
-    [x, y, rotation, scale, opacity, magnetX, magnetY].forEach(step);
+  cardMotions.forEach(motion => {
+    if (drawCard(motion, deltaSeconds)) isAnimating = true;
   });
-  step(maskOffset);
-  step(maskOpacity);
-  drawCarousel();
-  if (isAnimating) animationFrameId = requestAnimationFrame(renderFrame);
+  if (maskOffset.isMoving || maskOpacity.isMoving) {
+    maskOffset.step(deltaSeconds);
+    maskOpacity.step(deltaSeconds);
+    drawMasks();
+  }
+  if (isAnimating || maskOffset.isMoving || maskOpacity.isMoving) animationFrameId = requestAnimationFrame(renderFrame);
 }
 
 function requestAnimationFrameIfIdle() {
@@ -168,6 +177,7 @@ function releaseMagnet(motion: CardMotion, isDisabling = false) {
   if (isDisabling && Math.hypot(motion.magnetX.value, motion.magnetY.value) <= .5) {
     motion.magnetX.set(0);
     motion.magnetY.set(0);
+    drawCard(motion);
     return;
   }
   motion.magnetX.spring(0, CARD_MAGNET.releaseSpring, true);
@@ -181,7 +191,6 @@ function syncMagnetAvailability() {
     if (motion.isMagnetEnabled && !shouldEnableMagnet) releaseMagnet(motion, true);
     motion.isMagnetEnabled = shouldEnableMagnet;
   });
-  drawCarousel();
   requestAnimationFrameIfIdle();
 }
 
@@ -199,7 +208,7 @@ function handleMagnetMove(event: MouseEvent) {
     motion.isPointerInMagnetRange = true;
   } else if (motion.isPointerInMagnetRange) {
     releaseMagnet(motion);
-  }
+  } else return;
   requestAnimationFrameIfIdle();
 }
 
@@ -236,11 +245,7 @@ function removePreview(video: HTMLVideoElement) {
   video.remove();
 }
 
-function setPreviewLabel(video: HTMLVideoElement, project: Project) {
-  video.setAttribute('aria-label', `${t(project.title)} ${t('预览')}`);
-}
-
-function bindVideoSlot(key: number, project: Project, element: unknown) {
+function bindVideoSlot(key: number, project: typeof PROJECTS[number], element: unknown) {
   if (!(element instanceof HTMLElement)) return;
 
   const previewSource = getProjectVideoSource(project, isMobile.value);
@@ -258,7 +263,7 @@ function bindVideoSlot(key: number, project: Project, element: unknown) {
     video.src = source;
     video.load();
   }
-  setPreviewLabel(video, project);
+  video.setAttribute('aria-label', `${t(project.title)} ${t('预览')}`);
   if (video.parentElement !== element) element.appendChild(video);
   syncPreviewPlayback(video, key);
 }
@@ -283,9 +288,8 @@ function syncCards(motionMode?: 'tween' | 'snap') {
     || (shouldTween && matchMedia(REDUCED_MOTION_QUERY).matches);
   const routeDurationSeconds = getRouteDurationSeconds();
   const routeEasing = isRouteTransition ? CAROUSEL_ROUTE_EASING : undefined;
-  const stackKeys = new Set(cardStack.value.map(card => card.key));
   cardMotions.forEach((_, key) => {
-    if (stackKeys.has(key)) return;
+    if (Math.abs(key - carouselCursor.value) <= STACK_RADIUS) return;
 
     cardMotions.delete(key);
     visitedCardKeys.delete(key);
@@ -295,7 +299,7 @@ function syncCards(motionMode?: 'tween' | 'snap') {
       previewVideos.delete(key);
     }
   });
-  if (props.projects.length) visitedCardKeys.add(carouselCursor.value);
+  visitedCardKeys.add(carouselCursor.value);
 
   cardStack.value.forEach(({ key, offset }) => {
     const target = getRoutePosition(offset);
@@ -343,6 +347,8 @@ function syncCards(motionMode?: 'tween' | 'snap') {
     motion.opacity.tween(target.opacity, .3, CAROUSEL_OPACITY_EASING);
   });
 
+  cardMotions.forEach(motion => drawCard(motion));
+  drawMasks();
   syncMagnetAvailability();
   void nextTick(() => {
     if (isMounted.value) syncAllPreviewPlayback();
@@ -383,7 +389,7 @@ function applyIntroSnapshot(snapshot: HomeIntroSnapshot) {
     if (prefersReducedMotion) {
       maskOffset.set(0);
       maskOpacity.set(1);
-      drawCarousel();
+      drawMasks();
     }
   }
 }
@@ -428,7 +434,7 @@ function handlePageLoad() {
 }
 
 function advanceCarousel(offset: number, fromDrag = false) {
-  if (!canInteract() || !props.projects.length) return;
+  if (!canInteract()) return;
 
   if (performance.now() < magnetResumeTimeMs) deferMagnetAfterReturn();
   const nextCursor = carouselCursor.value + offset;
@@ -536,17 +542,10 @@ watch(carouselCursor, value => {
   syncCards();
 }, { flush: 'sync' });
 watch([isMobile, isIntroPlaying, isDragging], syncMagnetAvailability, { flush: 'sync' });
-watch(language, () => {
-  cardStack.value.forEach(({ key, project }) => {
-    const video = previewVideos.get(key);
-    if (video) setPreviewLabel(video, project);
-  });
-});
 
 onMounted(() => {
   measureViewport();
-  const section = document.body.dataset.returnSection;
-  const returnIndex = props.projects.findIndex(project => section?.startsWith(`${project.path}/`));
+  const returnIndex = projectIndexForPath(document.body.dataset.returnSection);
   if (returnIndex >= 0 || savedCarouselCursor !== undefined) {
     deferMagnetAfterReturn();
     initialCursor = returnIndex >= 0 ? returnIndex : savedCarouselCursor ?? 0;
@@ -598,8 +597,6 @@ onUnmounted(() => {
   <section
     class="project-slider"
     :aria-label="t('栏目轮播')"
-    :data-intro-stage="introStage"
-    :data-intro-playing="isIntroPlaying"
     :data-route-phase="routePhase"
     :data-stack-pending="isIntroPlaying && introStage < HOME_INTRO_STAGE.stack ? '' : undefined"
     :aria-hidden="isAboutRoute"
@@ -619,7 +616,6 @@ onUnmounted(() => {
         :ref="element => bindCard(card.key, element)"
         class="project-card"
         :class="{ current: card.offset === 0 }"
-        :data-card-offset="card.offset"
       >
         <a
           class="card-magnet"
@@ -651,12 +647,12 @@ onUnmounted(() => {
     class="carousel-dots"
     :class="{ 'intro-visible': introStage >= HOME_INTRO_STAGE.indicators && !isAboutRoute }"
     role="img"
-    :aria-label="`${t('栏目')} ${activeProjectIndex + 1} ${t('共')} ${props.projects.length}`"
+    :aria-label="`${t('栏目')} ${activeProjectIndex + 1} ${t('共')} ${PROJECTS.length}`"
   >
     <span
-      v-for="(_, index) in props.projects"
+      v-for="(_, index) in PROJECTS"
       :key="index"
-      :class="{ active: index === props.projects.length - 1 - activeProjectIndex }"
+      :class="{ active: index === PROJECTS.length - 1 - activeProjectIndex }"
     />
   </div>
 </template>

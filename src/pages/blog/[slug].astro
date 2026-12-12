@@ -1,16 +1,16 @@
 ---
 import BlogPost from '../../components/BlogPost.vue';
 import BlogLayout from '../../layouts/BlogLayout.astro';
-import { postPaths, readingMinutes } from '../../data/posts';
+import { postPaths } from '../../data/posts';
 import { languageFromPath } from '../../lib/locale';
 
 export const getStaticPaths = postPaths;
 const { post } = Astro.props;
 const locale = languageFromPath(Astro.url.pathname);
-const sample = post && {
-  slug: post.slug, ...post[locale], date: post.date, category: post.category, minutes: readingMinutes(post, locale),
-};
+const sample = post && { ...post[locale], date: post.date };
 ---
 <BlogLayout article title={sample?.title}>
-  <BlogPost initialLanguage={locale} sample={sample} client:load />
+  {sample
+    ? <BlogPost initialLanguage={locale} sample={sample} />
+    : <BlogPost initialLanguage={locale} client:load />}
 </BlogLayout>
