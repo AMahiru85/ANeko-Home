@@ -1,0 +1,87 @@
+---
+import { ArrowUpLeft, Undo2 } from '@lucide/vue';
+import SiteLayout from './SiteLayout.astro';
+import { translate } from '../lib/language';
+import { languageFromPath, localizedPath } from '../lib/locale';
+
+interface Props { article?: boolean; title?: string }
+const { article, title } = Astro.props;
+const locale = languageFromPath(Astro.url.pathname);
+const writing = locale === 'en' ? 'Writing' : '博客';
+const index = locale === 'en' ? 'Index' : '首页';
+const backLabel = translate(article ? '返回博客' : '返回主页', locale);
+---
+
+<SiteLayout title={`${title ?? writing} · ANeko`}>
+  <div class="section-page writing-page">
+    <div class="section-surface" aria-hidden="true"></div>
+    <header>
+      <a href={localizedPath(article ? '/blog' : '/', locale)} aria-label={backLabel} title={backLabel}>
+        {article ? <ArrowUpLeft size={16} /> : <Undo2 size={14} />}
+        <span>{article ? writing : index}</span>
+      </a>
+    </header>
+    <main>
+      {!article && <h1>{writing}</h1>}
+      <slot />
+    </main>
+    <footer><span>ANeko</span><span>{new Date().getFullYear()}</span></footer>
+  </div>
+</SiteLayout>
+
+<style>
+  :global(body:has(.writing-page)) {
+    --writing-edge: max(24px, 50% - 536px);
+    --writing-top: 128px;
+  }
+  .writing-page {
+    display: grid;
+    grid-template-columns: minmax(112px, 1fr) minmax(0, 640px) minmax(112px, 1fr);
+    grid-template-rows: 1fr auto;
+    align-items: start;
+    min-height: 100svh;
+    padding: var(--writing-top) var(--writing-edge) 0;
+    font-size: 16px;
+    line-height: 28px;
+  }
+  header a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 17px;
+    padding-block: 8px;
+    margin-block: -8px;
+  }
+  header :global(svg) { transition: transform .16s; }
+  header a:hover :global(svg) { transform: translateX(-3px); }
+  main { min-width: 0; overflow-wrap: anywhere; }
+  main :global(h1) { font-size: 17px; text-wrap: pretty; }
+  main > h1 { margin-bottom: 42px; }
+  footer {
+    grid-column: 2;
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 8px 10px 0;
+    margin-top: 128px;
+    color: var(--secondary);
+    font-size: 14px;
+  }
+  :global(body:has(.writing-page) .language-picker) {
+    position: absolute; left: auto; right: calc(var(--writing-edge) - 12px); top: calc(var(--writing-top) - 8px);
+  }
+  :global(body:has(.writing-page) .language-picker svg) { width: 18px; height: 18px; }
+  .writing-page :global(.tool) {
+    display: inline-grid; place-items: center; width: 36px; height: 36px;
+    padding: 0; border: 0; background: none; cursor: pointer;
+  }
+  .writing-page :global(:is(button, a):focus-visible) { outline: 1px solid currentColor; outline-offset: 3px; }
+  @media (max-width: 768px) {
+    :global(body:has(.writing-page)) {
+      --writing-edge: max(24px, 50% - 320px);
+      --writing-top: 64px;
+    }
+    .writing-page { grid-template-columns: 100%; grid-template-rows: auto 1fr auto; }
+    header { height: 70px; }
+    footer { grid-column: 1; margin-top: 64px; }
+  }
+</style>

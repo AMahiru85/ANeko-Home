@@ -61,9 +61,9 @@ defineExpose({ open });
 
 <style scoped>
 :global(html:has(dialog[open])) { overflow: hidden; }
-dialog { position: fixed; inset: 0; padding: 0; border: 0; width: 100%; height: 100%; max-width: none; max-height: none; background: transparent; color: white; font-size: 14px; }
+dialog { position: fixed; inset: 0; padding: 0; border: 0; width: 100%; height: 100%; max-width: none; max-height: none; background: transparent; color: var(--prose); font-size: 14px; }
 dialog[open] { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 66px minmax(0, 1fr) 72px; place-items: center; overflow: hidden; }
-dialog::backdrop { background: rgb(15 15 15 / .95); }
+dialog::backdrop { background: var(--paper, #f6f6f6); }
 img { grid-area: 2 / 1; display: block; max-height: 100%; max-width: 94%; object-fit: contain; touch-action: pan-y pinch-zoom; }
 .next-leave-active, .previous-leave-active { pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {

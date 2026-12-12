@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { RefreshCw } from '@lucide/vue';
 import { GITHUB_PROFILE_URL, GITHUB_USERNAME, useGitHubProfile } from '../lib/github-profile';
 import { useLanguage } from '../lib/language';
 import type { Language } from '../lib/locale';
@@ -30,7 +31,7 @@ const calendar = computed(() => {
         </div>
         <button type="button" class="refresh" :aria-label="refreshLabel" :title="refreshLabel" :disabled="loading" @click="refresh">
           <span class="refresh-text">{{ refreshLabel }}</span>
-          <span class="refresh-icon" aria-hidden="true">↻</span>
+          <RefreshCw class="refresh-icon" :size="16" aria-hidden="true" />
         </button>
       </div>
       <p v-if="data.profile?.bio" :class="{ 'chinese-text': containsHan(data.profile.bio) }">{{ data.profile.bio }}</p>
@@ -158,7 +159,7 @@ const calendar = computed(() => {
   .profile-name.chinese-text { font-size: 14px; }
   .refresh { flex: none; width: 44px; min-height: 44px; padding: 0; }
   .refresh-text, .repo-label { display: none; }
-  .refresh-icon { display: inline-block; font: 20px/1 Arial, sans-serif; }
+  .refresh-icon { display: inline-block; vertical-align: middle; }
   .refresh:enabled:hover { text-decoration: none; color: var(--ink); }
   .repo-label-short { display: inline; }
   .stats { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 3px; }

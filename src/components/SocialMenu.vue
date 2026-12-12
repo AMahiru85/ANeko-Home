@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import ButtonIcon from './ButtonIcon.vue';
 import ButtonMagnet from './ButtonMagnet.vue';
 import { AUTHOR_ROUTE_CHANGE_EVENT } from '../lib/author-route-event';
+import { CONTACT_ICONS } from '../lib/button-icons';
 import { BUTTON_ROTATE_SPRING, EASE_IN_OUT_CIRC, EASE_OUT_CUBIC, useButtonMotion } from '../lib/button-motion';
 import { HOME_INTRO_STAGE, subscribeHomeIntro, type HomeIntroSnapshot } from '../lib/home-intro';
 import { navigate } from 'astro:transitions/client';
@@ -466,7 +467,9 @@ onUnmounted(() => {
           :target="contact.icon === 'email' ? undefined : '_blank'"
           :rel="contact.icon === 'email' ? undefined : 'noreferrer'"
           @click="contact.icon === 'email' && copyEmailAddress()"
-        ><ButtonIcon :name="contact.icon" /></a>
+        >
+          <component :is="CONTACT_ICONS[contact.icon]" size="1.4rem" :stroke-width="1.6" />
+        </a>
       </ButtonMagnet>
     </div>
     <Teleport v-if="isCopyNoticeMounted" to="#email-copy-notice-target">

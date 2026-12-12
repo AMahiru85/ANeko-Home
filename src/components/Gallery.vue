@@ -6,6 +6,7 @@ import { useLanguage } from '../lib/language';
 import type { Language } from '../lib/locale';
 import PictureViewer from './PictureViewer.vue';
 import RequestState from './RequestState.vue';
+import SectionHeading from './SectionHeading.vue';
 
 const props = defineProps<{ initialLanguage: Language }>();
 const { language, t } = useLanguage(props.initialLanguage);
@@ -32,12 +33,8 @@ function selectCollection(label: string) {
 
 <template>
   <RequestState v-if="!data" :language="language" :error="error" @retry="reload" />
-  <div v-else class="gallery-head">
-    <h1 class="section-title">{{ t('相册') }}<sup>{{ filtered.length }}</sup></h1>
-    <div role="group" :aria-label="t('图片分类')">
-      <button v-for="label in ['', ...collections]" :key="label" :aria-pressed="selected === label" @click="selectCollection(label)">{{ t(label || '全部') }}</button>
-    </div>
-  </div>
+  <SectionHeading v-else title="相册" :language="language" :count="filtered.length" :categories="collections"
+    category-label="图片分类" :model-value="selected" @update:model-value="selectCollection" />
   <div :key="selected" ref="masonry" class="masonry filter-fade" :style="{ minHeight }">
     <p v-if="data && !data.length">{{ t('暂无图片') }}</p>
     <button v-for="(picture, index) in filtered" :key="picture.src" @click="viewer?.open(index)">
@@ -49,19 +46,12 @@ function selectCollection(label: string) {
 </template>
 
 <style scoped>
-.gallery-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 24px 0 28px; }
-sup { vertical-align: top; font-size: 13px; margin-left: 8px; color: var(--secondary); }
-.gallery-head div { display: flex; gap: 24px; font-size: 14px; }
-.gallery-head button { padding: 8px 0; color: var(--secondary); transition: color .18s; }
-.gallery-head button:hover, .gallery-head button[aria-pressed=true] { color: var(--ink); }
 .masonry { --gutter: 16px; columns: 4; column-gap: var(--gutter); padding-bottom: 48px; }
 .masonry button { display: block; width: 100%; break-inside: avoid; margin-bottom: var(--gutter); background: #ececec; cursor: zoom-in; }
 .masonry img { display: block; width: 100%; height: auto; transition: opacity .25s; }
 @media (hover:hover) { .masonry button:hover img { opacity: .84; } }
 @media (max-width: 1100px) { .masonry { columns: 3; } }
 @media (max-width: 690px) {
-  .gallery-head { margin: 14px 0 16px; flex-direction: column; align-items: start; }
-  .gallery-head div { gap: 14px; font-size: 13px; flex-wrap: wrap; }
   .masonry { columns: 2; --gutter: 9px; }
 }
 </style>

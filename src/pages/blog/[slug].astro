@@ -1,6 +1,6 @@
 ---
 import BlogPost from '../../components/BlogPost.vue';
-import SectionLayout from '../../layouts/SectionLayout.astro';
+import BlogLayout from '../../layouts/BlogLayout.astro';
 import { postPaths, readingMinutes } from '../../data/posts';
 import { languageFromPath } from '../../lib/locale';
 
@@ -11,6 +11,6 @@ const sample = post && {
   slug: post.slug, ...post[locale], date: post.date, category: post.category, minutes: readingMinutes(post, locale),
 };
 ---
-<SectionLayout title={sample?.title ?? '博客'}>
+<BlogLayout article title={sample?.title}>
   <BlogPost initialLanguage={locale} sample={sample} client:load />
-</SectionLayout>
+</BlogLayout>

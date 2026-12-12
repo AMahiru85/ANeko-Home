@@ -1,6 +1,6 @@
 ---
 import BlogArchive from '../../components/BlogArchive.vue';
-import SectionLayout from '../../layouts/SectionLayout.astro';
+import BlogLayout from '../../layouts/BlogLayout.astro';
 import { posts, readingMinutes } from '../../data/posts';
 import { languageFromPath } from '../../lib/locale';
 import { demoMode } from '../../lib/section-api';
@@ -10,6 +10,6 @@ const sample = demoMode ? posts.map(post => ({
   slug: post.slug, title: post[locale].title, date: post.date, category: post.category, minutes: readingMinutes(post, locale),
 })) : [];
 ---
-<SectionLayout title="博客">
+<BlogLayout>
   <BlogArchive initialLanguage={locale} sample={sample} client:load />
-</SectionLayout>
+</BlogLayout>

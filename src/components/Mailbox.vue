@@ -4,6 +4,7 @@ import { Archive, ArrowLeft, ChevronDown, FilePenLine, Inbox, Mail, MailOpen, Re
 import { demoMail } from '../data/demo-mail';
 import { demoMode, sectionApi, usePageData, type MailItem, type MailPatch } from '../lib/section-api';
 import RequestState from './RequestState.vue';
+import SectionHeading from './SectionHeading.vue';
 import { useLanguage } from '../lib/language';
 import type { Language } from '../lib/locale';
 
@@ -123,8 +124,11 @@ const readLabel = computed(() => t(selected.value?.unread ? '标为已读' : '�
 <template>
   <RequestState v-if="!data" :language="language" :error="error" @retry="reload" />
   <div v-else class="mailbox" :class="{ reading: reading && selected }" :aria-busy="busy" @keydown.esc="returnToList">
+    <SectionHeading class="mail-heading" title="邮箱" :language="language" :count="filtered.length">
+      <Mail :size="16" />{{ mailboxName }}
+    </SectionHeading>
     <aside>
-      <div class="account"><Mail :size="18" /> ANeko <small>{{ mailboxName }}</small></div>
+      <div class="folder-heading">{{ t('文件夹') }}</div>
       <div class="folders" role="group" :aria-label="t('文件夹')">
         <button v-for="item in folders" :key="item.name" :aria-pressed="folder === item.name" @click="folder = item.name">
           <component :is="item.icon" :size="16" />{{ t(item.name) }}<span>{{ count(item.name) || '' }}</span>
@@ -139,7 +143,7 @@ const readLabel = computed(() => t(selected.value?.unread ? '标为已读' : '�
 
     <section class="message-list">
       <div class="list-heading">
-        <h1>
+        <h2 class="folder-name">
           {{ t(folder.replace(/^tag:/, '')) }}<ChevronDown class="compact" :size="16" />
           <select v-model="folder" class="compact" :aria-label="t('文件夹')">
             <option v-for="item in folders" :key="item.name" :value="item.name">{{ t(item.name) }} {{ count(item.name) || '' }}</option>
@@ -147,15 +151,14 @@ const readLabel = computed(() => t(selected.value?.unread ? '标为已读' : '�
               <option v-for="label in labels" :key="label" :value="`tag:${label}`">{{ t(label) }} {{ count(`tag:${label}`) }}</option>
             </optgroup>
           </select>
-        </h1>
-        <div class="modes">
+        </h2>
+        <div class="section-tabs modes">
           <button :aria-pressed="!unread" @click="unread = false">{{ t('全部') }}</button>
           <button :aria-pressed="unread" @click="unread = true">{{ t('未读') }}</button>
         </div>
       </div>
       <div class="search-bar">
         <label><Search :size="16" /><input v-model="query" type="search" :aria-label="t('搜索邮件')" :placeholder="t('搜索邮件')" /></label>
-        <small class="compact">{{ mailboxName }}</small>
       </div>
       <div :key="`${folder}-${unread}`" ref="list" class="results filter-fade">
         <button v-for="message in filtered" :key="message.id" class="message" :aria-current="selected === message" :disabled="busy" @click="open(message)">
@@ -167,7 +170,7 @@ const readLabel = computed(() => t(selected.value?.unread ? '标为已读' : '�
           </span>
           <span>{{ text(message).subject }}</span>
           <span class="excerpt">{{ folder === '草稿箱' ? message.draft : text(message).body }}</span>
-          <span v-if="message.label" class="tag">{{ t(message.label) }}</span>
+          <span v-if="message.label" class="tag"><Tag :size="12" />{{ t(message.label) }}</span>
         </button>
         <p v-if="!filtered.length" class="empty" role="status">{{ t(query.trim() ? '没有匹配的邮件' : '暂无邮件') }}</p>
       </div>
