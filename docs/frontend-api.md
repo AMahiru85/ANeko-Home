@@ -1,12 +1,18 @@
 # 四个栏目与前端接口
 
-项目输出静态页面，不包含 API 服务。类型、请求与超时处理见 `src/lib/section-api.ts`。
+Astro 生成静态页面，Cloudflare Worker 负责提供页面和资源，数据接口由独立后台提供。类型、请求与超时处理见 `src/lib/section-api.ts`。
+
+## Cloudflare Workers 部署
+
+在前端仓库根目录运行 `pnpm build`，部署命令为 `npx wrangler deploy`。使用 Workers Builds 时根目录设为 `/`。不要仅上传 `dist/`，否则不会带上 `worker/index.ts`，也不能在控制台添加绑定。
+
+首次部署不需要预先绑定资源。静态文件优先由 Cloudflare 提供，未命中的请求由 Worker 交给 `ASSETS`，保留原有的 404 行为。`wrangler.jsonc` 通过实验性的 `unsafe.metadata.keep_bindings` 请求保留控制台配置的服务、KV、D1、R2、变量和密钥。本项目的 `DB`、`BUCKET` 和 `ADMIN` 只需配置在后台，不要在前端重复绑定。
 
 ## 配置
 
 默认不配置 `API_URL`，博客、相册、云盘使用本地公开素材；邮箱显示虚构来信，只在组件内存中保存操作，不提供发送按钮。离开邮箱或刷新即清空。
 
-联调时，在项目根目录 `.env` 中设置以下变量，重启 `pnpm dev`；发布时需在运行 `pnpm build` 前设置：
+联调时，在项目根目录 `.env` 中设置以下变量，重启 `pnpm dev`。发布时在前端项目的构建变量中设置 `API_URL`，修改后重新构建。仅设置 Worker 运行时变量不会改变已生成的页面：
 
 ```dotenv
 API_URL=http://127.0.0.1:8787/api
