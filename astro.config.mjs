@@ -1,11 +1,16 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import { defineConfig, envField } from 'astro/config';
 
 import vue from '@astrojs/vue';
 
 // https://astro.build/config
 export default defineConfig({
   site: process.env.SITE_URL,
+  env: {
+    schema: {
+      API_URL: envField.string({ context: 'client', access: 'public', default: '' }),
+    },
+  },
   integrations: [vue()],
   image: {
     remotePatterns: [{ protocol: 'https', hostname: 'iconbu.com', pathname: '/wp-content/uploads/**' }],

@@ -1,3 +1,4 @@
+import { API_URL } from 'astro:env/client';
 import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue';
 import type { Language } from './locale';
 
@@ -13,7 +14,7 @@ export type MailItem = {
 };
 export type MailPatch = Partial<Pick<MailItem, 'folder' | 'unread' | 'starred' | 'draft'>>;
 
-const apiUrl = import.meta.env.PUBLIC_API_BASE_URL?.trim() ?? '';
+const apiUrl = API_URL.trim();
 const base = apiUrl.replace(/\/+$/, '');
 export const demoMode = !apiUrl;
 
