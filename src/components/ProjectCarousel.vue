@@ -80,7 +80,7 @@ let lastDragTimeMs = 0;
 let magnetResumeTimeMs = 0;
 let magnetResumeTimer = 0;
 let routeTimer = 0;
-let unsubscribeIntro: (() => void) | undefined;
+const events = new AbortController();
 const dragPointer = { id: null as number | null, x: 0, y: 0, isCaptured: false, hasAdvanced: false };
 // A browser may dispatch click after pointerup, once resetDrag has already run.
 let suppressClick = false;
@@ -370,14 +370,6 @@ function syncRoute(pathname: string) {
   }, durationSeconds * 1000 + ROUTE_SETTLE_DELAY_MS);
 }
 
-function handleAuthorRoute(event: WindowEventMap[typeof AUTHOR_ROUTE_CHANGE_EVENT]) {
-  syncRoute(event.detail.pathname);
-}
-
-function handlePageLoad() {
-  syncRoute(location.pathname);
-}
-
 function advanceCarousel(offset: number, fromDrag = false) {
   if (!canInteract()) return;
 
@@ -510,30 +502,22 @@ onMounted(() => {
   maskOpacity.set(isIntroPlaying.value ? 0 : 1);
   syncCards(returnIndex >= 0 ? 'snap' : savedCarouselCursor === undefined ? undefined : 'tween');
 
-  window.addEventListener('wheel', handleWheel, { passive: false });
-  window.addEventListener('keydown', handleKeyDown);
-  window.addEventListener('resize', handleResize);
-  window.addEventListener('mousemove', handleMagnetMove);
-  document.documentElement.addEventListener('mouseleave', handleMagnetLeave);
-  window.addEventListener(AUTHOR_ROUTE_CHANGE_EVENT, handleAuthorRoute);
-  document.addEventListener('astro:page-load', handlePageLoad);
-
-  unsubscribeIntro = subscribeHomeIntro(applyIntroSnapshot);
+  const { signal } = events;
+  window.addEventListener('wheel', handleWheel, { passive: false, signal });
+  window.addEventListener('keydown', handleKeyDown, { signal });
+  window.addEventListener('resize', handleResize, { signal });
+  window.addEventListener('mousemove', handleMagnetMove, { signal });
+  document.documentElement.addEventListener('mouseleave', handleMagnetLeave, { signal });
+  window.addEventListener(AUTHOR_ROUTE_CHANGE_EVENT, event => syncRoute(event.detail.pathname), { signal });
+  subscribeHomeIntro(applyIntroSnapshot, signal);
 });
 
 onUnmounted(() => {
   isMounted.value = false;
-  unsubscribeIntro?.();
+  events.abort();
   cancelAnimationFrame(animationFrameId);
   window.clearTimeout(magnetResumeTimer);
   window.clearTimeout(routeTimer);
-  window.removeEventListener('wheel', handleWheel);
-  window.removeEventListener('keydown', handleKeyDown);
-  window.removeEventListener('resize', handleResize);
-  window.removeEventListener('mousemove', handleMagnetMove);
-  document.documentElement.removeEventListener('mouseleave', handleMagnetLeave);
-  window.removeEventListener(AUTHOR_ROUTE_CHANGE_EVENT, handleAuthorRoute);
-  document.removeEventListener('astro:page-load', handlePageLoad);
 });
 </script>
 

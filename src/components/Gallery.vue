@@ -1,22 +1,21 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { pictures } from '../data/gallery';
-import { sectionApi, usePageData } from '../lib/section-api';
+import { sectionApi, usePageData, type Photo } from '../lib/section-api';
 import { useLanguage } from '../lib/language';
 import type { Language } from '../lib/locale';
 import PictureViewer from './PictureViewer.vue';
 import RequestState from './RequestState.vue';
 import SectionHeading from './SectionHeading.vue';
 
-const props = defineProps<{ initialLanguage: Language }>();
+const props = defineProps<{ initialLanguage: Language; sample?: Photo[] }>();
 const { language, t } = useLanguage(props.initialLanguage);
-const { data, error, reload } = usePageData(
-  () => pictures.map(item => ({ ...item, title: item.title[language.value] })),
-  signal => sectionApi.gallery(language.value, signal),
-);
+const { data, error, reload } = usePageData(props.sample, signal => sectionApi.gallery(language.value, signal));
 const selected = ref('');
 const collections = computed(() => [...new Set(data.value?.map(item => item.collection))]);
-const filtered = computed(() => data.value?.filter(item => !selected.value || item.collection === selected.value) ?? []);
+const filtered = computed(() => {
+  const photos = data.value ?? [];
+  return selected.value ? photos.filter(item => item.collection === selected.value) : photos;
+});
 const viewer = ref<InstanceType<typeof PictureViewer>>();
 const masonry = ref<HTMLElement>();
 const minHeight = ref<string>();

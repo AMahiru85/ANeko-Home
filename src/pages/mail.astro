@@ -1,8 +1,11 @@
 ---
 import SectionLayout from '../layouts/SectionLayout.astro';
 import Mailbox from '../components/Mailbox.vue';
+import { demoMail } from '../data/demo-mail';
 import { languageFromPath } from '../lib/locale';
+import { demoMode } from '../lib/section-api';
 ---
 <SectionLayout title="邮箱" noindex>
-  <Mailbox initialLanguage={languageFromPath(Astro.url.pathname)} client:load transition:persist="mailbox" />
+  <Mailbox initialLanguage={languageFromPath(Astro.url.pathname)} sample={demoMode ? demoMail : undefined}
+    client:load transition:persist="mailbox" />
 </SectionLayout>

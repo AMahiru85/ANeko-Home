@@ -1,10 +1,11 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import TravelFlight from '../components/TravelFlight.vue';
+import { pictures } from '../data/gallery';
 import { languageFromPath } from '../lib/locale';
 
 const locale = languageFromPath(Astro.url.pathname);
 ---
 <SiteLayout title="ANeko Home">
-  <TravelFlight initialLanguage={locale} client:load transition:persist="travel-flight" />
+  <TravelFlight initialLanguage={locale} images={pictures.map(item => item.src)} client:load transition:persist="travel-flight" />
 </SiteLayout>

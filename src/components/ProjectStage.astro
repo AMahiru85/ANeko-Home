@@ -15,12 +15,13 @@ async function cover(path: string) {
   return image.src;
 }
 
-const covers = {
-  '/blog': await cover('2024/04/パソコンをがんばる猫さん'),
-  '/gallery': await cover('2023/03/カメラねこさん'),
-  '/drive': await cover('2025/06/フォルダアイコン猫さん'),
-  '/mail': await cover('2025/06/メールアイコン猫さん'),
-};
+const [blog, gallery, drive, mail] = await Promise.all([
+  cover('2024/04/パソコンをがんばる猫さん'),
+  cover('2023/03/カメラねこさん'),
+  cover('2025/06/フォルダアイコン猫さん'),
+  cover('2025/06/メールアイコン猫さん'),
+]);
+const covers = { '/blog': blog, '/gallery': gallery, '/drive': drive, '/mail': mail };
 ---
 <div class="project-stage" transition:persist="project-carousel">
   <ProjectCarousel initialLanguage={locale} startsOnAbout={isAboutPath(Astro.url.pathname)} covers={covers} client:load />

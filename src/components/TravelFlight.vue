@@ -5,12 +5,9 @@ import { useLanguage } from '../lib/language';
 import { localizedPath, type Language } from '../lib/locale';
 import { MOBILE_VIEWPORT_QUERY, REDUCED_MOTION_QUERY } from '../lib/media-queries';
 import { startTravelFlight } from '../lib/travel-flight-scene';
+import { markTravelReturn, travelMaskOrigin } from '../lib/travel-navigation';
 
-const TRAVEL_ORIGIN_STORAGE_KEY = 'gabriel:travel-origin';
-const TRAVEL_RETURN_STORAGE_KEY = 'gabriel:travel-return';
-const TRAVEL_ORIGIN_MAX_AGE_MS = 60_000;
-
-const props = defineProps<{ initialLanguage: Language }>();
+const props = defineProps<{ initialLanguage: Language; images: string[] }>();
 const { language, t: translateLabel } = useLanguage(props.initialLanguage);
 const root = ref<HTMLElement>();
 const galleryCanvas = ref<HTMLCanvasElement>();
@@ -21,20 +18,6 @@ const eventListeners = new AbortController();
 let stopScene: (() => void) | undefined;
 let maskAnimation: Animation | undefined;
 let maskOrigin = { x: .5, y: .5 };
-
-function getMaskOrigin() {
-  if (!matchMedia(MOBILE_VIEWPORT_QUERY).matches) return;
-  try {
-    const savedOrigin: { x?: number; y?: number; at?: number } | null =
-      JSON.parse(sessionStorage.getItem(TRAVEL_ORIGIN_STORAGE_KEY) ?? 'null');
-    if (!savedOrigin) return;
-    const { x, y, at: savedAtMs } = savedOrigin;
-    if (typeof x === 'number' && Number.isFinite(x) && typeof y === 'number' && Number.isFinite(y) &&
-      typeof savedAtMs === 'number' && Date.now() - savedAtMs < TRAVEL_ORIGIN_MAX_AGE_MS) {
-      return { x, y };
-    }
-  } catch {}
-}
 
 function animateMask(element: HTMLElement, isEntering: boolean) {
   if (matchMedia(REDUCED_MOTION_QUERY).matches) return;
@@ -55,7 +38,7 @@ async function returnToAbout() {
   maskAnimation = animateMask(root.value, false);
   await maskAnimation?.finished.catch(() => {});
   if (eventListeners.signal.aborted) return;
-  try { sessionStorage.setItem(TRAVEL_RETURN_STORAGE_KEY, 'true'); } catch {}
+  markTravelReturn();
   await navigate(localizedPath('/about', language.value));
 }
 
@@ -68,10 +51,11 @@ function releaseScene() {
 
 onMounted(() => {
   if (!root.value || !galleryCanvas.value || !trailCanvas.value) return;
-  maskOrigin = getMaskOrigin() ?? maskOrigin;
+  if (matchMedia(MOBILE_VIEWPORT_QUERY).matches) maskOrigin = travelMaskOrigin() ?? maskOrigin;
   root.value.style.clipPath = 'none';
   maskAnimation = animateMask(root.value, true);
   stopScene = startTravelFlight({
+    images: props.images,
     galleryCanvas: galleryCanvas.value,
     trailCanvas: trailCanvas.value,
     root: root.value,

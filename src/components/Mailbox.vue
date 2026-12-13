@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { Archive, ArrowLeft, ChevronDown, FilePenLine, Inbox, Mail, MailOpen, Reply, Search, Send, Star, Tag, Trash2 } from '@lucide/vue';
-import { demoMail } from '../data/demo-mail';
+import type { Sample } from '../data/demo-mail';
 import { demoMode, sectionApi, usePageData, type MailItem, type MailPatch } from '../lib/section-api';
 import RequestState from './RequestState.vue';
 import SectionHeading from './SectionHeading.vue';
 import { useLanguage } from '../lib/language';
 import type { Language } from '../lib/locale';
 
-const props = defineProps<{ initialLanguage: Language }>();
+const props = defineProps<{ initialLanguage: Language; sample?: Sample[] }>();
 const { language, t } = useLanguage(props.initialLanguage);
 const folders = [
   { name: '收件箱', icon: Inbox },
@@ -17,9 +17,9 @@ const folders = [
   { name: '已归档', icon: Archive },
   { name: '已删除', icon: Trash2 },
 ] as const;
-type Message = MailItem & { reply: string; sample?: typeof demoMail[number] };
+type Message = MailItem & { reply: string; sample?: Sample };
 const { data, error, reload } = usePageData<Message[]>(
-  () => demoMail.map((item, index) => ({
+  props.sample?.map((item, index) => ({
     ...item, ...item[language.value], sample: item, id: `demo-${index}`, unread: !!item.unread, starred: !!item.starred,
     folder: 'inbox', draft: '', reply: '',
   })),

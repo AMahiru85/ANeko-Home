@@ -74,7 +74,7 @@ let targetRowTranslateX: number | undefined;
 let rowTranslateX = 0;
 const elementAnimations = new Map<HTMLElement, Map<AnimatedProperty, AnimationTrack>>();
 let introAnimation: Animation | undefined;
-let unsubscribeHomeIntro: (() => void) | undefined;
+const events = new AbortController();
 let wasIntroVisible: boolean | undefined;
 const emailCopySucceeded = ref<boolean | null>(null);
 const copyStatus = computed(() => {
@@ -362,14 +362,10 @@ function finishReturningHome() {
   });
 }
 
-function handleAuthorRouteChange(event: WindowEventMap[typeof AUTHOR_ROUTE_CHANGE_EVENT]) {
+function syncRoute(pathname: string) {
   refreshAuthorActions();
-  setAuthorRoute(event.detail.pathname);
-}
-
-function syncRoute() {
-  refreshAuthorActions();
-  setAuthorRoute(location.pathname);
+  setAuthorRoute(pathname);
+  if (pathname !== location.pathname) return;
   finishReturningHome();
   updateRowShift();
 }
@@ -391,30 +387,24 @@ onMounted(() => {
   isCopyNoticeMounted.value = true;
   refreshAuthorActions();
   handleResize();
-  syncRoute();
+  syncRoute(location.pathname);
   updateModeIcons();
   updateToggleSurface();
-  window.addEventListener('resize', handleResize);
-  window.addEventListener(AUTHOR_ROUTE_CHANGE_EVENT, handleAuthorRouteChange);
-  window.addEventListener('keydown', handleKeyDown);
-  document.addEventListener('astro:page-load', syncRoute);
-  document.addEventListener('astro:after-swap', syncRoute);
-  unsubscribeHomeIntro = subscribeHomeIntro(snapshot => { void nextTick(() => syncHomeIntro(snapshot)); });
+  const { signal } = events;
+  window.addEventListener('resize', handleResize, { signal });
+  window.addEventListener(AUTHOR_ROUTE_CHANGE_EVENT, event => syncRoute(event.detail.pathname), { signal });
+  window.addEventListener('keydown', handleKeyDown, { signal });
+  subscribeHomeIntro(snapshot => { void nextTick(() => syncHomeIntro(snapshot)); }, signal);
 });
 
 onUnmounted(() => {
-  unsubscribeHomeIntro?.();
+  events.abort();
   introAnimation?.cancel();
   rowAnimation?.cancel();
   window.clearTimeout(copyNoticeTimerId);
   elementAnimations.forEach(tracks => tracks.forEach(track => track.animation?.cancel()));
   elementAnimations.clear();
   cancelAnimationFrame(returnFrameId);
-  window.removeEventListener('resize', handleResize);
-  window.removeEventListener(AUTHOR_ROUTE_CHANGE_EVENT, handleAuthorRouteChange);
-  window.removeEventListener('keydown', handleKeyDown);
-  document.removeEventListener('astro:page-load', syncRoute);
-  document.removeEventListener('astro:after-swap', syncRoute);
   if (authorActionsElement) authorActionsElement.style.translate = originalRowTranslate;
 });
 </script>

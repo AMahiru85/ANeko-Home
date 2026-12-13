@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { pictures } from '../data/gallery';
 import gallery from '../data/travel-gallery.json';
 import { applyPointerDeadZone, clamp, FlightMotion, smoothStep } from './flight-motion';
 import { REDUCED_MOTION_QUERY } from './media-queries';
@@ -36,8 +35,8 @@ const TRAIL_INTERVAL_SECONDS = 1 / 45;
 const TAP_RADIUS_PX = 12;
 const TAP_DURATION_MS = 400;
 
-function createGalleryGroups(): TravelGroup[] {
-  const imagePaths = pictures.map(picture => picture.src);
+function createGalleryGroups(images: string[]): TravelGroup[] {
+  const imagePaths = [...images];
   for (let index = imagePaths.length - 1; index > 0; index--) {
     const swapIndex = Math.floor(Math.random() * (index + 1));
     [imagePaths[index], imagePaths[swapIndex]] = [imagePaths[swapIndex], imagePaths[index]];
@@ -98,12 +97,14 @@ const PHOTO_FRAGMENT_SHADER = `
 
 export function startTravelFlight(
   {
+    images,
     galleryCanvas,
     trailCanvas,
     root,
     onReturn,
     onError,
   }: {
+    images: string[];
     galleryCanvas: HTMLCanvasElement;
     trailCanvas: HTMLCanvasElement;
     root: HTMLElement;
@@ -115,7 +116,7 @@ export function startTravelFlight(
   let release: (() => void) | undefined;
   const motion = new FlightMotion();
   try {
-    const galleryGroups = createGalleryGroups();
+    const galleryGroups = createGalleryGroups(images);
     const destinationLayouts = {
       desktop: prepareDestinationLayout(galleryGroups, 'desktop'),
       mobile: prepareDestinationLayout(galleryGroups, 'mobile'),

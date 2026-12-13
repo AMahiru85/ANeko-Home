@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight, Download, X } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { horizontalSwipe } from '../lib/horizontal-swipe';
 import { translate } from '../lib/language';
 import type { Language } from '../lib/locale';
@@ -8,7 +8,7 @@ import type { Language } from '../lib/locale';
 const props = defineProps<{ pictures: { src: string; title: string; download?: string }[]; language: Language }>();
 const t = (label: string) => translate(label, props.language);
 const dialog = ref<HTMLDialogElement>();
-const index = ref(0);
+const index = ref(-1);
 const direction = ref(1);
 const picture = computed(() => props.pictures[index.value]);
 const swipe = horizontalSwipe(45, (step, event) => {
@@ -16,8 +16,10 @@ const swipe = horizontalSwipe(45, (step, event) => {
   move(step);
 });
 
-function open(at: number) {
+async function open(at: number) {
+  if (!props.pictures[at]) return;
   index.value = at;
+  await nextTick();
   dialog.value?.showModal();
 }
 
@@ -31,7 +33,7 @@ defineExpose({ open });
 </script>
 
 <template>
-  <dialog ref="dialog" :aria-label="t('相册')" @click.self="dialog?.close()"
+  <dialog ref="dialog" :aria-label="t('相册')" @click.self="dialog?.close()" @close="index = -1"
     @keydown.left.prevent="move(-1)" @keydown.right.prevent="move(1)">
     <template v-if="picture">
       <div class="viewer-bar">

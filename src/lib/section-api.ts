@@ -6,8 +6,7 @@ export type PostSummary = { slug: string; title: string; date: string; category:
 export type Article = PostSummary & { paragraphs: string[] };
 export type Photo = { title: string; src: string; width: number; height: number; collection: string };
 export type DriveFile = { name: string; url: string; bytes: number; preview?: string };
-export type Directory = { name: string; files: DriveFile[] };
-export type Drive = { folders: Directory[]; files: DriveFile[] };
+export type Drive = { folders: { name: string; files: DriveFile[] }[]; files: DriveFile[] };
 export type MailItem = {
   id: string; sender: string; address: string; date: string; subject: string; body: string;
   label?: string; folder: 'inbox' | 'archive' | 'trash'; unread: boolean; starred: boolean; draft: string;
@@ -83,8 +82,8 @@ export const sectionApi = {
 };
 
 // Static rendering uses only local fixtures. Network reads always start in the browser.
-export function usePageData<T>(sample: () => T, load: (signal: AbortSignal) => Promise<T>) {
-  const data = ref(demoMode ? sample() : null) as Ref<T | null>;
+export function usePageData<T>(sample: T | undefined, load: (signal: AbortSignal) => Promise<T>) {
+  const data = ref(sample ?? null) as Ref<T | null>;
   const error = ref('');
   let controller: AbortController | undefined;
   async function reload() {
@@ -99,7 +98,7 @@ export function usePageData<T>(sample: () => T, load: (signal: AbortSignal) => P
       if (!signal.aborted) error.value = cause instanceof ApiError && [401, 403].includes(cause.status) ? '需要登录或访问权限' : '暂时无法加载';
     }
   }
-  if (!demoMode) onMounted(reload);
+  if (sample === undefined) onMounted(reload);
   onBeforeUnmount(() => controller?.abort());
   return { data, error, reload };
 }

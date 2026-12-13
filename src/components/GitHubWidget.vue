@@ -151,7 +151,8 @@ const calendar = computed(() => {
 .github-widget:lang(zh-CN) .legend { font-size: 11px; }
 
 @media (max-width: 768px) {
-  .github-widget { gap: 14px; font-size: 14px; }
+  /* Reserve the profile and calendar space above the travel link during hydration. */
+  .github-widget { min-height: 236px; align-content: start; gap: 14px; font-size: 14px; }
   .profile { gap: 4px; }
   .profile-header { flex-wrap: nowrap; gap: 8px; }
   .avatar { width: 32px; height: 32px; }

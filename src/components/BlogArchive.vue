@@ -8,7 +8,7 @@ import RequestState from './RequestState.vue';
 type Entry = Pick<PostSummary, 'slug' | 'title' | 'date'>;
 const props = defineProps<{ initialLanguage: Language; sample?: Entry[] }>();
 const { language, t } = useLanguage(props.initialLanguage);
-const { data: posts, error, reload } = usePageData(() => props.sample, signal => sectionApi.posts(language.value, signal));
+const { data: posts, error, reload } = usePageData(props.sample, signal => sectionApi.posts(language.value, signal));
 const shortDate = new Intl.DateTimeFormat('en-US', { month: '2-digit', day: '2-digit', timeZone: 'UTC' });
 const years = computed(() => {
   const groups = new Map<number, Entry[]>();

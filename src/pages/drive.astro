@@ -16,7 +16,7 @@ const [cover, ...rest] = pictures;
 const sample = demoMode ? {
   folders: collections.map(name => ({ name, files: rest.filter(item => item.collection === name).map(file) })),
   files: [file(cover)],
-} : { folders: [], files: [] };
+} : undefined;
 ---
 <SectionLayout title="云盘">
   <CloudDrive initialLanguage={locale} sample={sample} client:load />

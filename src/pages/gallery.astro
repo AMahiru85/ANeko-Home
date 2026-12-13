@@ -1,8 +1,13 @@
 ---
 import SectionLayout from '../layouts/SectionLayout.astro';
 import Gallery from '../components/Gallery.vue';
+import { pictures } from '../data/gallery';
 import { languageFromPath } from '../lib/locale';
+import { demoMode } from '../lib/section-api';
+
+const locale = languageFromPath(Astro.url.pathname);
+const sample = demoMode ? pictures.map(item => ({ ...item, title: item.title[locale] })) : undefined;
 ---
 <SectionLayout title="相册">
-  <Gallery initialLanguage={languageFromPath(Astro.url.pathname)} client:load />
+  <Gallery initialLanguage={locale} sample={sample} client:load />
 </SectionLayout>

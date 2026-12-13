@@ -9,9 +9,9 @@ import PictureViewer from './PictureViewer.vue';
 import RequestState from './RequestState.vue';
 import SectionHeading from './SectionHeading.vue';
 
-const props = defineProps<{ initialLanguage: Language; sample: Drive }>();
+const props = defineProps<{ initialLanguage: Language; sample?: Drive }>();
 const { language, t } = useLanguage(props.initialLanguage);
-const { data, error, reload } = usePageData(() => props.sample, signal => sectionApi.drive(language.value, signal));
+const { data, error, reload } = usePageData(props.sample, signal => sectionApi.drive(language.value, signal));
 const viewer = ref<InstanceType<typeof PictureViewer>>();
 const index = ref(0);
 const direction = ref('forward');

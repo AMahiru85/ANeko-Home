@@ -1,6 +1,6 @@
 import type { Language } from '../lib/locale';
 
-type Sample = {
+export type Sample = {
   sender: string;
   address: string;
   date: string;

@@ -3,7 +3,7 @@ export const ENGLISH_TRANSLATIONS: Readonly<Record<string, string>> = {
   '关于': 'About',
   'ANeko Home - 关于': 'ANeko Home - About',
   '关于 ANeko Home': 'About ANeko Home',
-  'ANeko 的个人主页，收藏文章、插画和旅行片段。': 'ANeko’s home for writing, illustrations and moments from the road.',
+  'ANeko 的个人主页，基于 Astro、Vue 和 Cloudflare Workers 构建，包含博客、相册、网盘、邮箱等。': 'ANeko’s personal website, built with Astro, Vue and Cloudflare Workers, with a blog, gallery, cloud drive and mailbox.',
   '旅行': 'Travel',
   '网站导航': 'Site',
   '切换到简体中文': 'Switch to Simplified Chinese',

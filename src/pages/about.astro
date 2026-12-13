@@ -97,15 +97,13 @@ const introduction = locale === 'en' ? {
       <TravelGlobe initialLanguage={locale} client:load transition:persist="travel-globe" />
       <span>{translate(TRAVEL_CAPTION, locale)}</span>
     </a>
-    <div class="about-bottom-fade" aria-hidden="true"></div>
   </main>
 </SiteLayout>
 <script>
   import { MOBILE_VIEWPORT_QUERY } from '../lib/media-queries';
+  import { rememberTravelOrigin, takeTravelScroll } from '../lib/travel-navigation';
   import { setupAboutReveals } from '../scripts/about-reveal';
 
-  const TRAVEL_ORIGIN_STORAGE_KEY = 'gabriel:travel-origin';
-  const TRAVEL_RETURN_STORAGE_KEY = 'gabriel:travel-return';
   const TRAVEL_SCROLL_RESTORE_TIMEOUT_MS = 2_000;
 
   let disposeAboutPage: (() => void) | undefined;
@@ -150,30 +148,9 @@ const introduction = locale === 'en' ? {
     activeAboutPage = page;
 
     const globeLink = page.querySelector<HTMLAnchorElement>('[data-about-globe]');
-    function rememberTravelOrigin() {
-      if (!globeLink) return;
-      const bounds = globeLink.getBoundingClientRect();
-      try {
-        sessionStorage.setItem(TRAVEL_ORIGIN_STORAGE_KEY, JSON.stringify({
-          x: (bounds.left + bounds.width / 2) / innerWidth,
-          y: (bounds.top + bounds.height / 2) / innerHeight,
-          scrollY,
-          at: Date.now(),
-        }));
-      } catch {}
-    }
     globeLink?.addEventListener('click', rememberTravelOrigin);
-
-    let cancelScrollRestore: (() => void) | undefined;
-    try {
-      if (sessionStorage.getItem(TRAVEL_RETURN_STORAGE_KEY) === 'true') {
-        sessionStorage.removeItem(TRAVEL_RETURN_STORAGE_KEY);
-        const travelOrigin: { scrollY?: number } | null = JSON.parse(sessionStorage.getItem(TRAVEL_ORIGIN_STORAGE_KEY) ?? 'null');
-        if (typeof travelOrigin?.scrollY === 'number' && Number.isFinite(travelOrigin.scrollY)) {
-          cancelScrollRestore = restoreTravelScroll(page, travelOrigin.scrollY);
-        }
-      }
-    } catch {}
+    const returnScroll = takeTravelScroll();
+    const cancelScrollRestore = returnScroll === undefined ? undefined : restoreTravelScroll(page, returnScroll);
 
     let headerMeasureFrameId = 0;
     const authorHeader = document.querySelector<HTMLElement>('[data-about-author]');
@@ -221,7 +198,7 @@ const introduction = locale === 'en' ? {
 <style>
   .about-author { position: absolute; top: 0; left: 25.7rem; z-index: 50; height: 100svh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 5rem; pointer-events: none; }
   .about-author-actions { pointer-events: auto; }
-  .about-route { position: relative; z-index: 10; min-height: 100svh; width: 100%; padding-bottom: 21.217rem; background: #f6f6f6; }
+  .about-route { position: relative; z-index: 10; min-height: 100svh; width: 100%; padding-bottom: 21.217rem; background: var(--paper); }
   .about-content-position { padding: calc(var(--about-header-bottom, 50svh + 8.8rem) + 4rem) 0 0 25.7rem; }
   .about-content { display: flex; flex-direction: column; gap: clamp(52px, 7rem, 88px); width: 57.1rem; }
   .about-introduction {
@@ -233,7 +210,8 @@ const introduction = locale === 'en' ? {
   .about-globe-slot { display: block; position: fixed; top: 50%; right: 10rem; z-index: 10; width: 40rem; height: 40rem; transform: translateY(-50%); }
   .about-globe-slot :global(.travel-globe) { width: 100%; height: 100%; }
   .about-globe-slot > span { position: absolute; top: calc(75.8666% + 3.5rem); left: 50%; transform: translateX(-50%); color: rgba(10,10,10,.3); font-size: 1.4rem; white-space: nowrap; pointer-events: none; }
-  .about-bottom-fade { position: fixed; inset: auto 0 0; height: 8rem; z-index: 40; pointer-events: none; background: linear-gradient(to top,rgba(246,246,246,.65) 0%,rgba(246,246,246,.65) 40%,rgba(246,246,246,.39) 60%,rgba(246,246,246,.13) 80%,rgba(246,246,246,0) 52%); }
+  .about-route::before, .about-route::after { position: fixed; inset-inline: 0; z-index: 40; pointer-events: none; }
+  .about-route::after { content: ''; bottom: 0; height: 8rem; opacity: .65; background: linear-gradient(to top, var(--paper) 40%, transparent); }
   @media (min-width: 1920px) { .about-globe-slot { width: 42rem; height: 42rem; } }
   @media (max-width: 768px) {
     .about-author { inset: 0; width: 100%; height: 100svh; align-items: center; justify-content: flex-start; gap: 0; padding-top: 6rem; }
@@ -246,8 +224,9 @@ const introduction = locale === 'en' ? {
       border-block-start: 1px solid var(--line);
       padding-block-start: 14px;
     }
-    .about-globe-slot { position: relative; top: auto; right: auto; width: min(40rem,calc(100vw - 3.2rem)); height: min(40rem,calc(100vw - 3.2rem)); margin: 13.7rem auto 6.85rem; transform: none; }
+    .about-globe-slot { position: relative; top: auto; right: auto; width: min(40rem,calc(100vw - 3.2rem)); height: auto; aspect-ratio: 1; margin: 13.7rem auto 6.85rem; scroll-margin-bottom: 11rem; transform: none; }
     .about-globe-slot > span { display: none; }
-    .about-bottom-fade { height: 16rem; }
+    .about-route::before { content: ''; top: 0; height: calc(max(2rem, 20px) + 56px); background: linear-gradient(var(--paper) calc(100% - 20px), transparent); }
+    .about-route::after { height: 16rem; }
   }
 </style>

@@ -127,39 +127,27 @@ function writeCache(data: GitHubProfileData): void {
 export function useGitHubProfile() {
   const data = shallowRef<GitHubProfileData>({ profile: null, contributions: null });
   const loading = ref(true);
-  let controller: AbortController | null = null;
-  let disposed = false;
+  let controller: AbortController | undefined;
 
   async function refresh(): Promise<void> {
-    if (disposed || typeof window === 'undefined') return;
     controller?.abort();
-    const requestController = new AbortController();
-    controller = requestController;
+    controller = new AbortController();
+    const { signal } = controller;
+    const request = AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]);
     loading.value = true;
-    const timeout = window.setTimeout(() => requestController.abort(), REQUEST_TIMEOUT_MS);
-
-    try {
-      const [profileResult, contributionsResult] = await Promise.allSettled([
-        fetchJson(PROFILE_API_URL, requestController.signal).then(normalizeProfile),
-        fetchJson(CONTRIBUTIONS_API_URL, requestController.signal).then(normalizeContributions),
-      ]);
-      if (disposed || controller !== requestController) return;
-
-      // Keep previously loaded sections when an individual endpoint is unavailable.
-      if (profileResult.status === 'rejected' && contributionsResult.status === 'rejected') return;
-      const nextData = {
-        profile: profileResult.status === 'fulfilled' ? profileResult.value : data.value.profile,
-        contributions: contributionsResult.status === 'fulfilled' ? contributionsResult.value : data.value.contributions,
-      };
-      data.value = nextData;
-      writeCache(nextData);
-    } finally {
-      window.clearTimeout(timeout);
-      if (!disposed && controller === requestController) {
-        controller = null;
-        loading.value = false;
-      }
-    }
+    const [profile, contributions] = await Promise.allSettled([
+      fetchJson(PROFILE_API_URL, request).then(normalizeProfile),
+      fetchJson(CONTRIBUTIONS_API_URL, request).then(normalizeContributions),
+    ]);
+    if (signal.aborted) return;
+    loading.value = false;
+    // A timeout may affect only one endpoint. Retain the other result and any cached data.
+    if (profile.status === 'rejected' && contributions.status === 'rejected') return;
+    data.value = {
+      profile: profile.status === 'fulfilled' ? profile.value : data.value.profile,
+      contributions: contributions.status === 'fulfilled' ? contributions.value : data.value.contributions,
+    };
+    writeCache(data.value);
   }
 
   onMounted(() => {
@@ -174,11 +162,7 @@ export function useGitHubProfile() {
     void refresh();
   });
 
-  onBeforeUnmount(() => {
-    disposed = true;
-    controller?.abort();
-    controller = null;
-  });
+  onBeforeUnmount(() => controller?.abort());
 
   return { data, loading, refresh };
 }

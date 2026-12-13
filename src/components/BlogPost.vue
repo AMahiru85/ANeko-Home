@@ -7,7 +7,7 @@ import RequestState from './RequestState.vue';
 
 const props = defineProps<{ initialLanguage: Language; sample?: Pick<Article, 'title' | 'date' | 'paragraphs'> }>();
 const { language } = useLanguage(props.initialLanguage);
-const { data: post, error, reload } = usePageData(() => props.sample, signal => {
+const { data: post, error, reload } = usePageData(props.sample, signal => {
   const slug = new URLSearchParams(location.search).get('slug') ?? '';
   return sectionApi.article(slug, language.value, signal);
 });
