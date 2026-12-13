@@ -1,6 +1,7 @@
 {
   "name": "aneko-home",
   "main": "worker/index.ts",
+  // Dashboard route: example.com/* (the admin Worker owns /admin/* and /api/*).
   "compatibility_date": "2026-12-12",
   "assets": {
     "directory": "./dist",

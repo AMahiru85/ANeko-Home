@@ -14,9 +14,8 @@ export type MailItem = {
 };
 export type MailPatch = Partial<Pick<MailItem, 'folder' | 'unread' | 'starred' | 'draft'>>;
 
-const apiUrl = API_URL.trim();
-const base = apiUrl.replace(/\/+$/, '');
-export const demoMode = !apiUrl;
+const base = API_URL.trim().replace(/\/+$/, '');
+export const demoMode = base === 'demo';
 
 class ApiError extends Error {
   constructor(readonly status: number) { super(`Request failed (${status})`); }

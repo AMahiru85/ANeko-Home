@@ -6,19 +6,26 @@ Astro 生成静态页面，Cloudflare Worker 负责提供页面和资源，数�
 
 在前端仓库根目录运行 `pnpm build`，部署命令为 `npx wrangler deploy`。使用 Workers Builds 时根目录设为 `/`。不要仅上传 `dist/`，否则不会带上 `worker/index.ts`，也不能在控制台添加绑定。
 
-首次部署不需要预先绑定资源。静态文件优先由 Cloudflare 提供，未命中的请求由 Worker 交给 `ASSETS`，保留原有的 404 行为。`wrangler.jsonc` 通过实验性的 `unsafe.metadata.keep_bindings` 请求保留控制台配置的服务、KV、D1、R2、变量和密钥。本项目的 `DB`、`BUCKET` 和 `ADMIN` 只需配置在后台，不要在前端重复绑定。
+前后端独立部署到同一个域名。将 `example.com` 换成已开启 Cloudflare 代理的实际域名，在两个 Worker 的「设置 → 域和路由」中分别添加 **路由**：
+
+| 路由 | Worker | 功能 |
+| --- | --- | --- |
+| `example.com/*` | `aneko-home` | 前台页面和资源；将 `/admin` 重定向到 `/admin/` |
+| `example.com/admin/*` | `aneko-home-admin-worker` | 后台页面、脚本、样式、图标和字体 |
+| `example.com/api/*` | `aneko-home-admin-worker` | 公开接口、登录、管理和文件请求 |
+
+更具体的后台路由优先。不要重写或删除路径前缀，也无需在前端绑定后台服务。`DB`、`BUCKET` 和 `ADMIN` 只在后台配置。`GET /api/health` 用于检查接口路由；在 `/admin/` 登录后，同源的 `/mail/` 使用该会话。
 
 ## 配置
 
-默认不配置 `API_URL`，博客、相册、云盘使用本地公开素材；邮箱显示虚构来信，只在组件内存中保存操作，不提供发送按钮。离开邮箱或刷新即清空。
+`API_URL` 是公开的构建变量，默认值为 `/api`。切换到同域名时请删除原来的独立后台地址或改为 `/api`，再重新构建前端。只修改 Worker 运行时变量不会改变已生成的页面。同源部署不需要配置后台 `SITE_ORIGIN`。不要把令牌、密码或私钥写入 `API_URL`。
 
-联调时，在项目根目录 `.env` 中设置以下变量，重启 `pnpm dev`。发布时在前端项目的构建变量中设置 `API_URL`，修改后重新构建。仅设置 Worker 运行时变量不会改变已生成的页面：
+本地同源联调：
 
-```dotenv
-API_URL=http://127.0.0.1:8787/api
-```
+1. 在独立后台仓库执行 `pnpm build`、`pnpm preview:site`，启动 `8787` 端口的后台预览。
+2. 在前端执行 `pnpm dev` 或构建后运行 `pnpm preview`。使用 `http://127.0.0.1:4321/` 和 `http://127.0.0.1:4321/admin/`。本地代理保留 `/admin/*` 和 `/api/*` 路径；如需更改后台端口，在启动前端时设置环境变量 `ADMIN_PORT`。
 
-线上设置 `API_URL=https://admin.example.com/api`，同源代理可用 `/api`。该变量会进入浏览器，不能包含令牌、密码或私钥。下表路径均相对此前缀，例如实际请求为 `/api/posts?lang=zh-CN`。前端不创建这些路由。
+纯静态演示可在前端 `.env` 设置 `API_URL=demo`，重启开发服务或重新构建。GitHub Release 的静态压缩包使用该模式。博客、相册、云盘使用本地公开素材，邮箱使用虚构来信，仅在组件内存中保存操作，不能发送邮件。
 
 ## 请求约定
 

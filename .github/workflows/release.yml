@@ -45,6 +45,8 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build
+        env:
+          API_URL: demo
         run: pnpm build
 
       - name: Package static site
