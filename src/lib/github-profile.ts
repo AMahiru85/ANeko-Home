@@ -23,7 +23,7 @@ interface GitHubProfileData {
   contributions: GitHubContributions | null;
 }
 
-const PROFILE_CACHE_KEY = `home-new:github-profile:v1:${GITHUB_USERNAME.toLowerCase()}`;
+const PROFILE_CACHE_KEY = `aneko:github-profile:v1:${GITHUB_USERNAME.toLowerCase()}`;
 const CACHE_LIFETIME_MS = 10 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 9000;
 const PROFILE_API_URL = `https://api.github.com/users/${GITHUB_USERNAME}`;

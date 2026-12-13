@@ -1,5 +1,5 @@
-const originKey = 'gabriel:travel-origin';
-const returnKey = 'gabriel:travel-return';
+const originKey = 'aneko:travel-origin';
+const returnKey = 'aneko:travel-return';
 type Origin = { x: number; y: number; scrollY: number; at: number };
 
 export function rememberTravelOrigin(this: HTMLElement) {
