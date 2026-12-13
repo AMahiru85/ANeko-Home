@@ -18,7 +18,7 @@ const t = (label: string) => translate(label, props.language);
     <h1>{{ t(title) }}<sup>{{ count }}</sup></h1>
     <div v-if="categories?.length" class="section-tabs" role="group" :aria-label="t(categoryLabel || title)">
       <button v-for="label in ['', ...categories]" :key="label" :aria-pressed="category === label" @click="category = label">
-        {{ t(label || '全部') }}
+        {{ label || t('全部') }}
       </button>
     </div>
     <div v-else-if="$slots.default" class="meta"><slot /></div>

@@ -2,12 +2,12 @@
 import { computed } from 'vue';
 import type { Language } from '../lib/locale';
 import { useLanguage } from '../lib/language';
-import { sectionApi, usePageData, type Article } from '../lib/section-api';
+import { sectionApi, usePageData } from '../lib/section-api';
 import RequestState from './RequestState.vue';
 
-const props = defineProps<{ initialLanguage: Language; sample?: Pick<Article, 'title' | 'date' | 'paragraphs'> }>();
+const props = defineProps<{ initialLanguage: Language }>();
 const { language } = useLanguage(props.initialLanguage);
-const { data: post, error, reload } = usePageData(props.sample, signal => {
+const { data: post, error, reload } = usePageData(signal => {
   const slug = new URLSearchParams(location.search).get('slug') ?? '';
   return sectionApi.article(slug, language.value, signal);
 });

@@ -4,15 +4,15 @@ import SiteLayout from './SiteLayout.astro';
 import { translate } from '../lib/language';
 import { languageFromPath, localizedPath } from '../lib/locale';
 
-interface Props { article?: boolean; title?: string }
-const { article, title } = Astro.props;
+interface Props { article?: boolean }
+const { article } = Astro.props;
 const locale = languageFromPath(Astro.url.pathname);
 const writing = locale === 'en' ? 'Writing' : '博客';
 const index = locale === 'en' ? 'Index' : '首页';
 const backLabel = translate(article ? '返回博客' : '返回主页', locale);
 ---
 
-<SiteLayout title={`${title ?? writing} · ANeko`}>
+<SiteLayout title={`${writing} · ANeko`}>
   <div class="section-page writing-page">
     <div class="section-surface" aria-hidden="true"></div>
     <header>

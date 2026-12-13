@@ -45,8 +45,6 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build
-        env:
-          API_URL: demo
         run: pnpm build
 
       - name: Package static site
@@ -97,8 +95,8 @@ jobs:
           版本：${tag}
           构建提交：${GITHUB_SHA}
 
-          下载 ANeko-Home.zip，将压缩包内容解压到静态网站目录即可部署。
-          压缩包根目录包含 index.html、本地图片、视频和其他静态资源。
+          ANeko-Home.zip 只包含前端静态文件，解压至站点根目录即可使用。
+          博客、相册、云盘和邮箱需要单独部署后台，接口路径为 /api/。
           SHA256SUMS.txt 可用于校验下载文件。
 
           构建记录：${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}

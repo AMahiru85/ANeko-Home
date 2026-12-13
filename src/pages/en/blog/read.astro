@@ -1,11 +1,6 @@
 ---
-import { postPaths } from '../../../data/posts';
 import { localizedPath } from '../../../lib/locale';
-import { demoMode } from '../../../lib/section-api';
-
-export const getStaticPaths = postPaths;
-const destination = localizedPath(`/blog/${Astro.params.slug}`, 'en');
-if (demoMode) return Astro.redirect(destination, 301);
+const destination = localizedPath('/blog/read', 'en');
 ---
 <!-- Static redirects cannot forward the API reader's ?slug= query. -->
 <meta name="robots" content="noindex" />

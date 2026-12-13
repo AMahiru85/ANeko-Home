@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { Archive, ArrowLeft, ChevronDown, FilePenLine, Inbox, Mail, MailOpen, Reply, Search, Send, Star, Tag, Trash2 } from '@lucide/vue';
-import type { Sample } from '../data/demo-mail';
-import { demoMode, sectionApi, usePageData, type MailItem, type MailPatch } from '../lib/section-api';
+import { sectionApi, usePageData, type MailItem, type MailPatch } from '../lib/section-api';
 import RequestState from './RequestState.vue';
 import SectionHeading from './SectionHeading.vue';
 import { useLanguage } from '../lib/language';
 import type { Language } from '../lib/locale';
 
-const props = defineProps<{ initialLanguage: Language; sample?: Sample[] }>();
+const props = defineProps<{ initialLanguage: Language }>();
 const { language, t } = useLanguage(props.initialLanguage);
 const folders = [
   { name: '收件箱', icon: Inbox },
@@ -17,20 +16,14 @@ const folders = [
   { name: '已归档', icon: Archive },
   { name: '已删除', icon: Trash2 },
 ] as const;
-type Message = MailItem & { reply: string; sample?: Sample };
+type Message = MailItem & { reply: string };
 const { data, error, reload } = usePageData<Message[]>(
-  props.sample?.map((item, index) => ({
-    ...item, ...item[language.value], sample: item, id: `demo-${index}`, unread: !!item.unread, starred: !!item.starred,
-    folder: 'inbox', draft: '', reply: '',
-  })),
   async signal => (await sectionApi.mail(signal)).map(item => ({ ...item, reply: item.draft })),
 );
-const messages = computed(() => data.value ?? []);
-const mailboxName = computed(() => t(demoMode ? '演示邮箱' : '私人邮箱'));
 const folder = ref('收件箱');
 const query = ref('');
 const unread = ref(false);
-const selected = ref<Message | undefined>(messages.value[0]);
+const selected = ref<Message>();
 const reading = ref(false);
 const replyBox = ref<HTMLTextAreaElement>();
 const list = ref<HTMLElement>();
@@ -39,10 +32,6 @@ const busy = ref(false);
 const feedback = ref('');
 const controller = new AbortController();
 onBeforeUnmount(() => controller.abort());
-
-function text(message: Message) {
-  return message.sample?.[language.value] ?? message;
-}
 
 const mailbox = computed(() => {
   const groups = new Map<string, Message[]>();
@@ -53,7 +42,7 @@ const mailbox = computed(() => {
     if (group) group.push(message);
     else groups.set(name, [message]);
   }
-  for (const message of messages.value) {
+  for (const message of data.value ?? []) {
     if (message.label) labels.add(message.label);
     if (message.folder === 'trash') {
       add('已删除', message);
@@ -80,8 +69,7 @@ const filtered = computed(() => {
     // Keep the open message in place until the reader moves on to another one.
     if (unread.value && !message.unread && selected.value !== message) return false;
     if (!search) return true;
-    const { subject, body } = text(message);
-    return [message.sender, message.address, subject, body, message.draft].some(value => value.toLowerCase().includes(search));
+    return [message.sender, message.address, message.subject, message.body, message.draft].some(value => value.toLowerCase().includes(search));
   });
 });
 
@@ -144,7 +132,7 @@ const readLabel = computed(() => t(selected.value?.unread ? '标为已读' : '�
   <RequestState v-if="!data" :language="language" :error="error" @retry="reload" />
   <div v-else class="mailbox" :class="{ reading: reading && selected }" :aria-busy="busy" @keydown.esc="returnToList">
     <SectionHeading class="mail-heading" title="邮箱" :language="language" :count="filtered.length">
-      <Mail :size="16" />{{ mailboxName }}
+      <Mail :size="16" />{{ t('私人邮箱') }}
     </SectionHeading>
     <aside>
       <div class="folder-heading">{{ t('文件夹') }}</div>
@@ -155,7 +143,7 @@ const readLabel = computed(() => t(selected.value?.unread ? '标为已读' : '�
       </div>
       <div v-if="mailbox.labels.size" class="folders" role="group" :aria-label="t('标签')">
         <button v-for="label in mailbox.labels" :key="label" :aria-pressed="folder === `tag:${label}`" @click="folder = `tag:${label}`">
-          <Tag :size="15" />{{ t(label) }}<span>{{ count(`tag:${label}`) }}</span>
+          <Tag :size="15" />{{ label }}<span>{{ count(`tag:${label}`) }}</span>
         </button>
       </div>
     </aside>
@@ -163,11 +151,11 @@ const readLabel = computed(() => t(selected.value?.unread ? '标为已读' : '�
     <section class="message-list">
       <div class="list-heading">
         <h2 class="folder-name">
-          {{ t(folder.replace(/^tag:/, '')) }}<ChevronDown class="compact" :size="16" />
+          {{ folder.startsWith('tag:') ? folder.slice(4) : t(folder) }}<ChevronDown class="compact" :size="16" />
           <select v-model="folder" class="compact" :aria-label="t('文件夹')">
             <option v-for="item in folders" :key="item.name" :value="item.name">{{ t(item.name) }} {{ count(item.name) || '' }}</option>
             <optgroup v-if="mailbox.labels.size" :label="t('标签')">
-              <option v-for="label in mailbox.labels" :key="label" :value="`tag:${label}`">{{ t(label) }} {{ count(`tag:${label}`) }}</option>
+              <option v-for="label in mailbox.labels" :key="label" :value="`tag:${label}`">{{ label }} {{ count(`tag:${label}`) }}</option>
             </optgroup>
           </select>
         </h2>
@@ -187,9 +175,9 @@ const readLabel = computed(() => t(selected.value?.unread ? '标为已读' : '�
             <Star v-if="message.starred" fill="currentColor" :size="12" :aria-label="t('星标邮件')" />
             <time :datetime="message.date">{{ dateFormat.format(new Date(message.date)) }}</time>
           </span>
-          <span>{{ text(message).subject }}</span>
-          <span class="excerpt">{{ folder === '草稿箱' ? message.draft : text(message).body }}</span>
-          <span v-if="message.label" class="tag"><Tag :size="12" />{{ t(message.label) }}</span>
+          <span>{{ message.subject }}</span>
+          <span class="excerpt">{{ folder === '草稿箱' ? message.draft : message.body }}</span>
+          <span v-if="message.label" class="tag"><Tag :size="12" />{{ message.label }}</span>
         </button>
         <p v-if="!filtered.length" class="empty" role="status">{{ t(query.trim() ? '没有匹配的邮件' : '暂无邮件') }}</p>
       </div>
@@ -213,16 +201,16 @@ const readLabel = computed(() => t(selected.value?.unread ? '标为已读' : '�
             <div><b>{{ selected.sender }}</b><small>{{ selected.address }}</small></div>
             <time :datetime="selected.date">{{ dateFormat.format(new Date(selected.date)) }} · {{ selected.date.slice(11) }}</time>
           </header>
-          <h2>{{ text(selected).subject }}</h2>
-          <p>{{ text(selected).body }}</p>
+          <h2>{{ selected.subject }}</h2>
+          <p>{{ selected.body }}</p>
         </article>
         <form v-if="selected.folder !== 'trash'" @submit.prevent="update(selected, { draft: selected.reply })">
           <textarea ref="replyBox" v-model="selected.reply" :readonly="busy" :aria-label="t('回复')" :placeholder="`${t('回复')} ${selected.sender}…`" rows="3" @input="feedback = ''" />
           <div class="draft-actions">
-            <small role="status">{{ selected.draft && selected.draft === selected.reply ? t(demoMode ? '已存为本页草稿' : '草稿已保存') : demoMode ? t('仅本页有效') : '' }}</small>
+            <small role="status">{{ selected.draft && selected.draft === selected.reply ? t('草稿已保存') : '' }}</small>
             <button v-if="selected.reply || selected.draft" type="button" class="tool" :disabled="busy" :title="t('丢弃草稿')" :aria-label="t('丢弃草稿')" @click="update(selected, { draft: '' })"><Trash2 :size="16" /></button>
-            <button :class="demoMode ? 'save' : 'tool'" :aria-label="t('保存草稿')" :title="t('保存草稿')" :disabled="busy || !selected.reply.trim() || selected.reply === selected.draft"><FilePenLine :size="15" />{{ demoMode ? t('保存草稿') : '' }}</button>
-            <button v-if="!demoMode" type="button" class="save" :disabled="busy || !selected.reply.trim()" @click="update(selected, { text: selected.reply })"><Send :size="15" />{{ t('发送') }}</button>
+            <button class="tool" :aria-label="t('保存草稿')" :title="t('保存草稿')" :disabled="busy || !selected.reply.trim() || selected.reply === selected.draft"><FilePenLine :size="15" /></button>
+            <button type="button" class="save" :disabled="busy || !selected.reply.trim()" @click="update(selected, { text: selected.reply })"><Send :size="15" />{{ t('发送') }}</button>
           </div>
         </form>
       </template>

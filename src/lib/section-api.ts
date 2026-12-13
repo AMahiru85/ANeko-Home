@@ -3,18 +3,18 @@ import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue';
 import type { Language } from './locale';
 
 export type PostSummary = { slug: string; title: string; date: string; category: string; minutes: number };
-export type Article = PostSummary & { paragraphs: string[] };
-export type Photo = { title: string; src: string; width: number; height: number; collection: string };
+type Article = PostSummary & { paragraphs: string[] };
+type Photo = { title: string; src: string; width: number; height: number; collection: string };
 export type DriveFile = { name: string; url: string; bytes: number; preview?: string };
-export type Drive = { folders: { name: string; files: DriveFile[] }[]; files: DriveFile[] };
+type Drive = { folders: { name: string; files: DriveFile[] }[]; files: DriveFile[] };
 export type MailItem = {
   id: string; sender: string; address: string; date: string; subject: string; body: string;
   label?: string; folder: 'inbox' | 'archive' | 'trash'; unread: boolean; starred: boolean; draft: string;
 };
 export type MailPatch = Partial<Pick<MailItem, 'folder' | 'unread' | 'starred' | 'draft'>>;
 
-const base = API_URL.trim().replace(/\/+$/, '');
-export const demoMode = base === 'demo';
+const prefix = API_URL.trim();
+const base = /^(?:https?:\/\/|\/)/i.test(prefix) ? prefix.replace(/\/+$/, '') : '/api';
 
 class ApiError extends Error {
   constructor(readonly status: number) { super(`Request failed (${status})`); }
@@ -72,18 +72,16 @@ export const sectionApi = {
       && typeof item.subject === 'string' && typeof item.draft === 'string' && Number.isFinite(Date.parse(item.date)))) throw new Error('Invalid mail');
     return items;
   },
-  async updateMail(id: string, patch: MailPatch, signal: AbortSignal) {
-    if (!demoMode) await request<void>(`/mail/messages/${segment(id)}`, signal, 'PATCH', patch);
+  updateMail(id: string, patch: MailPatch, signal: AbortSignal) {
+    return request<void>(`/mail/messages/${segment(id)}`, signal, 'PATCH', patch);
   },
-  async reply(id: string, text: string, signal: AbortSignal) {
-    if (demoMode) throw new Error('Mail delivery is disabled in the demo');
-    await request<void>(`/mail/messages/${segment(id)}/reply`, signal, 'POST', { text });
+  reply(id: string, text: string, signal: AbortSignal) {
+    return request<void>(`/mail/messages/${segment(id)}/reply`, signal, 'POST', { text });
   },
 };
 
-// Static rendering uses only local fixtures. Network reads always start in the browser.
-export function usePageData<T>(sample: T | undefined, load: (signal: AbortSignal) => Promise<T>) {
-  const data = ref(sample ?? null) as Ref<T | null>;
+export function usePageData<T>(load: (signal: AbortSignal) => Promise<T>) {
+  const data = ref(null) as Ref<T | null>;
   const error = ref('');
   let controller: AbortController | undefined;
   async function reload() {
@@ -98,7 +96,7 @@ export function usePageData<T>(sample: T | undefined, load: (signal: AbortSignal
       if (!signal.aborted) error.value = cause instanceof ApiError && [401, 403].includes(cause.status) ? '需要登录或访问权限' : '暂时无法加载';
     }
   }
-  if (sample === undefined) onMounted(reload);
+  onMounted(reload);
   onBeforeUnmount(() => controller?.abort());
   return { data, error, reload };
 }

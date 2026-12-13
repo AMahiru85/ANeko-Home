@@ -25,13 +25,13 @@ Astro 生成静态页面，Cloudflare Worker 负责提供页面和资源，数�
 1. 在独立后台仓库执行 `pnpm build`、`pnpm preview:site`，启动 `8787` 端口的后台预览。
 2. 在前端执行 `pnpm dev` 或构建后运行 `pnpm preview`。使用 `http://127.0.0.1:4321/` 和 `http://127.0.0.1:4321/admin/`。本地代理保留 `/admin/*` 和 `/api/*` 路径；如需更改后台端口，在启动前端时设置环境变量 `ADMIN_PORT`。
 
-纯静态演示可在前端 `.env` 设置 `API_URL=demo`，重启开发服务或重新构建。GitHub Release 的静态压缩包使用该模式。博客、相册、云盘使用本地公开素材，邮箱使用虚构来信，仅在组件内存中保存操作，不能发送邮件。
+GitHub Release 的静态压缩包使用默认的 `/api` 前缀。博客、相册、云盘和邮箱只显示后台返回的内容。首页、关于页和旅行页无需连接管理后台。
 
 ## 请求约定
 
 - 数据请求仅在浏览器执行。GET 成功直接返回 JSON，列表返回数组，不包裹 `data`；无结果返回空数组。写入发送 `application/json`，成功接受任意 2xx，建议 204。
 - 请求携带当前会话 Cookie（`credentials: include`），优先同源。跨域时，API 需允许实际页面来源和凭据。私人邮箱的登录和访问控制由服务端负责，前端不保存凭据、不持久化邮件。
-- 未登录或无访问权限返回 401 或 403，不重定向为 HTML。请求超时为 12 秒，读取失败提供手动重试，不会回退到演示数据。写操作不自动重试，失败保留编辑内容。
+- 未登录或无访问权限返回 401 或 403，不重定向为 HTML。请求超时为 12 秒，读取失败时显示提示并提供手动重试。写操作不自动重试，失败保留编辑内容。
 - 公开页面 `lang` 为 `zh-CN` 或 `en`。`slug` 和邮件 `id` 均为稳定且唯一的单段标识符。文字、文章段落和邮件正文均按纯文本显示。
 
 | 方法 | 路径 | 数据格式 |
@@ -46,23 +46,23 @@ Astro 生成静态页面，Cloudflare Worker 负责提供页面和资源，数�
 
 ## 响应示例
 
-博客列表项（详情增加 `paragraphs`，一项一段）。接口模式下，中文阅读地址为 `/blog/read/?slug=sky`，英文为 `/blog/read/en/?slug=sky`，不需要预生成远端文章路径。
+博客列表项（详情增加 `paragraphs`，一项一段）。中文阅读地址为 `/blog/read/?slug=sky`，英文为 `/blog/read/en/?slug=sky`，不需要预生成远端文章路径。
 
 ```json
-{"slug":"sky","title":"给天空留一点位置","date":"2026-12-08","category":"随笔","minutes":1}
+{"slug":"sky","title":"天空","date":"2026-12-08","category":"随笔","minutes":1}
 ```
 
 相册列表项。`collection` 用于分组，图片按返回顺序排列。
 
 ```json
-{"title":"蓝天下的两个人","src":"/images/travel/a70fb1.jpg","width":1680,"height":1200,"collection":"彩色插画"}
+{"title":"蓝天","src":"/api/files/photo-id?preview=1","width":1680,"height":1200,"collection":"风景"}
 ```
 
 云盘。`bytes` 为实际字节数；`preview` 可选，仅提供图片预览地址。没有预览时点击文件直接下载。媒体地址使用站点根路径或完整 HTTP(S) URL。跨域下载需由文件服务设置附件响应头。
 
 ```json
 {
-  "folders": [{"name":"插画","files":[{"name":"蓝天.jpg","bytes":305115,"url":"/images/travel/a70fb1.jpg","preview":"/images/travel/a70fb1.jpg"}]}],
+  "folders": [{"name":"图片","files":[{"name":"蓝天.jpg","bytes":305115,"url":"/api/files/file-id","preview":"/api/files/file-id?preview=1"}]}],
   "files": []
 }
 ```
@@ -71,8 +71,8 @@ Astro 生成静态页面，Cloudflare Worker 负责提供页面和资源，数�
 
 ```json
 {
-  "id":"m1","sender":"Lin Xia","address":"lin@example.com","date":"2026-12-12T10:24:00+08:00",
-  "subject":"画集","body":"第一段。\n\n第二段。","folder":"inbox","label":"插画",
+  "id":"m1","sender":"Alex","address":"alex@example.com","date":"2026-12-12T10:24:00+08:00",
+  "subject":"邮件主题","body":"第一段。\n\n第二段。","folder":"inbox","label":"工作",
   "unread":true,"starred":false,"draft":""
 }
 ```

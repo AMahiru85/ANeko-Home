@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { ChevronLeft, ChevronRight, Download, File, FileImage, Folder } from '@lucide/vue';
-import { sectionApi, usePageData, type Drive, type DriveFile } from '../lib/section-api';
+import { sectionApi, usePageData, type DriveFile } from '../lib/section-api';
 import { horizontalSwipe } from '../lib/horizontal-swipe';
 import { useLanguage } from '../lib/language';
 import type { Language } from '../lib/locale';
@@ -9,14 +9,14 @@ import PictureViewer from './PictureViewer.vue';
 import RequestState from './RequestState.vue';
 import SectionHeading from './SectionHeading.vue';
 
-const props = defineProps<{ initialLanguage: Language; sample?: Drive }>();
+const props = defineProps<{ initialLanguage: Language }>();
 const { language, t } = useLanguage(props.initialLanguage);
-const { data, error, reload } = usePageData(props.sample, signal => sectionApi.drive(language.value, signal));
+const { data, error, reload } = usePageData(signal => sectionApi.drive(language.value, signal));
 const viewer = ref<InstanceType<typeof PictureViewer>>();
 const index = ref(0);
 const direction = ref('forward');
 const folders = computed(() => data.value?.folders ?? []);
-const slides = computed(() => [{ name: '根目录', files: data.value?.files ?? [] }, ...folders.value]);
+const slides = computed(() => [{ name: t('根目录'), files: data.value?.files ?? [] }, ...folders.value]);
 const files = computed(() => slides.value.flatMap(slide => slide.files));
 const current = computed(() => slides.value[index.value]);
 const entries = computed(() => current.value.files.length + (index.value === 0 ? folders.value.length : 0));
@@ -46,7 +46,7 @@ function go(to: number) {
       <nav class="path" :aria-label="t('目录路径')">
         <button v-if="index" @click="go(0)">{{ t('根目录') }}</button>
         <ChevronRight v-if="index" :size="14" />
-        <span aria-current="page">{{ t(current.name) }}</span>
+        <span aria-current="page">{{ current.name }}</span>
         <small>{{ entries }} {{ t('个项目') }}<template v-if="index"> · {{ size(current.files) }}</template></small>
       </nav>
       <div class="window" v-on="swipe">
@@ -55,7 +55,7 @@ function go(to: number) {
             <template v-if="index === 0">
               <button v-for="(folder, position) in folders" :key="folder.name" class="row" @click="go(position + 1)">
                 <Folder :size="18" />
-                <span>{{ t(folder.name) }}<small>{{ folder.files.length }} {{ t('个项目') }}</small></span>
+                <span>{{ folder.name }}<small>{{ folder.files.length }} {{ t('个项目') }}</small></span>
                 <small>{{ size(folder.files) }}</small>
                 <ChevronRight class="arrow" :size="16" />
               </button>
@@ -77,7 +77,7 @@ function go(to: number) {
         <span aria-live="polite">{{ t('文件夹') }} {{ index + 1 }} / {{ slides.length }}</span>
         <div class="dots">
           <button v-for="(slide, i) in slides" :key="slide.name" :aria-current="i === index ? 'step' : undefined"
-            :aria-label="t(slide.name)" :title="t(slide.name)" @click="go(i)" />
+            :aria-label="slide.name" :title="slide.name" @click="go(i)" />
         </div>
         <div class="controls">
           <button class="tool" :aria-label="t('上一个目录')" :title="t('上一个目录')" :disabled="index === 0" @click="go(index - 1)"><ChevronLeft :size="16" /></button>

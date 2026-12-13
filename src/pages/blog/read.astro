@@ -1,0 +1,8 @@
+---
+import BlogPost from '../../components/BlogPost.vue';
+import BlogLayout from '../../layouts/BlogLayout.astro';
+import { languageFromPath } from '../../lib/locale';
+---
+<BlogLayout article>
+  <BlogPost initialLanguage={languageFromPath(Astro.url.pathname)} client:load />
+</BlogLayout>

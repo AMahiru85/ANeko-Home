@@ -7,7 +7,7 @@ import { MOBILE_VIEWPORT_QUERY, REDUCED_MOTION_QUERY } from '../lib/media-querie
 import { startTravelFlight } from '../lib/travel-flight-scene';
 import { markTravelReturn, travelMaskOrigin } from '../lib/travel-navigation';
 
-const props = defineProps<{ initialLanguage: Language; images: string[] }>();
+const props = defineProps<{ initialLanguage: Language }>();
 const { language, t: translateLabel } = useLanguage(props.initialLanguage);
 const root = ref<HTMLElement>();
 const galleryCanvas = ref<HTMLCanvasElement>();
@@ -55,7 +55,6 @@ onMounted(() => {
   root.value.style.clipPath = 'none';
   maskAnimation = animateMask(root.value, true);
   stopScene = startTravelFlight({
-    images: props.images,
     galleryCanvas: galleryCanvas.value,
     trailCanvas: trailCanvas.value,
     root: root.value,

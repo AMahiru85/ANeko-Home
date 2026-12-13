@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { sectionApi, usePageData, type Photo } from '../lib/section-api';
+import { sectionApi, usePageData } from '../lib/section-api';
 import { useLanguage } from '../lib/language';
 import type { Language } from '../lib/locale';
 import PictureViewer from './PictureViewer.vue';
 import RequestState from './RequestState.vue';
 import SectionHeading from './SectionHeading.vue';
 
-const props = defineProps<{ initialLanguage: Language; sample?: Photo[] }>();
+const props = defineProps<{ initialLanguage: Language }>();
 const { language, t } = useLanguage(props.initialLanguage);
-const { data, error, reload } = usePageData(props.sample, signal => sectionApi.gallery(language.value, signal));
+const { data, error, reload } = usePageData(signal => sectionApi.gallery(language.value, signal));
 const selected = ref('');
 const collections = computed(() => [...new Set(data.value?.map(item => item.collection))]);
 const filtered = computed(() => {
