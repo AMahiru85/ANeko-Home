@@ -12,7 +12,7 @@ interface Props {
 }
 
 const { title = 'ANeko Home', noindex = false } = Astro.props;
-const SITE_DESCRIPTION = 'ANeko 的个人主页，收藏文章、插画和旅行片段。';
+const SITE_DESCRIPTION = 'ANeko 的个人主页，基于 Astro、Vue 和 Cloudflare Workers 构建，包含博客、相册、网盘、邮箱等。';
 const locale = languageFromPath(Astro.url.pathname);
 const isHomePage = isHomePath(Astro.url.pathname);
 const canonicalPath = localizedPath(Astro.url.pathname, locale);
