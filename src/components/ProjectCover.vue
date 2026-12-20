@@ -46,6 +46,8 @@ const windows: Record<ProjectPath, { motion: string; edge: string; backdrop?: st
           <use :href="`#${art}`" :class="motion" :clip-path="`url(#${art}-${motion})`" />
         </g>
       </g>
+      <!-- The desk is part of the original art, so its props go on top. -->
+      <image v-if="path === '/blog'" href="/images/covers/blog.webp" width="500" height="500" />
       <path v-if="path === '/mail'" class="heart" fill="none" stroke="#cd797e" stroke-width="5" stroke-linecap="round"
         d="M294 97C262 76 282 58 293 74C306 55 326 77 294 97Z" />
     </svg>
