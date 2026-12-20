@@ -53,11 +53,30 @@ const windows: Record<ProjectPath, { motion: string; edge: string; backdrop?: st
 </template>
 
 <style scoped>
-.cover { position: absolute; inset: 0; background: var(--paper-color); }
+.cover {
+  position: absolute;
+  inset: 0;
+  background-color: var(--paper-color);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
 [data-cover="/blog"] { --paper-color: #f6ecde; }
-[data-cover="/gallery"] { --paper-color: #e1ede6; --size: 89%; }
-[data-cover="/drive"] { --paper-color: #e2ecf4; --size: 109%; }
-[data-cover="/mail"] { --paper-color: #f4e5e5; --size: 103%; --backdrop: white; }
+[data-cover="/gallery"] {
+  --paper-color: #e1ede6;
+  --size: 89%;
+  background-image: url('/images/covers/gallery.webp');
+}
+[data-cover="/drive"] {
+  --paper-color: #e2ecf4;
+  --size: 109%;
+  background-image: url('/images/covers/drive.webp');
+}
+[data-cover="/mail"] {
+  --paper-color: #f4e5e5;
+  --size: 103%;
+  --backdrop: white;
+  background-image: url('/images/covers/mail.webp');
+}
 svg {
   position: absolute;
   width: var(--size, 100%);
