@@ -110,7 +110,7 @@ const locale = languageFromPath(Astro.url.pathname);
   :global(html[data-home-load-state] .sr-only) { visibility: hidden; }
   .home-loading-inner { display: grid; justify-items: center; gap: 14px; width: min(100%, 240px); }
   .home-loading-percent, .home-loading-error { font-size: 14px; line-height: 1.5; color: #595959; }
-  .home-loading-percent { min-width: 4ch; font-variant-numeric: tabular-nums; }
+  .home-loading-percent { min-width: 4ch; font-family: system-ui, sans-serif; font-variant-numeric: tabular-nums; }
   .home-loading-spinner {
     --spinner-size: 28;
     --spinner-stroke: 4;
