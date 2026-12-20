@@ -1,0 +1,67 @@
+.article-body { color: var(--prose); font-size: 16px; line-height: 1.85; overflow-wrap: anywhere; }
+.article-body :where(h2, h3, h4, h5, h6, p, ul, ol, blockquote, hr) { margin: 0; }
+.article-body > * + * { margin-top: 24px; }
+.article-body :is(h2, h3, h4, h5, h6) {
+  color: var(--ink); font-size: 17px; line-height: 1.5; font-weight: 400;
+  text-wrap: pretty; scroll-margin-top: 32px;
+}
+.article-body h2 { font-size: 21px; }
+.article-body h3 { font-size: 18px; }
+.article-body > * + :is(h2, h3, h4, h5, h6) { margin-top: 40px; }
+.article-body :is(h2, h3, h4, h5, h6) + * { margin-top: 12px; }
+.article-body :is(strong, th) { color: var(--ink); font-weight: 400; -webkit-text-stroke: .35px; }
+.article-body em { font-synthesis: style; }
+.article-body hr { border: 0; border-top: var(--divider); margin-block: 36px; }
+.article-body a:not(.repo) {
+  color: var(--text); text-decoration: underline; text-underline-offset: 4px;
+  text-decoration-color: var(--line); transition: color .18s, text-decoration-color .18s;
+}
+.article-body a:not(.repo):hover { color: var(--ink); text-decoration-color: currentColor; }
+.article-body :is(ul, ol) { padding-inline-start: 1.5em; }
+.article-body li + li, .article-body li > :is(ul, ol) { margin-top: 4px; }
+.article-body :is(li, blockquote, .notice) > * + * { margin-top: 10px; }
+.article-body .task-list-item { list-style: none; }
+.article-body input[type=checkbox] { margin: 0 .3em 0 -1.45em; accent-color: var(--secondary); vertical-align: middle; }
+.article-body blockquote { border-left: 3px solid var(--line); padding-left: 18px; color: var(--secondary); }
+.article-body code { font: 14px/1.75 ui-monospace, SFMono-Regular, Consolas, monospace; font-size-adjust: none; }
+.article-body :not(pre) > code { background: var(--selection); border-radius: 6px; padding: .12em .35em; color: var(--text); }
+.article-body .article-picture { display: block; padding: 0; background: none; border: 0; cursor: zoom-in; margin: 12px auto; max-width: 100%; }
+.writing-page .tool {
+  display: inline-grid; place-items: center; width: 36px; height: 36px;
+  padding: 0; border: 0; background: none; cursor: pointer;
+}
+.article-body :is(.article-picture, a) img { display: block; border-radius: 17px; max-width: 100%; height: auto; }
+.article-body .article-table { overflow-x: auto; border-radius: 15px; border: var(--divider); scrollbar-width: thin; }
+.article-body table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 1.65; text-align: left; overflow-wrap: normal; }
+.article-body th { background: var(--hover); }
+.article-body :is(th, td) { padding: 10px 15px; min-width: 5em; }
+.article-body td { border-top: var(--divider); }
+.article-body .footnotes { padding-top: 18px; border-top: var(--divider); font-size: 14px; }
+
+.article-body .article-contents { border-block: var(--divider); font-size: 15px; }
+.article-contents summary { display: flex; align-items: center; gap: 9px; padding-block: 11px; cursor: pointer; width: fit-content; }
+.article-contents summary::-webkit-details-marker { display: none; }
+.article-contents svg { rotate: -90deg; transition: rotate .2s; }
+.article-contents[open] svg { rotate: 0deg; }
+.article-contents nav { display: grid; justify-items: start; gap: 4px; padding: 0 0 16px 25px; }
+.article-contents nav .sub { margin-left: 18px; }
+.article-body .article-contents a:not(:hover) { color: var(--prose); text-decoration: none; }
+.article-body .notice {
+  --accent: #54708a;
+  padding: 16px 20px; border-radius: 17px; background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.article-body .notice.tip { --accent: #477563; }
+.article-body .notice.important { --accent: #7c5e89; }
+.article-body .notice.warning { --accent: #906233; }
+.article-body .notice.caution { --accent: #99554e; }
+.article-body .notice-title { display: flex; align-items: center; gap: 8px; color: var(--accent); line-height: 1.5; }
+.article-body .notice-title svg { flex: none; }
+.article-body .spoiler {
+  border: 0; background: var(--selection); color: inherit; cursor: pointer;
+  padding: 0 .3em; border-radius: 6px; font: inherit; max-width: 100%; text-align: inherit;
+  vertical-align: baseline; transition: color .2s, background-color .2s;
+}
+.article-body .spoiler[aria-expanded=false] { color: transparent; background: #878787; user-select: none; }
+@media (hover: hover) {
+  .article-body .spoiler[aria-expanded=false]:hover { background: var(--selection); color: var(--text); }
+}

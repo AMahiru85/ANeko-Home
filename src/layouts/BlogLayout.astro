@@ -70,10 +70,6 @@ const backLabel = translate(article ? '返回博客' : '返回主页', locale);
     position: absolute; left: auto; right: calc(var(--writing-edge) - 12px); top: calc(var(--writing-top) - 8px);
   }
   :global(body:has(.writing-page) .language-picker svg) { width: 18px; height: 18px; }
-  .writing-page :global(.tool) {
-    display: inline-grid; place-items: center; width: 36px; height: 36px;
-    padding: 0; border: 0; background: none; cursor: pointer;
-  }
   .writing-page :global(:is(button, a):focus-visible) { outline: 1px solid currentColor; outline-offset: 3px; }
   @media (max-width: 768px) {
     :global(body:has(.writing-page)) {

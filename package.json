@@ -9,16 +9,28 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "test": "node --test",
     "astro": "astro"
   },
   "dependencies": {
     "@astrojs/vue": "^7.1.6",
     "@lucide/vue": "^1.89.0",
     "astro": "^7.4.12",
+    "github-slugger": "^2.0.0",
+    "lowlight": "^3.3.0",
+    "mdast-util-directive": "^3.2.1",
+    "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-gfm": "^3.1.0",
+    "mdast-util-to-hast": "^13.2.2",
+    "mdast-util-to-string": "^4.0.0",
+    "micromark-extension-directive": "^4.0.0",
+    "micromark-extension-gfm": "^3.0.0",
     "three": "^0.187.0",
     "vue": "^3.5.45"
   },
   "devDependencies": {
+    "@types/hast": "^3.0.5",
+    "@types/mdast": "^4.0.4",
     "@types/node": "^24.19.4",
     "@types/three": "^0.187.0"
   }

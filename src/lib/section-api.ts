@@ -3,7 +3,7 @@ import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue';
 import type { Language } from './locale';
 
 export type PostSummary = { slug: string; title: string; date: string; category: string; minutes: number };
-type Article = PostSummary & { paragraphs: string[] };
+type Article = PostSummary & { body: string };
 type Photo = { title: string; src: string; width: number; height: number; collection: string };
 export type DriveFile = { name: string; url: string; bytes: number; preview?: string };
 type Drive = { folders: { name: string; files: DriveFile[] }[]; files: DriveFile[] };
@@ -53,10 +53,13 @@ export const sectionApi = {
     if (!items.every(item => item.slug && item.title && item.category && Number.isFinite(Date.parse(item.date)))) throw new Error('Invalid post list');
     return items;
   },
-  async article(slug: string, lang: Language, signal: AbortSignal) {
-    const item = await request<Article>(`/posts/${segment(slug)}?lang=${lang}`, signal);
-    if (!item.title || !Array.isArray(item.paragraphs)) throw new Error('Invalid article');
-    return item;
+  async article(slug: string, lang: Language, signal: AbortSignal): Promise<Article> {
+    const item = await request<PostSummary & { body?: string; paragraphs?: string[] }>(
+      `/posts/${segment(slug)}?lang=${lang}&format=markdown`, signal);
+    // The previous Worker only returned paragraphs.
+    const body = item.body ?? (Array.isArray(item.paragraphs) ? item.paragraphs.join('\n\n') : undefined);
+    if (!item.title || typeof body !== 'string') throw new Error('Invalid article');
+    return { ...item, body };
   },
   async gallery(lang: Language, signal: AbortSignal) {
     const items = await request<Photo[]>(`/gallery?lang=${lang}`, signal);

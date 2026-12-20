@@ -32,21 +32,48 @@ GitHub Release 的静态压缩包使用默认的 `/api` 前缀。博客、相册
 - 数据请求仅在浏览器执行。GET 成功直接返回 JSON，列表返回数组，不包裹 `data`；无结果返回空数组。写入发送 `application/json`，成功接受任意 2xx，建议 204。
 - 请求携带当前会话 Cookie（`credentials: include`），优先同源。跨域时，API 需允许实际页面来源和凭据。私人邮箱的登录和访问控制由服务端负责，前端不保存凭据、不持久化邮件。
 - 未登录或无访问权限返回 401 或 403，不重定向为 HTML。请求超时为 12 秒，读取失败时显示提示并提供手动重试。写操作不自动重试，失败保留编辑内容。
-- 公开页面 `lang` 为 `zh-CN` 或 `en`。`slug` 和邮件 `id` 均为稳定且唯一的单段标识符。文字、文章段落和邮件正文均按纯文本显示。
+- 公开页面 `lang` 为 `zh-CN` 或 `en`。`slug` 和邮件 `id` 均为稳定且唯一的单段标识符。仅博客正文按 Markdown 渲染，标题、分类和邮件正文等仍按纯文本显示。
 
 | 方法 | 路径 | 数据格式 |
 | --- | --- | --- |
 | GET | `/posts?lang=zh-CN` | `PostSummary[]`，按日期降序 |
-| GET | `/posts/{slug}?lang=zh-CN` | `Article`，摘要字段加 `paragraphs: string[]` |
+| GET | `/posts/{slug}?lang=zh-CN&format=markdown` | `Article`，摘要字段加 `body: string`，保留缩进、空行和行尾空格 |
 | GET | `/gallery?lang=zh-CN` | `Photo[]`，原图宽高单位为像素 |
 | GET | `/drive?lang=zh-CN` | `Drive`，根目录文件和一级文件夹 |
 | GET | `/mail/messages` | `MailItem[]`，当前用户的邮件，含正文和草稿，按时间降序 |
 | PATCH | `/mail/messages/{id}` | 只提交变化字段：`unread`、`starred`、`folder`、`draft` |
 | POST | `/mail/messages/{id}/reply` | `{"text":"回复正文"}`。成功后清空该邮件的回复草稿 |
 
+## 博客写作
+
+在后台「博客 → 写文章」中直接输入 Markdown，标题、分类和日期仍在独立字段填写。正文支持表格、任务列表、删除线、脚注、图片查看和代码块。两个及以上的一至三级标题会生成折叠目录。原始 HTML 显示为文本，不执行脚本。
+
+以下扩展可以在正文中混用。仓库卡片请独占一行，提示框类型可选 `note`、`tip`、`important`、`warning`、`caution`，方括号标题可省略。
+
+````markdown
+## 项目
+
+::github{repo="saicaca/fuwari"}
+
+:::tip[提示标题]
+这里支持 **粗体**，也可以写 :spoiler[点击揭晓的内容]。
+:::
+
+> [!NOTE]
+> 同样支持 GitHub 风格的提示框。
+
+## 示例
+
+```ts title="hello.ts"
+const message = 'Hello'
+```
+````
+
+「预览」使用同源前台的 `/blog/preview/` 和文章页共用渲染器。请通过上文的同源站点访问 `/admin/`。预览不保存草稿，正文只在浏览器内传给预览页。图片建议用站点根路径或完整 HTTPS 地址。图片和 GitHub 卡片在预览和阅读时会请求对应资源；仓库数据取自 GitHub 公开接口，无需配置令牌，加载失败时保留可点击的仓库链接。
+
 ## 响应示例
 
-博客列表项（详情增加 `paragraphs`，一项一段）。中文阅读地址为 `/blog/read/?slug=sky`，英文为 `/blog/read/en/?slug=sky`，不需要预生成远端文章路径。
+博客列表项。中文阅读地址为 `/blog/read/?slug=sky`，英文为 `/blog/read/en/?slug=sky`，不需要预生成远端文章路径。不带 `format=markdown` 的旧请求仍返回 `paragraphs: string[]`；新版前台也兼容只返回段落数组的旧后台。
 
 ```json
 {"slug":"sky","title":"天空","date":"2026-12-08","category":"随笔","minutes":1}
