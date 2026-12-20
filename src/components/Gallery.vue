@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { layoutPhotos, photoId } from '../lib/gallery';
+import { columnWidths, layoutPhotos, photoId } from '../lib/gallery';
 import { sectionApi, usePageData } from '../lib/section-api';
 import { useLanguage } from '../lib/language';
 import type { Language } from '../lib/locale';
@@ -22,10 +22,20 @@ const viewer = ref<InstanceType<typeof PictureViewer>>();
 const masonry = ref<HTMLElement>();
 const minHeight = ref<string>();
 const columns = ref(4);
+const width = ref(0);
 const layout = computed(() => layoutPhotos(filtered.value, columns.value));
+const grid = computed(() => {
+  const gap = columns.value === 2 ? 9 : 16;
+  const widths = columnWidths(layout.value.tracks, width.value, gap);
+  return {
+    '--gutter': `${gap}px`,
+    gridTemplateColumns: widths.map(w => `minmax(0, ${w}fr)`).join(' '),
+  };
+});
 
 function updateColumns() {
   columns.value = window.innerWidth <= 690 ? 2 : window.innerWidth <= 1100 ? 3 : 4;
+  width.value = masonry.value?.getBoundingClientRect().width ?? 0;
 }
 onMounted(() => {
   updateColumns();
@@ -57,9 +67,9 @@ function selectCollection(label: string) {
   <RequestState v-if="!data" :language="language" :error="error" @retry="reload" />
   <SectionHeading v-else title="相册" :language="language" :count="filtered.length" :categories="collections"
     category-label="图片分类" :model-value="selected" @update:model-value="selectCollection" />
-  <div :key="selected" ref="masonry" class="masonry filter-fade" :style="{ minHeight, '--columns': columns }">
+  <div :key="selected" ref="masonry" class="masonry filter-fade" :style="[grid, { minHeight }]">
     <p v-if="data && !data.length">{{ t('暂无图片') }}</p>
-    <button v-for="({ picture, style }, index) in layout" :key="picture.src" :style="style" @click="viewer?.open(index)">
+    <button v-for="({ picture, style }, index) in layout.tiles" :key="picture.src" :style="style" @click="viewer?.open(index)">
       <img :src="picture.src" :width="picture.width" :height="picture.height" :alt="picture.title"
         :loading="index < 4 ? 'eager' : 'lazy'" decoding="async" />
     </button>
@@ -73,14 +83,9 @@ function selectCollection(label: string) {
 
 <style scoped>
 :global(html:has(.masonry)) { scrollbar-width: thin; scrollbar-color: #bdbdbd transparent; scrollbar-gutter: stable; }
-.masonry {
-  --gutter: 16px;
-  display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
-  column-gap: var(--gutter); align-items: start; padding-bottom: 48px;
-}
+.masonry { display: grid; column-gap: var(--gutter); align-items: start; padding-bottom: 48px; }
 .masonry p { grid-column: 1 / -1; }
 .masonry button { grid-row: 1; width: 100%; min-height: 0; background: #ececec; cursor: zoom-in; }
 .masonry img { display: block; width: 100%; height: 100%; object-fit: contain; transition: opacity .25s; }
 @media (hover:hover) { .masonry button:hover img { opacity: .84; } }
-@media (max-width: 690px) { .masonry { --gutter: 9px; } }
 </style>
