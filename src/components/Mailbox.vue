@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
-import { Archive, ArrowLeft, ChevronDown, FilePenLine, Inbox, Mail, MailOpen, Reply, Search, Send, Star, Tag, Trash2 } from '@lucide/vue';
-import { sectionApi, usePageData, type MailItem, type MailPatch } from '../lib/section-api';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { Archive, ArrowLeft, ChevronDown, FilePenLine, Inbox, Mail, MailOpen, RefreshCw, Reply, Search, Send, Star, Tag, Trash2, X } from '@lucide/vue';
+import { ApiError, sectionApi, usePageData, type MailItem, type MailPatch } from '../lib/section-api';
 import RequestState from './RequestState.vue';
 import SectionHeading from './SectionHeading.vue';
 import { useLanguage } from '../lib/language';
@@ -30,8 +30,19 @@ const list = ref<HTMLElement>();
 const back = ref<HTMLButtonElement>();
 const busy = ref(false);
 const feedback = ref('');
+const refreshing = ref(false), bodyLoading = ref(false), readError = ref('');
+const changing = computed(() => busy.value || refreshing.value);
+const canSend = ref<boolean>(), composer = ref<HTMLDialogElement>();
+const sending = ref(false), composeError = ref(''), composeStatus = ref('');
+const compose = ref({ to: '', subject: '', text: '' });
 const controller = new AbortController();
-onBeforeUnmount(() => controller.abort());
+let reader: AbortController | undefined;
+async function loadSendSettings() {
+  try { canSend.value = (await sectionApi.mailSettings(controller.signal)).canSend; }
+  catch { /* Older backends only provide replies; do not advertise composing there. */ }
+}
+onMounted(loadSendSettings);
+onBeforeUnmount(() => { controller.abort(); reader?.abort(); });
 
 const mailbox = computed(() => {
   const groups = new Map<string, Message[]>();
@@ -78,18 +89,89 @@ watch(folder, () => {
   unread.value = false;
 });
 watch([folder, query, unread], () => {
+  stopReading();
   reading.value = false;
   selected.value = undefined;
   list.value?.scrollTo(0, 0);
 });
 
+function stopReading() {
+  reader?.abort();
+  bodyLoading.value = false;
+}
+
 async function open(message: Message) {
+  if (changing.value) return;
+  stopReading();
   selected.value = message;
-  feedback.value = '';
-  if (message.unread) void update(message, { unread: false });
+  readError.value = feedback.value = '';
   reading.value = true;
+  void read(message);
   await nextTick();
   back.value?.focus({ preventScroll: true });
+}
+
+async function read(message: Message) {
+  if (refreshing.value) return;
+  if (message.bodyPending) {
+    reader?.abort();
+    const { signal } = reader = new AbortController();
+    bodyLoading.value = true;
+    readError.value = '';
+    try {
+      const body = await sectionApi.readMail(message.id, signal);
+      if (signal.aborted) return;
+      message.body = body;
+      message.bodyPending = false;
+    } catch {
+      if (!signal.aborted) readError.value = '无法读取邮件正文';
+      return;
+    } finally { if (!signal.aborted) bodyLoading.value = false; }
+  }
+  if (selected.value === message && message.unread) void update(message, { unread: false });
+}
+
+async function refresh() {
+  if (changing.value || bodyLoading.value) return;
+  refreshing.value = true;
+  try {
+    await Promise.all([reload(), loadSendSettings()]);
+    const old = selected.value;
+    const current = data.value?.find(message => message.id === old?.id);
+    if (old && current) {
+      if (!old.bodyPending) { current.body = old.body; current.bodyPending = false; }
+      if (old.reply !== old.draft) current.reply = old.reply;
+      selected.value = current;
+    } else if (old) {
+      stopReading();
+      selected.value = undefined;
+      reading.value = false;
+    }
+  } finally { refreshing.value = false; }
+}
+
+function sendError(err: unknown) {
+  if (err instanceof ApiError) {
+    if (err.status === 400) return '请检查邮件内容';
+    if (err.status === 503) return '尚未配置发信服务';
+    if (err.status === 401 || err.status === 403) return '需要登录或访问权限';
+    if (err.status === 404) return '邮件已移动，请刷新列表';
+  }
+  return '发送结果未确认，请先到邮箱检查再重试';
+}
+
+async function sendNew() {
+  if (!canSend.value || sending.value) return;
+  sending.value = true;
+  composeError.value = composeStatus.value = '';
+  try {
+    await sectionApi.sendMail(compose.value, controller.signal);
+    compose.value = { to: '', subject: '', text: '' };
+    composer.value?.close();
+    composeStatus.value = '邮件已发送';
+  } catch (err) {
+    if (!controller.signal.aborted) composeError.value = sendError(err);
+  } finally { sending.value = false; }
 }
 
 async function returnToList() {
@@ -99,7 +181,7 @@ async function returnToList() {
 }
 
 async function update(message: Message, change: MailPatch | { text: string }) {
-  if (busy.value) return;
+  if (changing.value) return;
   busy.value = true;
   feedback.value = '';
   try {
@@ -111,13 +193,19 @@ async function update(message: Message, change: MailPatch | { text: string }) {
       await sectionApi.updateMail(message.id, change, controller.signal);
       Object.assign(message, change);
       if (change.draft === '') message.reply = '';
+      if (change.folder) {
+        stopReading();
+        selected.value = undefined;
+        reading.value = false;
+        await reload();
+      }
     }
     if (selected.value === message && !currentMessages.value.includes(message)) {
       selected.value = undefined;
       reading.value = false;
     }
-  } catch {
-    feedback.value = '操作失败，请重试';
+  } catch (err) {
+    if (!controller.signal.aborted) feedback.value = 'text' in change ? sendError(err) : '操作失败，请重试';
   } finally {
     busy.value = false;
   }
@@ -129,10 +217,13 @@ const readLabel = computed(() => t(selected.value?.unread ? '标为已读' : '�
 </script>
 
 <template>
-  <RequestState v-if="!data" :language="language" :error="error" @retry="reload" />
-  <div v-else class="mailbox" :class="{ reading: reading && selected }" :aria-busy="busy" @keydown.esc="returnToList">
+  <RequestState v-if="!data" :language="language" :error="error" @retry="refresh" />
+  <div v-else class="mailbox" :class="{ reading: reading && selected }" :aria-busy="changing" @keydown.esc="returnToList">
     <SectionHeading class="mail-heading" title="邮箱" :language="language" :count="filtered.length">
-      <Mail :size="16" />{{ t('私人邮箱') }}
+      <span class="mail-label"><Mail :size="16" />{{ t('私人邮箱') }}</span>
+      <small v-if="composeStatus" role="status">{{ t(composeStatus) }}</small>
+      <button type="button" class="tool" :title="t('刷新邮件')" :aria-label="t('刷新邮件')" :disabled="changing || bodyLoading" @click="refresh"><RefreshCw :size="16" /></button>
+      <button v-if="canSend" type="button" class="save" @click="composer?.showModal()"><FilePenLine :size="15" />{{ t('写邮件') }}</button>
     </SectionHeading>
     <aside>
       <div class="folder-heading">{{ t('文件夹') }}</div>
@@ -167,8 +258,9 @@ const readLabel = computed(() => t(selected.value?.unread ? '标为已读' : '�
       <div class="search-bar">
         <label><Search :size="16" /><input v-model="query" type="search" :aria-label="t('搜索邮件')" :placeholder="t('搜索邮件')" /></label>
       </div>
+      <p v-if="error" class="feedback" role="alert">{{ t(error) }}</p>
       <div :key="`${folder}-${unread}`" ref="list" class="results filter-fade">
-        <button v-for="message in filtered" :key="message.id" class="message" :aria-current="selected === message" :disabled="busy" @click="open(message)">
+        <button v-for="message in filtered" :key="message.id" class="message" :aria-current="selected === message" :disabled="changing" @click="open(message)">
           <span class="byline">
             <b>{{ message.sender }}</b>
             <i v-if="message.unread" :aria-label="t('未读')" role="img" />
@@ -176,7 +268,7 @@ const readLabel = computed(() => t(selected.value?.unread ? '标为已读' : '�
             <time :datetime="message.date">{{ dateFormat.format(new Date(message.date)) }}</time>
           </span>
           <span>{{ message.subject }}</span>
-          <span class="excerpt">{{ folder === '草稿箱' ? message.draft : message.body }}</span>
+          <span v-if="message.body || (folder === '草稿箱' && message.draft)" class="excerpt">{{ folder === '草稿箱' ? message.draft : message.body }}</span>
           <span v-if="message.label" class="tag"><Tag :size="12" />{{ message.label }}</span>
         </button>
         <p v-if="!filtered.length" class="empty" role="status">{{ t(query.trim() ? '没有匹配的邮件' : '暂无邮件') }}</p>
@@ -187,11 +279,11 @@ const readLabel = computed(() => t(selected.value?.unread ? '标为已读' : '�
       <template v-if="selected">
         <div class="toolbar">
           <button ref="back" class="tool back" :title="t('返回列表')" :aria-label="t('返回列表')" @click="returnToList"><ArrowLeft :size="17" /></button>
-          <button v-if="selected.folder === 'inbox'" class="tool" :disabled="busy" :title="t('归档')" :aria-label="t('归档')" @click="update(selected, { folder: 'archive' })"><Archive :size="17" /></button>
-          <button v-else class="tool" :disabled="busy" :title="t('移到收件箱')" :aria-label="t('移到收件箱')" @click="update(selected, { folder: 'inbox' })"><Inbox :size="17" /></button>
-          <button v-if="selected.folder !== 'trash'" class="tool" :disabled="busy" :title="t('删除')" :aria-label="t('删除')" @click="update(selected, { folder: 'trash' })"><Trash2 :size="17" /></button>
-          <button class="tool" :disabled="busy" :title="readLabel" :aria-label="readLabel" @click="update(selected, { unread: !selected.unread })"><component :is="selected.unread ? MailOpen : Mail" :size="17" /></button>
-          <button class="tool" :disabled="busy" :title="starLabel" :aria-label="starLabel" @click="update(selected, { starred: !selected.starred })"><Star :size="17" :fill="selected.starred ? 'currentColor' : 'none'" /></button>
+          <button v-if="selected.folder === 'inbox'" class="tool" :disabled="changing" :title="t('归档')" :aria-label="t('归档')" @click="update(selected, { folder: 'archive' })"><Archive :size="17" /></button>
+          <button v-else class="tool" :disabled="changing" :title="t('移到收件箱')" :aria-label="t('移到收件箱')" @click="update(selected, { folder: 'inbox' })"><Inbox :size="17" /></button>
+          <button v-if="selected.folder !== 'trash'" class="tool" :disabled="changing" :title="t('删除')" :aria-label="t('删除')" @click="update(selected, { folder: 'trash' })"><Trash2 :size="17" /></button>
+          <button class="tool" :disabled="changing" :title="readLabel" :aria-label="readLabel" @click="update(selected, { unread: !selected.unread })"><component :is="selected.unread ? MailOpen : Mail" :size="17" /></button>
+          <button class="tool" :disabled="changing" :title="starLabel" :aria-label="starLabel" @click="update(selected, { starred: !selected.starred })"><Star :size="17" :fill="selected.starred ? 'currentColor' : 'none'" /></button>
           <button v-if="selected.folder !== 'trash'" class="tool reply" :title="t('回复')" :aria-label="t('回复')" @click="replyBox?.focus()"><Reply :size="17" /></button>
         </div>
         <p v-if="feedback" role="status" class="feedback">{{ t(feedback) }}</p>
@@ -202,21 +294,33 @@ const readLabel = computed(() => t(selected.value?.unread ? '标为已读' : '�
             <time :datetime="selected.date">{{ dateFormat.format(new Date(selected.date)) }} · {{ selected.date.slice(11) }}</time>
           </header>
           <h2>{{ selected.subject }}</h2>
-          <p>{{ selected.body }}</p>
+          <p v-if="bodyLoading" role="status">{{ t('正在加载') }}</p>
+          <p v-else-if="readError" role="alert">{{ t(readError) }} <button type="button" class="tool" :disabled="changing" @click="read(selected)">{{ t('重试') }}</button></p>
+          <p v-else>{{ selected.body }}</p>
         </article>
         <form v-if="selected.folder !== 'trash'" @submit.prevent="update(selected, { draft: selected.reply })">
-          <textarea ref="replyBox" v-model="selected.reply" :readonly="busy" :aria-label="t('回复')" :placeholder="`${t('回复')} ${selected.sender}…`" rows="3" @input="feedback = ''" />
+          <textarea ref="replyBox" v-model="selected.reply" :readonly="changing" :aria-label="t('回复')" :placeholder="`${t('回复')} ${selected.sender}…`" rows="3" maxlength="30000" @input="feedback = ''" />
           <div class="draft-actions">
             <small role="status">{{ selected.draft && selected.draft === selected.reply ? t('草稿已保存') : '' }}</small>
-            <button v-if="selected.reply || selected.draft" type="button" class="tool" :disabled="busy" :title="t('丢弃草稿')" :aria-label="t('丢弃草稿')" @click="update(selected, { draft: '' })"><Trash2 :size="16" /></button>
-            <button class="tool" :aria-label="t('保存草稿')" :title="t('保存草稿')" :disabled="busy || !selected.reply.trim() || selected.reply === selected.draft"><FilePenLine :size="15" /></button>
-            <button type="button" class="save" :disabled="busy || !selected.reply.trim()" @click="update(selected, { text: selected.reply })"><Send :size="15" />{{ t('发送') }}</button>
+            <button v-if="selected.reply || selected.draft" type="button" class="tool" :disabled="changing" :title="t('丢弃草稿')" :aria-label="t('丢弃草稿')" @click="update(selected, { draft: '' })"><Trash2 :size="16" /></button>
+            <button class="tool" :aria-label="t('保存草稿')" :title="t('保存草稿')" :disabled="changing || !selected.reply.trim() || selected.reply === selected.draft"><FilePenLine :size="15" /></button>
+            <button type="button" class="save" :disabled="changing || canSend === false || !selected.reply.trim()" @click="update(selected, { text: selected.reply })"><Send :size="15" />{{ t('发送') }}</button>
           </div>
         </form>
       </template>
       <p v-else class="empty"><MailOpen :size="26" />{{ t('选择一封邮件') }}</p>
     </section>
   </div>
+  <dialog ref="composer" class="composer" :aria-label="t('写邮件')" @cancel="sending && $event.preventDefault()">
+    <form @submit.prevent="sendNew">
+      <header><h2>{{ t('写邮件') }}</h2><button type="button" class="tool" :aria-label="t('关闭')" :disabled="sending" @click="composer?.close()"><X :size="18" /></button></header>
+      <label>{{ t('收件人') }}<input v-model.trim="compose.to" type="email" autocomplete="off" required maxlength="254" :readonly="sending" autofocus></label>
+      <label>{{ t('主题') }}<input v-model.trim="compose.subject" required maxlength="512" :readonly="sending"></label>
+      <label>{{ t('正文') }}<textarea v-model="compose.text" required maxlength="30000" rows="7" :readonly="sending" /></label>
+      <p v-if="composeError" class="feedback" role="alert">{{ t(composeError) }}</p>
+      <div class="draft-actions"><button class="save" :disabled="sending || !compose.text.trim()"><Send :size="15" />{{ t(sending ? '正在发送' : '发送') }}</button></div>
+    </form>
+  </dialog>
 </template>
 
 <style scoped src="../styles/mailbox.css"></style>

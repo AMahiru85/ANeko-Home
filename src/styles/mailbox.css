@@ -9,6 +9,7 @@
   line-height: 1.5;
 }
 .mail-heading { grid-column: 1 / -1; }
+.mail-label { display: inline-flex; align-items: center; gap: 6px; }
 .folder-heading, .folders button, .list-heading, .folder-name, .search-bar, label, .byline, .toolbar, header, .draft-actions, .save { display: flex; align-items: center; }
 .folder-heading, .list-heading, .toolbar { height: var(--row); border-bottom: var(--divider); flex: none; padding: 0 18px; }
 aside, .message-list, .reader { border-block: var(--divider); }
@@ -65,6 +66,17 @@ textarea { display: block; resize: vertical; min-height: 68px; max-height: 23dvh
 .save { flex: none; gap: 7px; font-size: 13px; padding: 8px 12px; border-radius: 4px; background: var(--text); color: var(--paper); }
 .save:hover:not(:disabled) { background: var(--ink); }
 .mailbox .save:disabled { background: var(--selection); color: var(--secondary); opacity: .75; }
+.composer { width: min(520px, 92vw); max-height: 90dvh; margin: auto; border: var(--divider); border-radius: 18px; background: var(--paper); color: var(--text); box-shadow: 0 16px 54px rgb(36 32 29 / .12); }
+.composer::backdrop { background: rgb(36 32 29 / .22); backdrop-filter: blur(3px); }
+.composer form { display: grid; gap: 14px; border: 0; padding: clamp(16px, 4vw, 27px); }
+.composer header, .composer .draft-actions { justify-content: space-between; margin: 0; }
+.composer h2 { color: var(--heading); }
+.composer label { display: grid; gap: 5px; padding: 0; background: none; font-size: 14px; }
+.composer label:focus-within { outline: 0; }
+.composer input { border-radius: 6px; border: var(--divider); padding-inline: 10px; }
+.composer input:focus-visible { outline: 1px solid var(--secondary); }
+.composer textarea { min-height: 120px; max-height: 42dvh; }
+.composer .draft-actions { justify-content: flex-end; }
 .compact, .mailbox .toolbar .back { display: none; }
 @media (max-width: 1100px) {
   .mailbox { grid-template-columns: 315px minmax(0, 1fr); }

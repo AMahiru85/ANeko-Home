@@ -10,19 +10,20 @@ type Drive = { folders: { name: string; files: DriveFile[] }[]; files: DriveFile
 export type MailItem = {
   id: string; sender: string; address: string; date: string; subject: string; body: string;
   label?: string; folder: 'inbox' | 'archive' | 'trash'; unread: boolean; starred: boolean; draft: string;
+  bodyPending?: boolean;
 };
 export type MailPatch = Partial<Pick<MailItem, 'folder' | 'unread' | 'starred' | 'draft'>>;
 
 const prefix = API_URL.trim();
 const base = /^(?:https?:\/\/|\/)/i.test(prefix) ? prefix.replace(/\/+$/, '') : '/api';
 
-class ApiError extends Error {
+export class ApiError extends Error {
   constructor(readonly status: number) { super(`Request failed (${status})`); }
 }
 
 async function request<T>(path: string, signal: AbortSignal, method = 'GET', body?: unknown): Promise<T> {
   const response = await fetch(base + path, {
-    signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]), method,
+    signal: AbortSignal.any([signal, AbortSignal.timeout(path.startsWith('/mail/') ? 32000 : 12000)]), method,
     headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
     credentials: 'include', cache: 'no-store', body: body ? JSON.stringify(body) : undefined,
   });
@@ -71,9 +72,20 @@ export const sectionApi = {
   },
   async mail(signal: AbortSignal) {
     const items = await request<MailItem[]>('/mail/messages', signal);
-    if (!items.every(item => item.id && item.sender && item.address && typeof item.body === 'string'
+    if (!items.every(item => item.id && item.sender && typeof item.address === 'string' && typeof item.body === 'string'
       && typeof item.subject === 'string' && typeof item.draft === 'string' && Number.isFinite(Date.parse(item.date)))) throw new Error('Invalid mail');
     return items;
+  },
+  async readMail(id: string, signal: AbortSignal) {
+    const { body } = await request<{ body: string }>(`/mail/messages/${segment(id)}`, signal);
+    if (typeof body !== 'string') throw new Error('Invalid mail body');
+    return body;
+  },
+  mailSettings(signal: AbortSignal) {
+    return request<{ canSend: boolean }>('/mail/settings', signal);
+  },
+  sendMail(message: { to: string; subject: string; text: string }, signal: AbortSignal) {
+    return request<void>('/mail/compose', signal, 'POST', message);
   },
   updateMail(id: string, patch: MailPatch, signal: AbortSignal) {
     return request<void>(`/mail/messages/${segment(id)}`, signal, 'PATCH', patch);

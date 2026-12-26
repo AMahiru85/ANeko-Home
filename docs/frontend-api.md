@@ -31,7 +31,7 @@ GitHub Release 的静态压缩包使用默认的 `/api` 前缀。博客、相册
 
 - 数据请求仅在浏览器执行。GET 成功直接返回 JSON，列表返回数组，不包裹 `data`；无结果返回空数组。写入发送 `application/json`，成功接受任意 2xx，建议 204。
 - 请求携带当前会话 Cookie（`credentials: include`），优先同源。跨域时，API 需允许实际页面来源和凭据。私人邮箱的登录和访问控制由服务端负责，前端不保存凭据、不持久化邮件。
-- 未登录或无访问权限返回 401 或 403，不重定向为 HTML。请求超时为 12 秒，读取失败时显示提示并提供手动重试。写操作不自动重试，失败保留编辑内容。
+- 未登录或无访问权限返回 401 或 403，不重定向为 HTML。普通请求超时为 12 秒；邮箱需要连接邮件服务商，为 32 秒。读取失败可手动重试；邮件不会自动重发。
 - 公开页面 `lang` 为 `zh-CN` 或 `en`。`slug` 和邮件 `id` 均为稳定且唯一的单段标识符。仅博客正文按 Markdown 渲染，标题、分类和邮件正文等仍按纯文本显示。
 
 | 方法 | 路径 | 数据格式 |
@@ -40,9 +40,12 @@ GitHub Release 的静态压缩包使用默认的 `/api` 前缀。博客、相册
 | GET | `/posts/{slug}?lang=zh-CN&format=markdown` | `Article`，摘要字段加 `body: string`，保留缩进、空行和行尾空格 |
 | GET | `/gallery?lang=zh-CN` | `Photo[]`，原图宽高单位为像素 |
 | GET | `/drive?lang=zh-CN` | `Drive`，根目录文件和一级文件夹 |
-| GET | `/mail/messages` | `MailItem[]`，当前用户的邮件，含正文和草稿，按时间降序 |
+| GET | `/mail/settings` | `{"canSend":true}`，当前后台是否配置了发信服务 |
+| GET | `/mail/messages` | `MailItem[]`，按时间降序。IMAP 邮件返回 `bodyPending: true`，正文在打开邮件时读取 |
+| GET | `/mail/messages/{id}` | `{"body":"纯文本正文"}` |
 | PATCH | `/mail/messages/{id}` | 只提交变化字段：`unread`、`starred`、`folder`、`draft` |
 | POST | `/mail/messages/{id}/reply` | `{"text":"回复正文"}`。成功后清空该邮件的回复草稿 |
+| POST | `/mail/compose` | `{"to":"someone@example.com","subject":"主题","text":"正文"}`，发送新邮件 |
 
 ## 博客写作
 
@@ -104,4 +107,4 @@ const message = 'Hello'
 }
 ```
 
-打开未读邮件发送 `{"unread":false}`；归档、移入回收站和恢复分别使用 `{"folder":"archive"}`、`{"folder":"trash"}`、`{"folder":"inbox"}`。保存草稿发送 `{"draft":"正文"}`，丢弃时传空字符串。不执行永久删除。
+打开未读邮件发送 `{"unread":false}`；归档、移入回收站和恢复分别使用 `{"folder":"archive"}`、`{"folder":"trash"}`、`{"folder":"inbox"}`。IMAP 邮件移动后重新加载列表，服务器可能分配新的 ID。保存草稿发送 `{"draft":"正文"}`，丢弃时传空字符串。不提供永久删除操作。IMAP、SMTP 及邮箱授权码只在后台 Worker 上配置，不放进此仓库或 `API_URL`。
