@@ -18,9 +18,9 @@ test('English is a URL suffix and the home/about routes recognize both locales',
 });
 
 test('section routing and the carousel share the same ordered catalog', () => {
-  assert.deepEqual(PROJECTS.map(project => project.path), ['/blog', '/gallery', '/drive', '/mail']);
+  assert.deepEqual(PROJECTS.map(project => project.path), ['/drive', '/blog', '/gallery', '/mail']);
   assert.equal(PROJECTS[projectIndex('/blog/read/')], PROJECT.blog);
-  assert.equal(projectIndex('/gallery/'), 1);
+  assert.equal(projectIndex('/gallery/'), 2);
   assert.equal(projectIndex('/blogroll/'), -1);
   assert.equal(projectIndex(), -1);
 });

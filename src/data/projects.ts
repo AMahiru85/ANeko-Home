@@ -1,7 +1,7 @@
 export const PROJECT = {
+  drive: { title: '云盘', path: '/drive' },
   blog: { title: '博客', path: '/blog' },
   gallery: { title: '相册', path: '/gallery' },
-  drive: { title: '云盘', path: '/drive' },
   mail: { title: '邮箱', path: '/mail' },
 } as const;
 
