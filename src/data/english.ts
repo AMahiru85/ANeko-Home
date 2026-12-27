@@ -167,6 +167,6 @@ export const ENGLISH_INTRO = {
       { text: '.' },
     ],
     [{ text: 'It stood for "A-Tao isn\'t flat." And yes, A-Tao is Hu Tao.' }],
-    [{ text: 'Then one day, I started to wonder. Was the name a bit of a mouthful? After giving it some thought, I decided to rename the site: ANeko, or should I say AMahiru?' }],
+    [{ text: 'Then one day, I started to wonder. Was the name a bit of a mouthful? After giving it some thought, I decided to rename the site: ANeko Home, or should I say AMahiru?' }],
   ],
 };
