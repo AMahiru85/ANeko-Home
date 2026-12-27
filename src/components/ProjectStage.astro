@@ -1,26 +1,14 @@
 ---
-import { getImage } from 'astro:assets';
+import blog from '../assets/covers/blog-cat.webp?url';
+import gallery from '../assets/covers/gallery-cat.webp?url';
+import drive from '../assets/covers/drive-cat.webp?url';
+import mail from '../assets/covers/mail-cat.webp?url';
 import ProjectCarousel from './ProjectCarousel.vue';
 import { isAboutPath, languageFromPath } from '../lib/locale';
 
 const locale = languageFromPath(Astro.url.pathname);
 
 // Illustrations © ふにゃ猫 / フリーペンシル (https://iconbu.com/info02).
-// Let Astro optimize them at build time rather than checking in the original PNGs.
-async function cover(path: string) {
-  const image = await getImage({
-    src: `https://iconbu.com/wp-content/uploads/${path}.png`,
-    width: 500, height: 500, format: 'webp', quality: 90,
-  });
-  return image.src;
-}
-
-const [blog, gallery, drive, mail] = await Promise.all([
-  cover('2024/04/パソコンをがんばる猫さん'),
-  cover('2023/03/カメラねこさん'),
-  cover('2025/06/フォルダアイコン猫さん'),
-  cover('2025/06/メールアイコン猫さん'),
-]);
 const covers = { '/blog': blog, '/gallery': gallery, '/drive': drive, '/mail': mail };
 ---
 <div class="project-stage" transition:persist="project-carousel">

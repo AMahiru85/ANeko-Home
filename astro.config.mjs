@@ -20,9 +20,6 @@ export default defineConfig({
       },
     },
   },
-  image: {
-    remotePatterns: [{ protocol: 'https', hostname: 'iconbu.com', pathname: '/wp-content/uploads/**' }],
-  },
   devToolbar: { enabled: false },
   redirects: {
     '/zh': { status: 301, destination: '/' },
