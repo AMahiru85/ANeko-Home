@@ -94,6 +94,8 @@ export const ENGLISH_TRANSLATIONS: Readonly<Record<string, string>> = {
   '收件人': 'To',
   '主题': 'Subject',
   '正文': 'Message',
+  '输入邮件主题': 'Enter a subject',
+  '写下邮件内容…': 'Write your message…',
   '正在发送': 'Sending',
   '邮件已发送': 'Message sent',
   '无法读取邮件正文': 'Could not load the message',

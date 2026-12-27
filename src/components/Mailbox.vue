@@ -314,9 +314,10 @@ const readLabel = computed(() => t(selected.value?.unread ? '标为已读' : '�
   <dialog ref="composer" class="composer" :aria-label="t('写邮件')" @cancel="sending && $event.preventDefault()">
     <form @submit.prevent="sendNew">
       <header><h2>{{ t('写邮件') }}</h2><button type="button" class="tool" :aria-label="t('关闭')" :disabled="sending" @click="composer?.close()"><X :size="18" /></button></header>
-      <label>{{ t('收件人') }}<input v-model.trim="compose.to" type="email" autocomplete="off" required maxlength="254" :readonly="sending" autofocus></label>
-      <label>{{ t('主题') }}<input v-model.trim="compose.subject" required maxlength="512" :readonly="sending"></label>
-      <label>{{ t('正文') }}<textarea v-model="compose.text" required maxlength="30000" rows="7" :readonly="sending" /></label>
+      <label>{{ t('收件人') }}<input v-model.trim="compose.to" type="email" placeholder="name@example.com"
+        autocomplete="off" required maxlength="254" :readonly="sending" autofocus></label>
+      <label>{{ t('主题') }}<input v-model.trim="compose.subject" :placeholder="t('输入邮件主题')" required maxlength="512" :readonly="sending"></label>
+      <label>{{ t('正文') }}<textarea v-model="compose.text" :placeholder="t('写下邮件内容…')" required maxlength="30000" rows="7" :readonly="sending" /></label>
       <p v-if="composeError" class="feedback" role="alert">{{ t(composeError) }}</p>
       <div class="draft-actions"><button class="save" :disabled="sending || !compose.text.trim()"><Send :size="15" />{{ t(sending ? '正在发送' : '发送') }}</button></div>
     </form>
