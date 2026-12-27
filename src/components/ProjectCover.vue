@@ -7,6 +7,14 @@ defineProps<{ src: string; path: ProjectPath; playing: boolean }>();
 // A project can appear twice in the stack. Keep references local to this card.
 const art = useId();
 
+// Keep the cat, props and contact shadows in the same coordinates when the card
+// resizes or zooms. The drive keeps its original framing.
+const staging: Partial<Record<ProjectPath, string>> = {
+  '/blog': 'translate(0 -20)',
+  '/gallery': 'translate(410 46) scale(-.8 .8)',
+  '/mail': 'translate(17 16) scale(.93)',
+};
+
 // Windows in the original 500 × 500 artwork. Clip both the source and its
 // destination so the laptop, folder and envelope stay in the foreground.
 const windows: Record<ProjectPath, { motion: string; edge: string; backdrop?: string }[]> = {
@@ -31,23 +39,39 @@ const windows: Record<ProjectPath, { motion: string; edge: string; backdrop?: st
 
 <template>
   <div class="cover" :data-cover="path" :class="{ playing }">
-    <svg viewBox="0 0 500 500" focusable="false">
-      <g :class="{ camera: path === '/gallery' }">
-        <image :id="art" :href="src" width="500" height="500" />
-        <g v-if="path === '/gallery'" class="flash">
-          <circle cx="184" cy="279" r="58" fill="#fff7d5" opacity=".52" />
-          <path fill="#fffef6" d="M181 219Q186 273 235 277Q187 280 181 332Q176 284 130 278Q177 271 181 219" />
+    <svg class="cover-art" viewBox="0 0 500 500" :preserveAspectRatio="path === '/drive' ? undefined : 'none'" focusable="false">
+      <defs v-if="path === '/blog'">
+        <linearGradient :id="`${art}-desk-fade`" gradientUnits="userSpaceOnUse" x1="0" y1="401" x2="0" y2="500">
+          <stop stop-color="white" />
+          <stop offset=".32" stop-color="white" stop-opacity=".85" />
+          <stop offset=".73" stop-color="white" stop-opacity=".3" />
+          <stop offset="1" stop-color="white" stop-opacity="0" />
+        </linearGradient>
+        <mask :id="`${art}-desk`" maskUnits="userSpaceOnUse" width="500" height="500" x="0" y="0">
+          <rect width="500" height="500" :fill="`url(#${art}-desk-fade)`" />
+        </mask>
+      </defs>
+      <image v-if="path === '/gallery' || path === '/mail'" :href="`/images/covers${path}.webp`" width="500" height="500" />
+      <g :transform="staging[path]" :mask="path === '/blog' ? `url(#${art}-desk)` : undefined">
+        <g :class="{ camera: path === '/gallery' }">
+          <image :id="art" :href="src" width="500" height="500" />
+          <g v-if="path === '/gallery'" class="flash">
+            <circle cx="184" cy="279" r="58" fill="#fff7d5" opacity=".52" />
+            <path fill="#fffef6" d="M181 219Q186 273 235 277Q187 280 181 332Q176 284 130 278Q177 271 181 219" />
+          </g>
         </g>
-      </g>
-      <g v-for="{ motion, edge, backdrop } in windows[path]" :key="motion">
-        <clipPath :id="`${art}-${motion}`"><path :d="edge" /></clipPath>
-        <path :d="backdrop ?? edge" fill="var(--backdrop, var(--paper-color))" />
-        <g :clip-path="`url(#${art}-${motion})`">
-          <use :href="`#${art}`" :class="motion" :clip-path="`url(#${art}-${motion})`" />
+        <g v-for="{ motion, edge, backdrop } in windows[path]" :key="motion">
+          <clipPath :id="`${art}-${motion}`"><path :d="edge" /></clipPath>
+          <path :d="backdrop ?? edge" fill="var(--backdrop, var(--paper-color))" />
+          <g :clip-path="`url(#${art}-${motion})`">
+            <use :href="`#${art}`" :class="motion" :clip-path="`url(#${art}-${motion})`" />
+          </g>
         </g>
+        <path v-if="path === '/mail'" class="heart" fill="none" stroke="#cd797e" stroke-width="5" stroke-linecap="round"
+          d="M294 97C262 76 282 58 293 74C306 55 326 77 294 97Z" />
       </g>
-      <path v-if="path === '/mail'" class="heart" fill="none" stroke="#cd797e" stroke-width="5" stroke-linecap="round"
-        d="M294 97C262 76 282 58 293 74C306 55 326 77 294 97Z" />
+      <!-- The desk is part of the blog illustration; put the cup on top of it. -->
+      <image v-if="path === '/blog'" href="/images/covers/blog.webp" width="500" height="500" />
     </svg>
   </div>
 </template>
@@ -58,47 +82,41 @@ const windows: Record<ProjectPath, { motion: string; edge: string; backdrop?: st
   inset: 0;
   background-color: var(--paper-color);
 }
-.cover::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--scene) center top / 100% 89% no-repeat;
-  opacity: .47;
-  mask-image: linear-gradient(#000 66%, transparent 91%);
-}
 [data-cover="/blog"] {
   --paper-color: #f2ede7;
-  --scene: url('/images/covers/blog.webp');
+  background-image: linear-gradient(var(--paper-color) 69%, #f1e7da);
 }
 [data-cover="/gallery"] {
   --paper-color: #ebf0ea;
-  --scene: url('/images/covers/gallery.webp');
 }
 [data-cover="/drive"] {
   --paper-color: #ebeff3;
-  --size: 93%;
-  --scene: url('/images/covers/drive.webp');
+}
+[data-cover="/drive"]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/images/covers/drive.webp') center top / 100% 89% no-repeat;
+  opacity: .47;
+  mask-image: linear-gradient(#000 66%, transparent 91%);
 }
 [data-cover="/mail"] {
   --paper-color: #f2ebed;
-  --size: 93%;
   --backdrop: white;
-  --scene: url('/images/covers/mail.webp');
 }
-svg {
+.cover-art {
   position: absolute;
-  width: var(--size, 76%);
-  left: 50%;
-  top: 47%;
-  translate: -50% -50%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   scale: var(--cover-zoom, 1);
   transition: scale .45s ease-out;
 }
-/* The blog source includes the desk; soften its cut edges without fading the cat or laptop. */
-[data-cover="/blog"] svg {
-  mask-image: linear-gradient(90deg, transparent, #000 14% 86%, transparent),
-    linear-gradient(#000 77%, transparent 98%);
-  mask-composite: intersect;
+[data-cover="/drive"] .cover-art {
+  inset: 47% auto auto 50%;
+  width: 93%;
+  height: auto;
+  translate: -50% -50%;
 }
 .flash, .heart { opacity: 0; }
 
