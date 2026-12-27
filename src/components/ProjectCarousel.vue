@@ -605,7 +605,7 @@ onUnmounted(() => {
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .current .card-magnet:is(:hover, :focus-visible) .card-visuals { --cover-zoom: 1.04; }
 }
-.project-card .card-copy { left: 9%; top: 8%; color: var(--text); }
+.project-card .card-copy { inset-inline: 9%; inset-block-end: 9%; color: var(--text); }
 .project-card .card-copy strong { font-size: max(16px, 2.1rem); font-weight: 400; line-height: 1; }
 .carousel-mask { position: absolute; left: 0; width: 100%; height: 8rem; z-index: 50; pointer-events: none; }
 .carousel-mask-top { top: 0; background: linear-gradient(to bottom, var(--paper), transparent); }

@@ -46,8 +46,6 @@ const windows: Record<ProjectPath, { motion: string; edge: string; backdrop?: st
           <use :href="`#${art}`" :class="motion" :clip-path="`url(#${art}-${motion})`" />
         </g>
       </g>
-      <!-- The desk is part of the original art, so its props go on top. -->
-      <image v-if="path === '/blog'" href="/images/covers/blog.webp" width="500" height="500" />
       <path v-if="path === '/mail'" class="heart" fill="none" stroke="#cd797e" stroke-width="5" stroke-linecap="round"
         d="M294 97C262 76 282 58 293 74C306 55 326 77 294 97Z" />
     </svg>
@@ -59,36 +57,49 @@ const windows: Record<ProjectPath, { motion: string; edge: string; backdrop?: st
   position: absolute;
   inset: 0;
   background-color: var(--paper-color);
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
 }
-[data-cover="/blog"] { --paper-color: #f6ecde; }
+.cover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--scene) center top / 100% 89% no-repeat;
+  opacity: .47;
+  mask-image: linear-gradient(#000 66%, transparent 91%);
+}
+[data-cover="/blog"] {
+  --paper-color: #f2ede7;
+  --scene: url('/images/covers/blog.webp');
+}
 [data-cover="/gallery"] {
-  --paper-color: #e1ede6;
-  --size: 89%;
-  background-image: url('/images/covers/gallery.webp');
+  --paper-color: #ebf0ea;
+  --scene: url('/images/covers/gallery.webp');
 }
 [data-cover="/drive"] {
-  --paper-color: #e2ecf4;
-  --size: 109%;
-  background-image: url('/images/covers/drive.webp');
+  --paper-color: #ebeff3;
+  --size: 93%;
+  --scene: url('/images/covers/drive.webp');
 }
 [data-cover="/mail"] {
-  --paper-color: #f4e5e5;
-  --size: 103%;
+  --paper-color: #f2ebed;
+  --size: 93%;
   --backdrop: white;
-  background-image: url('/images/covers/mail.webp');
+  --scene: url('/images/covers/mail.webp');
 }
 svg {
   position: absolute;
-  width: var(--size, 100%);
+  width: var(--size, 76%);
   left: 50%;
-  top: 54%;
+  top: 47%;
   translate: -50% -50%;
   scale: var(--cover-zoom, 1);
   transition: scale .45s ease-out;
 }
-[data-cover="/blog"] svg { inset: auto 0 0; translate: none; transform-origin: center bottom; }
+/* The blog source includes the desk; soften its cut edges without fading the cat or laptop. */
+[data-cover="/blog"] svg {
+  mask-image: linear-gradient(90deg, transparent, #000 14% 86%, transparent),
+    linear-gradient(#000 77%, transparent 98%);
+  mask-composite: intersect;
+}
 .flash, .heart { opacity: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
