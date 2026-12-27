@@ -58,21 +58,3 @@ npx wrangler deploy
 邮件以 `id` 标识，包含 `sender`、`address`、`date`、`subject`、`body`、`folder`、`unread`、`starred`、`draft` 和可选的 `label`。列表项标记 `bodyPending: true` 时，打开邮件后再读取正文。
 
 `folder` 取值为 `inbox`、`archive` 或 `trash`；移动 IMAP 邮件后重新读取列表以取得当前 ID。`draft` 为回复草稿，传空字符串清除。
-
-## 博客 Markdown
-
-同域预览页 `/blog/preview/` 与阅读页共用渲染器。
-
-GitHub 卡片独占一行，提示框类型为 `note`、`tip`、`important`、`warning`、`caution`，也支持 GitHub 风格的 `> [!TIP]`。
-
-````markdown
-::github{repo="saicaca/fuwari"}
-
-:::tip[提示标题]
-点击查看 :spoiler[隐藏内容]。
-:::
-
-```js title="hello.js"
-console.log('Hello');
-```
-````
