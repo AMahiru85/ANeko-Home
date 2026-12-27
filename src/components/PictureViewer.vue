@@ -2,15 +2,15 @@
 import { ChevronLeft, ChevronRight, Download, X } from '@lucide/vue';
 import { computed, nextTick, ref } from 'vue';
 import { horizontalSwipe } from '../lib/horizontal-swipe';
-import { translate } from '../lib/language';
-import type { Language } from '../lib/locale';
+import { translator } from '../lib/i18n';
+import type { Locale } from '../lib/locale';
 
 const props = defineProps<{
   pictures: { src: string; title: string; download?: string }[];
-  language: Language;
+  locale: Locale;
   animated?: boolean;
 }>();
-const t = (label: string) => translate(label, props.language);
+const t = translator(() => props.locale);
 const dialog = ref<HTMLDialogElement>();
 const closing = ref(false);
 const index = ref(-1);

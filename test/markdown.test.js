@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseMarkdown, safeUrl } from '../src/lib/markdown.ts';
-import { repository } from '../src/lib/github-repo.ts';
+import { parseMarkdown, safeUrl } from '../src/features/blog/markdown.ts';
+import { repository } from '../src/features/blog/github-repo.ts';
 
 function elements(source, tag) {
   const result = [];

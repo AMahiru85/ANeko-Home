@@ -1,14 +1,15 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import SiteNav from '../components/SiteNav.astro';
-import ProjectStage from '../components/ProjectStage.astro';
-import AuthorActions from '../components/AuthorActions.astro';
-import AuthorHeading from '../components/AuthorHeading.astro';
-import TravelGlobe from '../components/TravelGlobe.vue';
-import { translate } from '../lib/language';
-import { languageFromPath, localizedPath } from '../lib/locale';
+import ProjectStage from '../features/home/ProjectStage.astro';
+import AuthorActions from '../features/author/AuthorActions.astro';
+import AuthorHeading from '../features/author/AuthorHeading.astro';
+import TravelGlobe from '../features/travel/TravelGlobe.vue';
+import { translator } from '../lib/i18n';
+import { localeFromPath, localPath } from '../lib/locale';
 
-const locale = languageFromPath(Astro.url.pathname);
+const locale = localeFromPath(Astro.url.pathname);
+const t = translator(locale);
 ---
 
 <SiteLayout>
@@ -18,20 +19,20 @@ const locale = languageFromPath(Astro.url.pathname);
         <div class="home-loading-spinner-line"></div>
       </div>
       <p class="home-loading-percent" data-home-loading-percent role="progressbar"
-        aria-label={translate('首页加载进度', locale)} aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0</p>
+        aria-label={t('首页加载进度')} aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">0</p>
       <div class="home-loading-error">
-        <p role="alert">{translate('首页资源加载失败。', locale)}</p>
-        <a href={localizedPath('/', locale) + Astro.url.search} data-astro-reload>{translate('重试', locale)}</a>
+        <p role="alert">{t('首页资源加载失败。')}</p>
+        <a href={localPath('/', locale) + Astro.url.search} data-astro-reload>{t('重试')}</a>
       </div>
     </div>
   </div>
   <SiteNav />
   <div class="travel-preload" aria-hidden="true">
-    <TravelGlobe initialLanguage={locale} client:load transition:persist="travel-globe" />
+    <TravelGlobe initialLocale={locale} client:load transition:persist="travel-globe" />
   </div>
   <main class="home-shell">
-    <nav class="mobile-home-topbar" aria-label={translate('网站导航', locale)}>
-      <a class="mobile-home-brand" href={localizedPath('/', locale)}>ANeko Home</a>
+    <nav class="mobile-home-topbar" aria-label={t('网站导航')}>
+      <a class="mobile-home-brand" href={localPath('/', locale)}>ANeko Home</a>
     </nav>
     <ProjectStage />
     <section class="intro" aria-labelledby="intro-title" data-home-header>
@@ -44,28 +45,40 @@ const locale = languageFromPath(Astro.url.pathname);
 </SiteLayout>
 
 <script>
-  import { loadHomeAssets } from '../lib/home-assets';
-  import { bindHomeHeader } from '../lib/home-header-motion';
-  import { startHomeIntro } from '../lib/home-intro';
+  import { loadAssets } from '../features/home/assets';
+  import { INTRO_STAGE, startIntro, onIntro } from '../features/home/intro';
+  import { REDUCED_MOTION_QUERY } from '../lib/media-queries';
+  import { bindPage } from '../lib/route-motion';
 
-  let currentHeader: HTMLElement | null = null;
-  let disposeHeader: (() => void) | undefined;
+  bindPage('[data-home-header]', root => {
+    const reducedMotionQuery = matchMedia(REDUCED_MOTION_QUERY);
 
-  function bindCurrentHeader() {
-    const header = document.querySelector<HTMLElement>('[data-home-header]');
-    if (header === currentHeader) return;
-    disposeHeader?.();
-    currentHeader = header;
-    disposeHeader = header ? bindHomeHeader(header) : undefined;
-  }
+    function syncAboutLink() {
+      const canOpenAbout = root.dataset.homeActionsState !== 'waiting';
+      const aboutLink = root.querySelector<HTMLAnchorElement>('[data-home-about-link]');
+      if (aboutLink) {
+        aboutLink.tabIndex = canOpenAbout ? 0 : -1;
+        aboutLink.style.pointerEvents = canOpenAbout ? '' : 'none';
+      }
+    }
 
-  document.addEventListener('astro:page-load', bindCurrentHeader);
-  document.addEventListener('astro:before-swap', () => {
-    disposeHeader?.();
-    disposeHeader = undefined;
-    currentHeader = null;
+    const unsubscribe = onIntro(({ playing, stage }) => {
+      const isAnimating = playing && !reducedMotionQuery.matches;
+      root.dataset.homeHeadingState = !isAnimating ? 'ready' : stage >= INTRO_STAGE.heading ? 'entering' : 'waiting';
+      root.dataset.homeActionsState = !isAnimating ? 'ready' : stage >= INTRO_STAGE.actions ? 'entering' : 'waiting';
+      syncAboutLink();
+    });
+
+    // Vue can replace the slotted link during hydration.
+    const hydrationObserver = new MutationObserver(syncAboutLink);
+    hydrationObserver.observe(root, { childList: true, subtree: true });
+    return () => {
+      unsubscribe();
+      hydrationObserver.disconnect();
+      delete root.dataset.homeActionsState;
+      syncAboutLink();
+    };
   });
-  bindCurrentHeader();
 
   if (document.documentElement.dataset.homeLoadState === 'loading') {
     const controller = new AbortController();
@@ -73,10 +86,10 @@ const locale = languageFromPath(Astro.url.pathname);
     const cancelLoading = () => {
       controller.abort();
       delete document.documentElement.dataset.homeLoadState;
-      startHomeIntro(false);
+      startIntro(false);
     };
     document.addEventListener('astro:before-swap', cancelLoading, { once: true });
-    void loadHomeAssets(controller.signal, percent => {
+    void loadAssets(controller.signal, percent => {
       if (!progress) return;
       const value = String(percent);
       progress.textContent = value;
@@ -85,7 +98,7 @@ const locale = languageFromPath(Astro.url.pathname);
       if (controller.signal.aborted) return;
       document.removeEventListener('astro:before-swap', cancelLoading);
       delete document.documentElement.dataset.homeLoadState;
-      startHomeIntro();
+      startIntro();
     }, () => {
       if (!controller.signal.aborted) document.documentElement.dataset.homeLoadState = 'failed';
     });

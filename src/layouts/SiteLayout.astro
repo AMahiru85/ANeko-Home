@@ -3,8 +3,8 @@ import '../styles/global.css';
 import '../styles/route-motion.css';
 import { ClientRouter } from 'astro:transitions';
 import LanguagePicker from '../components/LanguagePicker.vue';
-import { translate } from '../lib/language';
-import { DEFAULT_LANGUAGE, isHomePath, languageFromPath, localizedPath } from '../lib/locale';
+import { translator } from '../lib/i18n';
+import { DEFAULT_LOCALE, isHomePath, localeFromPath, localPath } from '../lib/locale';
 
 interface Props {
   title?: string;
@@ -13,14 +13,15 @@ interface Props {
 
 const { title = 'ANeko Home', noindex = false } = Astro.props;
 const SITE_DESCRIPTION = 'ANeko 的个人主页，基于 Astro、Vue 和 Cloudflare Workers 构建，包含博客、相册、网盘、邮箱等。';
-const locale = languageFromPath(Astro.url.pathname);
+const locale = localeFromPath(Astro.url.pathname);
 const isHomePage = isHomePath(Astro.url.pathname);
-const canonicalPath = localizedPath(Astro.url.pathname, locale);
+const canonicalPath = localPath(Astro.url.pathname, locale);
 const canonicalUrl = Astro.site ? new URL(canonicalPath, Astro.site).href : canonicalPath;
-const englishPath = localizedPath(Astro.url.pathname, 'en');
-const chinesePath = localizedPath(Astro.url.pathname, DEFAULT_LANGUAGE);
-const localizedTitle = translate(title, locale);
-const localizedDescription = translate(SITE_DESCRIPTION, locale);
+const englishPath = localPath(Astro.url.pathname, 'en');
+const chinesePath = localPath(Astro.url.pathname, DEFAULT_LOCALE);
+const t = translator(locale);
+const pageTitle = t(title);
+const description = t(SITE_DESCRIPTION);
 ---
 
 <!doctype html>
@@ -38,18 +39,18 @@ const localizedDescription = translate(SITE_DESCRIPTION, locale);
     <ClientRouter />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={localizedDescription} />
+    <meta name="description" content={description} />
     <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow'} />
     <link rel="canonical" href={canonicalUrl} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="ANeko Home" />
-    <meta property="og:title" content={localizedTitle} />
-    <meta property="og:description" content={localizedDescription} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content="/favicon.ico" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={localizedTitle} />
-    <meta name="twitter:description" content={localizedDescription} />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content="/favicon.ico" />
     <link rel="preload" href="/fonts/lemi-crayon.woff2" as="font" type="font/woff2" crossorigin />
     {Astro.site && <Fragment>
@@ -57,16 +58,16 @@ const localizedDescription = translate(SITE_DESCRIPTION, locale);
       <link rel="alternate" hreflang="zh-CN" href={new URL(chinesePath, Astro.site).href} />
       <link rel="alternate" hreflang="x-default" href={new URL(chinesePath, Astro.site).href} />
     </Fragment>}
-    <title>{localizedTitle}</title>
+    <title>{pageTitle}</title>
   </head>
   <body class:list={[isHomePage && 'home-page']}>
-    <LanguagePicker initialLanguage={locale} client:load transition:persist="language-picker" />
+    <LanguagePicker initialLocale={locale} client:load transition:persist="language-picker" />
     <div id="email-copy-notice-target" transition:persist="email-copy-notice-target"></div>
     <slot />
     <script>
       import { installRouteMotion } from '../lib/route-motion';
-      import { installLanguage } from '../lib/language';
-      installLanguage();
+      import { installI18n } from '../lib/i18n';
+      installI18n();
       installRouteMotion();
     </script>
   </body>

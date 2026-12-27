@@ -2,23 +2,23 @@
 import { computed } from 'vue';
 import { Languages } from '@lucide/vue';
 import { navigate } from 'astro:transitions/client';
-import { useLanguage } from '../lib/language';
-import { localizedPath, type Language } from '../lib/locale';
+import { useLocale } from '../lib/i18n';
+import { localPath, type Locale } from '../lib/locale';
 
-const props = defineProps<{ initialLanguage: Language }>();
-const { language, t } = useLanguage(props.initialLanguage);
-const nextLanguage = computed<Language>(() => language.value === 'en' ? 'zh-CN' : 'en');
-const switchLabel = computed(() => t(nextLanguage.value === 'zh-CN' ? '切换到简体中文' : '切换到英文'));
+const props = defineProps<{ initialLocale: Locale }>();
+const { locale, t } = useLocale(props.initialLocale);
+const nextLocale = computed<Locale>(() => locale.value === 'en' ? 'zh-CN' : 'en');
+const switchLabel = computed(() => t(nextLocale.value === 'zh-CN' ? '切换到简体中文' : '切换到英文'));
 
-function switchLanguage() {
+function switchLocale() {
   const { pathname, search, hash } = location;
-  void navigate(localizedPath(pathname, nextLanguage.value) + search + hash);
+  void navigate(localPath(pathname, nextLocale.value) + search + hash);
 }
 </script>
 
 <template>
   <div class="language-picker">
-    <button class="language-trigger" type="button" :aria-label="switchLabel" :title="switchLabel" @click="switchLanguage">
+    <button class="language-trigger" type="button" :aria-label="switchLabel" :title="switchLabel" @click="switchLocale">
       <Languages class="language-icon" :size="20" color="#374151" aria-hidden="true" />
     </button>
   </div>

@@ -1,9 +1,10 @@
 ---
 import { PROJECTS } from '../data/projects';
-import { translate } from '../lib/language';
-import { languageFromPath, localizedPath } from '../lib/locale';
+import { translator } from '../lib/i18n';
+import { localeFromPath, localPath } from '../lib/locale';
 
-const locale = languageFromPath(Astro.url.pathname);
+const locale = localeFromPath(Astro.url.pathname);
+const t = translator(locale);
 const NAV_LINKS = [
   ['主页', '/'],
   ['关于', '/about'],
@@ -12,8 +13,8 @@ const NAV_LINKS = [
 ] as const;
 ---
 
-<nav class="sr-only" aria-label={translate('网站导航', locale)}>
+<nav class="sr-only" aria-label={t('网站导航')}>
   <ul>
-    {NAV_LINKS.map(([label, pathname]) => <li><a href={localizedPath(pathname, locale)}>{translate(label, locale)}</a></li>)}
+    {NAV_LINKS.map(([label, pathname]) => <li><a href={localPath(pathname, locale)}>{t(label)}</a></li>)}
   </ul>
 </nav>

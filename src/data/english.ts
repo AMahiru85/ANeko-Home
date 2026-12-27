@@ -131,3 +131,42 @@ export const ENGLISH_TRANSLATIONS: Readonly<Record<string, string>> = {
   '暂时无法加载': 'Temporarily unavailable',
   '暂无公开贡献': 'No public contributions',
 };
+
+// The writing layout intentionally says 'Writing', not the navigation label 'Blog'.
+export const WRITING_ENGLISH = { '博客': 'Writing', '首页': 'Index' };
+
+export const ABOUT_ENGLISH = {
+  '关于主页': 'About the site',
+  '托管于 ': 'Hosted on ',
+  '。': '.',
+  '由 ': 'DNS resolution is provided by ',
+  ' 和 ': ' and ',
+  '阿里云': 'Alibaba Cloud',
+  ' 提供 DNS 解析服务。': '.',
+  '网站建立，使用原生 HTML，托管于 ': 'Launched as “ATBSPB”, built with plain HTML and hosted on ',
+  '，命名为「ATBSPB」，域名为 atbspb.online。': ' at atbspb.online.',
+  '更换为开源主页 ': 'Adopted the open-source ',
+  '，托管于 Netlify。': ' and moved hosting to Netlify.',
+  '迁移至 ': 'Moved hosting to ',
+  '，域名更换为 aneko.ink。': ' and switched the domain to aneko.ink.',
+  '博客改名为「ANeko Home」。': 'Renamed the blog to “ANeko Home”.',
+  '不再使用纯静态页面，改用': 'Replaced the purely static site with a ',
+  '自己开发的后台版本': 'version with a custom-built backend',
+  '注册域名 amahiru.cn。': 'Registered amahiru.cn.',
+  '更换为': 'Switched to the ',
+  '现在使用的主页': 'current homepage',
+  '注册域名 200985.xyz。': 'Registered 200985.xyz.',
+};
+
+export const ENGLISH_INTRO = {
+  heading: 'How it all began',
+  paragraphs: [
+    [
+      { text: 'It started as a simple single-page site. That was when it got a name of its own: ' },
+      { text: 'ATBSPB WEB', emphasized: true },
+      { text: '.' },
+    ],
+    [{ text: 'It stood for "A-Tao isn\'t flat." And yes, A-Tao is Hu Tao.' }],
+    [{ text: 'Then one day, I started to wonder. Was the name a bit of a mouthful? After giving it some thought, I decided to rename the site: ANeko, or should I say AMahiru?' }],
+  ],
+};

@@ -1,28 +1,31 @@
 ---
 import { ArrowUpLeft, Undo2 } from '@lucide/vue';
 import SiteLayout from './SiteLayout.astro';
-import { translate } from '../lib/language';
-import { languageFromPath, localizedPath } from '../lib/locale';
+import { PROJECT } from '../data/projects';
+import { WRITING_ENGLISH } from '../data/english';
+import { translator } from '../lib/i18n';
+import { localeFromPath, localPath } from '../lib/locale';
 
 interface Props { article?: boolean }
 const { article } = Astro.props;
-const locale = languageFromPath(Astro.url.pathname);
-const writing = locale === 'en' ? 'Writing' : '博客';
-const index = locale === 'en' ? 'Index' : '首页';
-const backLabel = translate(article ? '返回博客' : '返回主页', locale);
+const locale = localeFromPath(Astro.url.pathname);
+const t = translator(locale, WRITING_ENGLISH);
+const { title: label, path } = PROJECT.blog;
+const title = t(label);
+const backLabel = t(article ? '返回博客' : '返回主页');
 ---
 
-<SiteLayout title={`${writing} · ANeko`}>
+<SiteLayout title={`${title} · ANeko`}>
   <div class="section-page writing-page">
     <div class="section-surface" aria-hidden="true"></div>
     <header>
-      <a href={localizedPath(article ? '/blog' : '/', locale)} aria-label={backLabel} title={backLabel}>
+      <a href={localPath(article ? path : '/', locale)} aria-label={backLabel} title={backLabel}>
         {article ? <ArrowUpLeft size={16} /> : <Undo2 size={14} />}
-        <span>{article ? writing : index}</span>
+        <span>{article ? title : t('首页')}</span>
       </a>
     </header>
     <main>
-      {!article && <h1>{writing}</h1>}
+      {!article && <h1>{title}</h1>}
       <slot />
     </main>
     <footer><span>ANeko</span><span>{new Date().getFullYear()}</span></footer>

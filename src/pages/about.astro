@@ -1,67 +1,75 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import SiteNav from '../components/SiteNav.astro';
-import AuthorActions from '../components/AuthorActions.astro';
-import AboutRichText from '../components/AboutRichText.astro';
-import TravelGlobe from '../components/TravelGlobe.vue';
-import AuthorHeading from '../components/AuthorHeading.astro';
-import ProjectStage from '../components/ProjectStage.astro';
-import GitHubWidget from '../components/GitHubWidget.vue';
-import { translate } from '../lib/language';
-import { languageFromPath, localizedPath } from '../lib/locale';
+import AuthorActions from '../features/author/AuthorActions.astro';
+import TravelGlobe from '../features/travel/TravelGlobe.vue';
+import AuthorHeading from '../features/author/AuthorHeading.astro';
+import ProjectStage from '../features/home/ProjectStage.astro';
+import GitHubWidget from '../features/about/GitHubWidget.vue';
+import { ABOUT_ENGLISH, ENGLISH_INTRO } from '../data/english';
+import { translator } from '../lib/i18n';
+import { localeFromPath, localPath } from '../lib/locale';
 
-const locale = languageFromPath(Astro.url.pathname);
+const locale = localeFromPath(Astro.url.pathname);
+const t = translator(locale, ABOUT_ENGLISH);
 
-const ABOUT_PAGE_LABEL = '关于 ANeko Home';
-const TRAVEL_GALLERY_LABEL = '打开旅行相册';
-const TRAVEL_CAPTION = '点击试试？';
-
-const introduction = locale === 'en' ? {
-  heading: 'How it all began',
+type Phrase = { text: string; emphasized?: boolean };
+const intro: { heading: string; paragraphs: readonly (readonly Phrase[])[] } = locale === 'en' ? ENGLISH_INTRO : {
+  heading: '开始的开始',
   paragraphs: [
     [
-      { text: 'It started as a simple single-page site. That was when it got a name of its own: ' },
-      { text: 'ATBSPB WEB', emphasized: true },
-      { text: '.' },
+      { text: '这里只有一个简单的单页文件，但是在那一刻，它有了自己的名字：' },
+      { text: '「ATBSPB WEB」。', emphasized: true },
     ],
-    [{ text: 'It stood for "A-Tao isn\'t flat." And yes, A-Tao is Hu Tao.' }],
-    [{ text: 'Then one day, I started to wonder.' }],
-    [{ text: 'Was the name a bit of a mouthful? After giving it some thought, I decided to rename the site:' }],
-  ],
-  closing: [
-    { text: 'ANeko', emphasized: true },
-    { text: ', or should I say ' },
-    { text: 'AMahiru', emphasized: true },
-    { text: '?' },
-  ],
-} : {
-  heading: ' 开始的开始',
-  paragraphs: [
-    [
-      { text: ' 这里只有一个简单的单页文件' },
-      { text: ' 但是' },
-      { text: ' 在那一刻', keepTogether: true },
-      { text: ' 它有了自己的名字' },
-      { text: ' 「ATBSPB WEB」', emphasized: true },
-    ],
-    [
-      { text: ' 原意是阿桃不是平板' },
-      { text: ' 当然' },
-      { text: ' 阿桃就是胡桃啦' },
-    ],
-    [{ text: ' 但直到某一天' }, { text: ' 我开始担忧' }],
-    [
-      { text: ' 这是不是太过拗口' },
-      { text: ' 这般考虑之下' },
-      { text: ' 决定将这里更名为', keepTogether: true },
-    ],
-  ],
-  closing: [
-    { text: ' 「ANeko」', emphasized: true },
-    { text: ' 或者是说' },
-    { text: ' 「AMahiru」', emphasized: true },
+    [{ text: '原意是「阿桃不是平板」。当然，阿桃就是胡桃啦。' }],
+    [{ text: '但直到某一天，我开始担忧：这是不是太过拗口？这般考虑之下，决定将这里更名为「ANeko」，或者是说「AMahiru」？' }],
   ],
 };
+
+const milestones = [
+  {
+    month: '2024-11',
+    text: '网站建立，使用原生 HTML，托管于 ',
+    link: { label: 'Cloudflare Pages', href: 'https://developers.cloudflare.com/pages/' },
+    after: '，命名为「ATBSPB」，域名为 atbspb.online。',
+  },
+  {
+    month: '2025-03',
+    text: '更换为开源主页 ',
+    link: { label: 'zyyo homepage', href: 'https://github.com/ZYYO666/homepage' },
+    after: '，托管于 Netlify。',
+  },
+  {
+    month: '2025-04',
+    text: '迁移至 ',
+    link: { label: 'Cloudflare Workers', href: 'https://developers.cloudflare.com/workers/' },
+    after: '，域名更换为 aneko.ink。',
+  },
+  {
+    month: '2025-04',
+    text: '博客改名为「ANeko Home」。',
+  },
+  {
+    month: '2025-11',
+    text: '不再使用纯静态页面，改用',
+    link: { label: '自己开发的后台版本', href: 'https://github.com/AMahiru85/ANeko-Home-Zyyo' },
+    after: '。',
+  },
+  {
+    month: '2026-09',
+    text: '注册域名 amahiru.cn。',
+  },
+  {
+    month: '2026-10',
+    text: '更换为',
+    link: { label: '现在使用的主页', href: 'https://github.com/AMahiru85/ANeko-Home' },
+    after: '。',
+  },
+  {
+    month: '2026-12',
+    text: '注册域名 200985.xyz。',
+  },
+];
 ---
 <SiteLayout title="ANeko Home - 关于">
   <SiteNav />
@@ -80,40 +88,58 @@ const introduction = locale === 'en' ? {
       from, to { visibility: hidden; }
     }
   </style>
-  <main class="about-route" data-about-page data-about-reveal-pending aria-label={translate(ABOUT_PAGE_LABEL, locale)}>
+  <main class="about-route" data-about-page data-about-reveal-pending aria-label={t('关于 ANeko Home')}>
     <div class="about-content-position">
       <section class="about-content">
         <div class="about-introduction">
+          <h2 data-about-rich-text={true} class="about-rich-text about-rich-text--lead"><span>{intro.heading}</span></h2>
           <div class="about-paragraphs">
-            <AboutRichText variant="lead" content={[{ text: introduction.heading }]} />
-            {introduction.paragraphs.map(paragraph => <AboutRichText content={paragraph} />)}
+            {intro.paragraphs.map(phrases => (
+              <p data-about-rich-text={true} class="about-rich-text">
+                {phrases.map(({ text, emphasized }) => (
+                  <span class:list={{ 'about-rich-text-emphasis': emphasized, 'about-phrase': emphasized }}>{text}</span>
+                ))}
+              </p>
+            ))}
           </div>
-          <AboutRichText variant="closing" content={introduction.closing} />
         </div>
-        <GitHubWidget initialLanguage={locale} client:visible transition:persist="about-github" />
+        <section class="site-history" aria-labelledby="site-history-title">
+          <h2 id="site-history-title" data-about-scroll-anchor>{t('关于主页')}</h2>
+          <div class="hosting" data-about-scroll-anchor>
+            <p>{t('托管于 ')}<a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare Workers</a>{t('。')}</p>
+            <p>{t('由 ')}<a href="https://www.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare</a>{t(' 和 ')}<a href="https://dnsnext.console.aliyun.com/authoritative" target="_blank" rel="noopener noreferrer">{t('阿里云')}</a>{t(' 提供 DNS 解析服务。')}</p>
+          </div>
+          <ol role="list">
+            {milestones.map(({ month, text, link, after }) => (
+              <li data-about-scroll-anchor>
+                <time datetime={month}>{month.replace(/-0?/, '.')}</time>
+                <p>{t(text)}{link && <a href={link.href} target="_blank" rel="noopener noreferrer">{t(link.label)}</a>}{after && t(after)}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <GitHubWidget initialLocale={locale} client:visible transition:persist="about-github" />
       </section>
     </div>
-    <a class="about-globe-slot" href={localizedPath('/travel', locale)} aria-label={translate(TRAVEL_GALLERY_LABEL, locale)} data-about-globe>
-      <TravelGlobe initialLanguage={locale} client:load transition:persist="travel-globe" />
-      <span>{translate(TRAVEL_CAPTION, locale)}</span>
+    <a class="about-globe-slot" href={localPath('/travel', locale)} aria-label={t('打开旅行相册')} data-about-globe>
+      <TravelGlobe initialLocale={locale} client:load transition:persist="travel-globe" />
+      <span>{t('点击试试？')}</span>
     </a>
   </main>
 </SiteLayout>
 <script>
   import { MOBILE_VIEWPORT_QUERY } from '../lib/media-queries';
-  import { rememberTravelOrigin, takeTravelScroll } from '../lib/travel-navigation';
-  import { setupAboutReveals } from '../scripts/about-reveal';
+  import { bindPage } from '../lib/route-motion';
+  import { rememberTravelOrigin, takeTravelScroll } from '../features/travel/navigation';
+  import { bindReveals } from '../features/about/reveal';
 
-  const TRAVEL_SCROLL_RESTORE_TIMEOUT_MS = 2_000;
-
-  let disposeAboutPage: (() => void) | undefined;
-  let activeAboutPage: HTMLElement | null = null;
+  const SCROLL_RESTORE_MS = 2_000;
 
   function restoreTravelScroll(page: HTMLElement, scrollTop: number) {
     const cancelOnInteraction = new AbortController();
     const sizeObserver = new ResizeObserver(applyScroll);
     let frameId = 0;
-    const timeoutId = window.setTimeout(stop, TRAVEL_SCROLL_RESTORE_TIMEOUT_MS);
+    const timeoutId = window.setTimeout(stop, SCROLL_RESTORE_MS);
 
     function stop() {
       cancelAnimationFrame(frameId);
@@ -140,24 +166,19 @@ const introduction = locale === 'en' ? {
     return stop;
   }
 
-  function initializeAboutPage() {
-    const nextPage = document.querySelector<HTMLElement>('[data-about-page]');
-    if (!nextPage || nextPage === activeAboutPage) return;
-    const page: HTMLElement = nextPage;
-    disposeAboutPage?.();
-    activeAboutPage = page;
+  bindPage('[data-about-page]', page => {
 
     const globeLink = page.querySelector<HTMLAnchorElement>('[data-about-globe]');
     globeLink?.addEventListener('click', rememberTravelOrigin);
     const returnScroll = takeTravelScroll();
     const cancelScrollRestore = returnScroll === undefined ? undefined : restoreTravelScroll(page, returnScroll);
 
-    let headerMeasureFrameId = 0;
+    let headerFrame = 0;
     const authorHeader = document.querySelector<HTMLElement>('[data-about-author]');
-    function scheduleHeaderMeasurement() {
-      cancelAnimationFrame(headerMeasureFrameId);
-      headerMeasureFrameId = requestAnimationFrame(() => {
-        if (!authorHeader || matchMedia(MOBILE_VIEWPORT_QUERY).matches || page !== activeAboutPage) return;
+    function measureHeader() {
+      cancelAnimationFrame(headerFrame);
+      headerFrame = requestAnimationFrame(() => {
+        if (!authorHeader || matchMedia(MOBILE_VIEWPORT_QUERY).matches) return;
         const headerAnchors = authorHeader.querySelectorAll<HTMLElement>('[data-about-header-anchor]');
         let headerBottomPx = 0;
         for (const anchor of headerAnchors) {
@@ -172,28 +193,21 @@ const introduction = locale === 'en' ? {
         if (wasAtBottom) window.scrollTo({ top: documentRoot.scrollHeight, behavior: 'instant' });
       });
     }
-    const headerObserver = new ResizeObserver(scheduleHeaderMeasurement);
+    const headerObserver = new ResizeObserver(measureHeader);
     if (authorHeader) headerObserver.observe(authorHeader);
-    window.addEventListener('resize', scheduleHeaderMeasurement);
-    scheduleHeaderMeasurement();
+    window.addEventListener('resize', measureHeader);
+    measureHeader();
 
-    const disposeReveals = setupAboutReveals(page);
-    disposeAboutPage = () => {
+    const disposeReveals = bindReveals(page);
+    return () => {
       cancelScrollRestore?.();
-      cancelAnimationFrame(headerMeasureFrameId);
+      cancelAnimationFrame(headerFrame);
       headerObserver.disconnect();
-      window.removeEventListener('resize', scheduleHeaderMeasurement);
+      window.removeEventListener('resize', measureHeader);
       globeLink?.removeEventListener('click', rememberTravelOrigin);
       disposeReveals();
     };
-  }
-  document.addEventListener('astro:page-load', initializeAboutPage);
-  document.addEventListener('astro:before-swap', () => {
-    disposeAboutPage?.();
-    disposeAboutPage = undefined;
-    activeAboutPage = null;
-  });
-  if (document.readyState === 'complete') initializeAboutPage();
+  }, { waitForLoad: true });
 </script>
 <style>
   .about-author { position: absolute; top: 0; left: 25.7rem; z-index: 50; height: 100svh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 5rem; pointer-events: none; }
@@ -201,12 +215,32 @@ const introduction = locale === 'en' ? {
   .about-route { position: relative; z-index: 10; min-height: 100svh; width: 100%; padding-bottom: 21.217rem; background: var(--paper); }
   .about-content-position { padding: calc(var(--about-header-bottom, 50svh + 8.8rem) + 4rem) 0 0 25.7rem; }
   .about-content { display: flex; flex-direction: column; gap: clamp(52px, 7rem, 88px); width: 57.1rem; }
-  .about-introduction {
+  .about-introduction, .site-history {
     display: grid;
-    gap: clamp(22px, 2.8rem, 34px);
+    gap: clamp(16px, 2rem, 24px);
     max-inline-size: clamp(270px, 31vw, 460px);
   }
-  .about-paragraphs { display: grid; gap: clamp(8px, 1.15rem, 14px); }
+  .about-paragraphs { display: grid; gap: clamp(10px, 1.2rem, 14px); }
+  .about-rich-text { color: var(--prose); font-size: clamp(18px, 1.55vw, 24px); line-height: 1.65; }
+  .about-rich-text--lead { color: var(--heading); font-size: clamp(23px, 2.8rem, 32px); line-height: 1.4; }
+  .about-rich-text-emphasis { color: #1a1a1a; }
+  .about-phrase { white-space: nowrap; }
+  .about-rich-text :global(.about-line-clip) { display: block; overflow: hidden; }
+  .about-rich-text :global(.about-line-track) { display: block; }
+  .site-history {
+    color: var(--prose);
+    font-size: clamp(18px, 1.5vw, 23px);
+    line-height: 1.65;
+  }
+  .site-history h2 { color: var(--heading); font-size: clamp(23px, 2.8rem, 32px); line-height: 1.4; }
+  .site-history .hosting { display: grid; gap: 4px; }
+  .site-history ol { display: grid; gap: .7em; margin: 0; padding: 0; list-style: none; }
+  .site-history li { display: grid; grid-template-columns: 3.1em minmax(0, 1fr); align-items: baseline; column-gap: .65em; }
+  .site-history li p { overflow-wrap: anywhere; }
+  .site-history time { color: #696969; font-size: .9em; white-space: nowrap; }
+  .site-history a { color: var(--heading); text-decoration: underline; text-decoration-color: rgb(41 41 41 / .4); text-underline-offset: .18em; }
+  .site-history a:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
+  .site-history a:focus-visible { outline: 1px solid currentColor; outline-offset: .2em; }
   .about-globe-slot { display: block; position: fixed; top: 50%; right: 10rem; z-index: 10; width: 40rem; height: 40rem; transform: translateY(-50%); }
   .about-globe-slot :global(.travel-globe) { width: 100%; height: 100%; }
   .about-globe-slot > span { position: absolute; top: calc(75.8666% + 3.5rem); left: 50%; transform: translateX(-50%); color: rgba(10,10,10,.3); font-size: 1.4rem; white-space: nowrap; pointer-events: none; }
@@ -227,13 +261,12 @@ const introduction = locale === 'en' ? {
     .about-route { padding-bottom: max(7.5rem, calc(env(safe-area-inset-bottom) + 5.8rem)); }
     .about-content-position { padding: clamp(20px, 5vw, 28px) clamp(24px, 7vw, 44px) 0; }
     .about-content { width: min(100%, 460px); margin-inline: auto; gap: clamp(32px, 9vw, 48px); }
-    .about-introduction {
-      max-inline-size: none;
-      gap: 20px;
-      border-block-start: 1px solid var(--line);
-      padding-block-start: 16px;
-    }
-    .about-paragraphs { gap: 10px; }
+    .about-introduction, .site-history { max-inline-size: none; }
+    .about-introduction { border-block-start: 1px solid var(--line); padding-block-start: 16px; }
+    .about-rich-text { font-size: clamp(18px, 5vw, 21px); }
+    .about-rich-text--lead { font-size: clamp(25px, 6.9vw, 29px); }
+    .site-history { font-size: clamp(18px, 4.8vw, 20px); }
+    .site-history h2 { font-size: clamp(25px, 6.9vw, 29px); }
     .about-globe-slot {
       position: relative;
       top: auto;

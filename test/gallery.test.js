@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { columnWidths, layoutPhotos, photoId, photoLink } from '../src/lib/gallery.ts';
+import { columnWidths, layoutPhotos, photoId, photoLink } from '../src/features/gallery/gallery.ts';
 
 test('masonry fills each pass left to right without reordering the viewer list', () => {
   const photos = [2, 1, 3, .5, 1, 2, 1, .5, 1].map(height => ({ width: 1, height }));

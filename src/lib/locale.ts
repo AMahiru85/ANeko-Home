@@ -1,29 +1,29 @@
-export type Language = 'en' | 'zh-CN';
-export const DEFAULT_LANGUAGE: Language = 'zh-CN';
-const ENGLISH_PATH_SUFFIX = '/en';
+export type Locale = 'en' | 'zh-CN';
+export const DEFAULT_LOCALE: Locale = 'zh-CN';
+const EN_SUFFIX = '/en';
 
-function trimTrailingSlash(pathname: string) {
+function trimSlash(pathname: string) {
   return pathname.replace(/\/+$/, '');
 }
 
-export function languageFromPath(pathname: string): Language {
-  return trimTrailingSlash(pathname).endsWith(ENGLISH_PATH_SUFFIX) ? 'en' : DEFAULT_LANGUAGE;
+export function localeFromPath(pathname: string): Locale {
+  return trimSlash(pathname).endsWith(EN_SUFFIX) ? 'en' : DEFAULT_LOCALE;
 }
 
-function unlocalizedPath(pathname: string) {
-  const trimmed = trimTrailingSlash(pathname);
-  return trimmed.endsWith(ENGLISH_PATH_SUFFIX) ? trimmed.slice(0, -ENGLISH_PATH_SUFFIX.length) : trimmed;
+function basePath(pathname: string) {
+  const trimmed = trimSlash(pathname);
+  return trimmed.endsWith(EN_SUFFIX) ? trimmed.slice(0, -EN_SUFFIX.length) : trimmed;
 }
 
-export function localizedPath(pathname: string, locale: Language) {
-  const path = unlocalizedPath(pathname);
-  return locale === 'en' ? `${path}${ENGLISH_PATH_SUFFIX}/` : `${path}/`;
+export function localPath(pathname: string, locale: Locale) {
+  const path = basePath(pathname);
+  return locale === 'en' ? `${path}${EN_SUFFIX}/` : `${path}/`;
 }
 
 export function isHomePath(pathname: string) {
-  return unlocalizedPath(pathname) === '';
+  return basePath(pathname) === '';
 }
 
 export function isAboutPath(pathname: string) {
-  return unlocalizedPath(pathname) === '/about';
+  return basePath(pathname) === '/about';
 }

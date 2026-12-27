@@ -1,8 +1,8 @@
 ---
-import BlogArchive from '../../components/BlogArchive.vue';
+import BlogArchive from '../../features/blog/BlogArchive.vue';
 import BlogLayout from '../../layouts/BlogLayout.astro';
-import { languageFromPath } from '../../lib/locale';
+import { localeFromPath } from '../../lib/locale';
 ---
 <BlogLayout>
-  <BlogArchive initialLanguage={languageFromPath(Astro.url.pathname)} client:load />
+  <BlogArchive initialLocale={localeFromPath(Astro.url.pathname)} client:load />
 </BlogLayout>

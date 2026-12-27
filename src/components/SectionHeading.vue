@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { translate } from '../lib/language';
-import type { Language } from '../lib/locale';
+import { translator } from '../lib/i18n';
+import type { Locale } from '../lib/locale';
 
 const props = defineProps<{
   title: string;
   count: number;
-  language: Language;
+  locale: Locale;
   categories?: string[];
   categoryLabel?: string;
 }>();
 const category = defineModel<string>({ default: '' });
-const t = (label: string) => translate(label, props.language);
+const t = translator(() => props.locale);
 </script>
 
 <template>

@@ -1,20 +1,20 @@
 ---
 import { ArrowLeft } from '@lucide/vue';
 import SiteLayout from './SiteLayout.astro';
-import { translate } from '../lib/language';
-import { languageFromPath, localizedPath } from '../lib/locale';
+import { translator } from '../lib/i18n';
+import { localeFromPath, localPath } from '../lib/locale';
 
 interface Props { title: string; noindex?: boolean }
 const { title, noindex } = Astro.props;
-const locale = languageFromPath(Astro.url.pathname);
-const t = (label: string) => translate(label, locale);
+const locale = localeFromPath(Astro.url.pathname);
+const t = translator(locale);
 ---
 
 <SiteLayout title={`${t(title)} · ANeko`} noindex={noindex}>
   <div class="section-page">
     <div class="section-surface" aria-hidden="true"></div>
     <header>
-      <a class="signature" href={localizedPath('/', locale)} aria-label={t('返回主页')} title={t('返回主页')}>
+      <a class="signature" href={localPath('/', locale)} aria-label={t('返回主页')} title={t('返回主页')}>
         <ArrowLeft size={18} /><span>ANeko</span>
       </a>
     </header>
