@@ -172,7 +172,7 @@ const locale = languageFromPath(Astro.url.pathname);
   .mobile-home-topbar { display: none; }
   .travel-preload { position: fixed; left: -10000px; top: 0; width: 2rem; height: 2rem; overflow: hidden; opacity: 0; pointer-events: none; z-index: -1; }
   .travel-preload .travel-globe { width: 100%; height: 100%; }
-  [data-home-header] { width: min(35%, 420px); gap: 36px; }
+  [data-home-header] { width: min(35%, 420px); gap: clamp(24px, 3rem, 34px); }
 
   @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
     :global(html[data-initial-entry="home"]:not([data-route-transition])) [data-home-header]:not([data-home-heading-state]) :global([data-home-heading]),
@@ -200,6 +200,7 @@ const locale = languageFromPath(Astro.url.pathname);
       --home-card-size: min(26.9rem, 340px, max(112px, calc(100svh - 280px)));
       --home-card-center: 50svh;
     }
+    [data-home-header] { gap: 36px; }
     [data-home-header] :global([data-home-heading]) { display: none; }
     .home-shell :global(.project-slider) { top: var(--home-card-center); width: var(--home-card-size); }
     .home-shell :global(.project-card) { height: var(--home-card-size); }

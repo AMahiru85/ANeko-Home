@@ -47,13 +47,17 @@ const AUTHOR_ALIAS_SUFFIX = ' ?';
   :global([data-home-header]) .author-heading { width: min(100%, 420px); }
   :global([data-home-header]) .author-heading .author-heading-spacer { display: none; }
   :global([data-home-header]) .author-heading :is(h1, p) { width: auto; white-space: normal; }
-  :global([data-home-header]) .author-heading h1 { font-size: 42px; line-height: 1.08; }
-  :global([data-home-header]) .author-heading .intro-sub { color: var(--text); font-size: 18px; line-height: 1.4; }
+  :global([data-home-header]) .author-heading .intro-sub { line-height: 1.4; }
+  @media (width > 768px) {
+    :global([data-home-header]) .author-heading h1 { font-size: clamp(48px, 8rem, 108px); }
+    :global([data-home-header]) .author-heading .intro-sub { color: var(--prose); font-size: clamp(16px, 2.1rem, 23px); }
+    :global([data-home-header]) .intro-alias { color: var(--text); }
+  }
   @media (max-width: 768px) {
     .author-heading { text-align: center; }
     .author-heading :is(h1, p) { width: auto; font-size: 1.8rem; }
-    :global([data-home-header]) .author-heading h1 { font-size: 36px; }
-    :global([data-home-header]) .author-heading .intro-sub { font-size: 14px; }
+    :global([data-home-header]) .author-heading h1 { font-size: 36px; line-height: 1.08; }
+    :global([data-home-header]) .author-heading .intro-sub { color: var(--text); font-size: 14px; }
     .author-heading .intro-tagline {
       width: auto;
       max-width: calc(100vw - 32px);
