@@ -1,5 +1,6 @@
-export const ENGLISH_TRANSLATIONS: Readonly<Record<string, string>> = {
+export const ENGLISH: Readonly<Record<string, string>> = {
   '主页': 'Home',
+  '首页': 'Index',
   '关于': 'About',
   'ANeko Home - 关于': 'ANeko Home - About',
   '关于 ANeko Home': 'About ANeko Home',
@@ -130,12 +131,6 @@ export const ENGLISH_TRANSLATIONS: Readonly<Record<string, string>> = {
   '重试': 'Try again',
   '暂时无法加载': 'Temporarily unavailable',
   '暂无公开贡献': 'No public contributions',
-};
-
-// The writing layout intentionally says 'Writing', not the navigation label 'Blog'.
-export const WRITING_ENGLISH = { '博客': 'Writing', '首页': 'Index' };
-
-export const ABOUT_ENGLISH = {
   '关于 我？': 'About me?',
   '关于主页': 'About the site',
   '托管于 ': 'Hosted on ',
@@ -159,7 +154,10 @@ export const ABOUT_ENGLISH = {
   '注册域名 200985.xyz。': 'Registered 200985.xyz.',
 };
 
-export const ENGLISH_INTRO = {
+// The blog layout uses a different label from the site navigation.
+export const WRITING_ENGLISH = { '博客': 'Writing' };
+
+export const ABOUT_INTRO_EN = {
   heading: 'How it all began',
   paragraphs: [
     [

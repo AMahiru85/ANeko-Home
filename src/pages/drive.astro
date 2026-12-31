@@ -2,8 +2,8 @@
 import SectionLayout from '../layouts/SectionLayout.astro';
 import CloudDrive from '../features/drive/CloudDrive.vue';
 import { PROJECT } from '../data/projects';
-import { localeFromPath } from '../lib/locale';
+import { pathLocale } from '../navigation/paths';
 ---
 <SectionLayout title={PROJECT.drive.title}>
-  <CloudDrive initialLocale={localeFromPath(Astro.url.pathname)} client:load />
+  <CloudDrive initialLocale={pathLocale(Astro.url.pathname)} client:load />
 </SectionLayout>

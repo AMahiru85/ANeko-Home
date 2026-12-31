@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { RefreshCw } from '@lucide/vue';
 import { GITHUB_PROFILE_URL, GITHUB_USERNAME, useGitHubProfile } from './github-profile';
 import { useLocale } from '../../lib/i18n';
-import type { Locale } from '../../lib/locale';
+import type { Locale } from '../../navigation/paths';
 
 const props = defineProps<{ initialLocale: Locale }>();
 const { t } = useLocale(props.initialLocale);

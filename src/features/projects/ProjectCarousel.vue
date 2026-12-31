@@ -5,12 +5,12 @@ let savedCursor: number | undefined;
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { PROJECTS, projectIndex, type ProjectPath } from '../../data/projects';
-import { onAuthorRoute } from '../../lib/route-motion';
-import { CARD_MAGNET, CAROUSEL_OPACITY_EASING, CAROUSEL_ROUTE_EASING, getCardMagneticTarget, MotionValue } from './carousel-motion';
-import { getIntro, INTRO_STAGE, onIntro, type IntroState } from './intro';
+import { onAuthorRoute } from '../../navigation/transitions';
+import { CARD_MAGNET, CAROUSEL_OPACITY_EASING, CAROUSEL_ROUTE_EASING, cardMagnet, MotionValue } from './motion';
+import { getIntro, INTRO_STAGE, onIntro, type IntroState } from '../home/intro';
 import { useLocale } from '../../lib/i18n';
-import { isAboutPath, isHomePath, localPath, type Locale } from '../../lib/locale';
-import { MOBILE_VIEWPORT_QUERY, REDUCED_MOTION_QUERY } from '../../lib/media-queries';
+import { isAboutPath, isHomePath, localPath, type Locale } from '../../navigation/paths';
+import { MOBILE_QUERY, REDUCED_MOTION_QUERY } from '../../lib/media-queries';
 import ProjectCover from './ProjectCover.vue';
 
 type CardMotion = {
@@ -21,7 +21,7 @@ type CardMotion = {
   opacity: MotionValue;
   magnetX: MotionValue;
   magnetY: MotionValue;
-  isMagnetEnabled: boolean;
+  magnetEnabled: boolean;
   inMagnetRange: boolean;
   elements?: {
     card: HTMLElement;
@@ -47,7 +47,7 @@ const WHEEL_COOLDOWN_MS = 165;
 const props = defineProps<{ initialLocale: Locale; startsOnAbout: boolean; covers: Record<ProjectPath, string> }>();
 const { locale, t } = useLocale(props.initialLocale);
 const initialIntro = getIntro();
-const isIntroPlaying = ref(initialIntro.playing);
+const introPlaying = ref(initialIntro.playing);
 const introStage = ref(initialIntro.stage);
 const cursor = ref(0);
 // Keep the center DOM node captured by the browser while restoring the cursor after hydration.
@@ -82,12 +82,12 @@ let magnetResumeMs = 0;
 let magnetResumeTimer = 0;
 let routeTimer = 0;
 const events = new AbortController();
-const dragPointer = { id: null as number | null, x: 0, y: 0, isCaptured: false, hasAdvanced: false };
+const drag = { id: null as number | null, x: 0, y: 0, isCaptured: false, hasAdvanced: false };
 // A browser may dispatch click after pointerup, once resetDrag has already run.
 let suppressClick = false;
 
 function canInteract() {
-  return isMounted.value && !isIntroPlaying.value && routePhase.value === 'home' && isHomePath(location.pathname);
+  return isMounted.value && !introPlaying.value && routePhase.value === 'home' && isHomePath(location.pathname);
 }
 
 function routeSeconds() {
@@ -187,8 +187,8 @@ function syncMagnet() {
   const canUseMagnet = canInteract() && !isMobile.value && !isDragging.value && performance.now() >= magnetResumeMs;
   cardMotions.forEach((motion, key) => {
     const shouldEnableMagnet = canUseMagnet && key === cursor.value;
-    if (motion.isMagnetEnabled && !shouldEnableMagnet) releaseMagnet(motion, true);
-    motion.isMagnetEnabled = shouldEnableMagnet;
+    if (motion.magnetEnabled && !shouldEnableMagnet) releaseMagnet(motion, true);
+    motion.magnetEnabled = shouldEnableMagnet;
   });
   scheduleFrame();
 }
@@ -196,11 +196,11 @@ function syncMagnet() {
 function onMouseMove(event: MouseEvent) {
   const motion = cardMotions.get(cursor.value);
   const magnet = motion?.elements?.magnet;
-  if (!motion?.isMagnetEnabled || !magnet) return;
+  if (!motion?.magnetEnabled || !magnet) return;
 
   // Measure the rendered position so the offset includes the current animation.
   const bounds = magnet.getBoundingClientRect();
-  const target = getCardMagneticTarget(event.clientX - bounds.left - bounds.width / 2, event.clientY - bounds.top - bounds.height / 2);
+  const target = cardMagnet(event.clientX - bounds.left - bounds.width / 2, event.clientY - bounds.top - bounds.height / 2);
   if (target) {
     motion.magnetX.spring(target.x, CARD_MAGNET.spring, true);
     motion.magnetY.spring(target.y, CARD_MAGNET.spring, true);
@@ -257,7 +257,7 @@ function syncCards(motionMode?: 'tween' | 'snap') {
     if (!motion) {
       const isActiveCard = offset === 0;
       const isAbout = routePhase.value === 'about';
-      const isIntro = isIntroPlaying.value;
+      const isIntro = introPlaying.value;
       let startY = Math.sign(offset) * viewHeight * .6;
       if (isAbout) startY = target.y;
       else if (isIntro) startY = (offset <= 0 ? -1 : 1) * viewHeight * .92;
@@ -269,12 +269,12 @@ function syncCards(motionMode?: 'tween' | 'snap') {
         opacity: new MotionValue(isActiveCard && !isIntro ? 1 : 0),
         magnetX: new MotionValue(0),
         magnetY: new MotionValue(0),
-        isMagnetEnabled: false,
+        magnetEnabled: false,
         inMagnetRange: false,
       };
       cardMotions.set(key, motion);
     }
-    if (isIntroPlaying.value) return;
+    if (introPlaying.value) return;
     if (shouldSnap) {
       motion.x.set(target.x);
       motion.y.set(target.y);
@@ -325,8 +325,8 @@ function animateIntroStage(stage: IntroState['stage']) {
 
 function syncIntro(snapshot: IntroState) {
   if (routePhase.value !== 'home' && snapshot.playing) return;
-  const wasPlaying = isIntroPlaying.value;
-  isIntroPlaying.value = snapshot.playing;
+  const wasPlaying = introPlaying.value;
+  introPlaying.value = snapshot.playing;
   introStage.value = snapshot.stage;
   if (snapshot.playing) {
     animateIntroStage(snapshot.stage);
@@ -342,31 +342,31 @@ function syncIntro(snapshot: IntroState) {
 }
 
 function resetDrag() {
-  dragPointer.id = null;
-  dragPointer.isCaptured = false;
-  dragPointer.hasAdvanced = false;
+  drag.id = null;
+  drag.isCaptured = false;
+  drag.hasAdvanced = false;
   isDragging.value = false;
 }
 
 function syncRoute(pathname: string) {
   if (!isMounted.value) return;
-  const isGoingToAbout = isAboutPath(pathname);
-  if ((!isGoingToAbout && !isHomePath(pathname)) || isGoingToAbout === isAboutRoute.value) return;
+  const toAbout = isAboutPath(pathname);
+  if ((!toAbout && !isHomePath(pathname)) || toAbout === isAboutRoute.value) return;
 
   window.clearTimeout(routeTimer);
-  routePhase.value = isGoingToAbout ? 'exiting-about' : 'returning-home';
-  isIntroPlaying.value = false;
+  routePhase.value = toAbout ? 'exiting-about' : 'returning-home';
+  introPlaying.value = false;
   introStage.value = INTRO_STAGE.indicators;
   resetDrag();
 
   const durationSeconds = matchMedia(REDUCED_MOTION_QUERY).matches ? 0 : routeSeconds();
-  if (!isGoingToAbout) deferMagnetAfterReturn();
+  if (!toAbout) deferMagnetAfterReturn();
   maskOffset.tween(0, durationSeconds);
   maskOpacity.tween(1, durationSeconds);
   syncCards();
 
   routeTimer = window.setTimeout(() => {
-    routePhase.value = isGoingToAbout ? 'about' : 'home';
+    routePhase.value = toAbout ? 'about' : 'home';
     syncMagnet();
   }, durationSeconds * 1000 + ROUTE_SETTLE_DELAY_MS);
 }
@@ -389,52 +389,52 @@ function advanceDrag(deltaY: number) {
   const nowMs = performance.now();
   if (nowMs - lastDragMs < DRAG_REPEAT_DELAY_MS) return;
   advance(deltaY > 0 ? -1 : 1, true);
-  dragPointer.hasAdvanced = true;
+  drag.hasAdvanced = true;
   lastDragMs = nowMs;
 }
 
 function onPointerDown(event: PointerEvent) {
   if (!canInteract() || (event.pointerType === 'mouse' && event.button !== 0)) return;
   suppressClick = false;
-  dragPointer.id = event.pointerId;
-  dragPointer.x = event.clientX;
-  dragPointer.y = event.clientY;
-  dragPointer.isCaptured = false;
-  dragPointer.hasAdvanced = false;
+  drag.id = event.pointerId;
+  drag.x = event.clientX;
+  drag.y = event.clientY;
+  drag.isCaptured = false;
+  drag.hasAdvanced = false;
 }
 
 function verticalDrag(event: PointerEvent, thresholdPx: number) {
-  const deltaY = event.clientY - dragPointer.y;
-  const deltaX = event.clientX - dragPointer.x;
+  const deltaY = event.clientY - drag.y;
+  const deltaX = event.clientX - drag.x;
   return Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaY) >= thresholdPx ? deltaY : null;
 }
 
 function onPointerMove(event: PointerEvent) {
-  if (!canInteract() || dragPointer.id !== event.pointerId) return;
-  if (Math.hypot(event.clientX - dragPointer.x, event.clientY - dragPointer.y) > 9) suppressClick = true;
+  if (!canInteract() || drag.id !== event.pointerId) return;
+  if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 9) suppressClick = true;
   const deltaY = verticalDrag(event, DRAG_MOVE_THRESHOLD_PX);
   if (deltaY === null) return;
 
-  if (!dragPointer.isCaptured) {
+  if (!drag.isCaptured) {
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    dragPointer.isCaptured = true;
+    drag.isCaptured = true;
     isDragging.value = true;
   }
   event.preventDefault();
   advanceDrag(deltaY);
-  dragPointer.x = event.clientX;
-  dragPointer.y = event.clientY;
+  drag.x = event.clientX;
+  drag.y = event.clientY;
 }
 
 function onPointerEnd(event: PointerEvent) {
-  if (dragPointer.id !== event.pointerId) return;
+  if (drag.id !== event.pointerId) return;
   const target = event.currentTarget as HTMLElement;
-  if (dragPointer.isCaptured && target.hasPointerCapture(event.pointerId)) target.releasePointerCapture(event.pointerId);
-  if (canInteract() && !dragPointer.hasAdvanced) {
+  if (drag.isCaptured && target.hasPointerCapture(event.pointerId)) target.releasePointerCapture(event.pointerId);
+  if (canInteract() && !drag.hasAdvanced) {
     const deltaY = verticalDrag(event, DRAG_END_THRESHOLD_PX);
     if (deltaY !== null) advanceDrag(deltaY);
   }
-  suppressClick ||= dragPointer.hasAdvanced || event.type === 'pointercancel';
+  suppressClick ||= drag.hasAdvanced || event.type === 'pointercancel';
   resetDrag();
 }
 
@@ -460,14 +460,14 @@ function onKeyDown(event: KeyboardEvent) {
     if (nowMs - lastKeyMs < KEY_REPEAT_DELAY_MS) return;
     lastKeyMs = nowMs;
   }
-  const focusedCard = document.activeElement?.matches('.project-card .card-magnet');
+  const keepFocus = document.activeElement?.matches('.project-card .card-magnet');
   advance(event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? 1 : -1);
-  if (focusedCard) nextTick(() => document.querySelector<HTMLElement>('.project-card.current .card-magnet')?.focus({ preventScroll: true }));
+  if (keepFocus) nextTick(() => document.querySelector<HTMLElement>('.project-card.current .card-magnet')?.focus({ preventScroll: true }));
 }
 
 function measureViewport() {
   viewHeight = window.innerHeight;
-  isMobile.value = matchMedia(MOBILE_VIEWPORT_QUERY).matches;
+  isMobile.value = matchMedia(MOBILE_QUERY).matches;
 }
 
 function onResize() {
@@ -479,7 +479,7 @@ watch(cursor, value => {
   savedCursor = value;
   syncCards();
 }, { flush: 'sync' });
-watch([isMobile, isIntroPlaying, isDragging], syncMagnet, { flush: 'sync' });
+watch([isMobile, introPlaying, isDragging], syncMagnet, { flush: 'sync' });
 
 onMounted(() => {
   measureViewport();
@@ -491,16 +491,16 @@ onMounted(() => {
     savedCursor = initialCursor;
   }
   const snapshot = getIntro();
-  isIntroPlaying.value = snapshot.playing;
+  introPlaying.value = snapshot.playing;
   introStage.value = snapshot.stage;
   if (isAboutPath(location.pathname)) {
     routePhase.value = 'about';
-    isIntroPlaying.value = false;
+    introPlaying.value = false;
     introStage.value = INTRO_STAGE.indicators;
   }
   isMounted.value = true;
-  maskOffset.set(isIntroPlaying.value ? viewHeight * .6 : 0);
-  maskOpacity.set(isIntroPlaying.value ? 0 : 1);
+  maskOffset.set(introPlaying.value ? viewHeight * .6 : 0);
+  maskOpacity.set(introPlaying.value ? 0 : 1);
   syncCards(returnIndex >= 0 ? 'snap' : savedCursor === undefined ? undefined : 'tween');
 
   const { signal } = events;
@@ -527,7 +527,7 @@ onUnmounted(() => {
     class="project-slider"
     :aria-label="t('栏目轮播')"
     :data-route-phase="routePhase"
-    :data-stack-pending="isIntroPlaying && introStage < INTRO_STAGE.stack ? '' : undefined"
+    :data-stack-pending="introPlaying && introStage < INTRO_STAGE.stack ? '' : undefined"
     :aria-hidden="isAboutRoute"
   >
     <div
@@ -551,7 +551,7 @@ onUnmounted(() => {
           :href="card.offset === 0 && !isAboutRoute ? localPath(card.project.path, locale) : undefined"
           :aria-label="t(card.project.title)"
           :aria-hidden="card.offset !== 0"
-          :tabindex="isMounted && card.offset === 0 && !isIntroPlaying && !isAboutRoute ? 0 : -1"
+          :tabindex="isMounted && card.offset === 0 && !introPlaying && !isAboutRoute ? 0 : -1"
           draggable="false"
           @click="onCardClick"
         >
@@ -561,7 +561,7 @@ onUnmounted(() => {
                 v-if="routePhase !== 'about'"
                 :path="card.project.path"
                 :src="covers[card.project.path]"
-                :playing="isMounted && card.offset === 0 && !isIntroPlaying && routePhase === 'home'"
+                :playing="isMounted && card.offset === 0 && !introPlaying && routePhase === 'home'"
               />
             </div>
             <div class="card-copy"><strong>{{ t(card.project.title) }}</strong></div>

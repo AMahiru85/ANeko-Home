@@ -2,12 +2,12 @@
 import { ref } from 'vue';
 import { useButtonMagnet } from './button-motion';
 
-const buttonContainer = ref<HTMLElement | null>(null);
-const { x, y } = useButtonMagnet(buttonContainer);
+const button = ref<HTMLElement | null>(null);
+const { x, y } = useButtonMagnet(button);
 </script>
 
 <template>
-  <div ref="buttonContainer" class="button-magnet" :style="{ transform: `translate(${x}px, ${y}px)` }">
+  <div ref="button" class="button-magnet" :style="{ transform: `translate(${x}px, ${y}px)` }">
     <slot />
   </div>
 </template>

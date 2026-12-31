@@ -1,6 +1,6 @@
 import { onMounted, onUnmounted, ref, type Ref } from 'vue';
-import { MOBILE_VIEWPORT_QUERY, REDUCED_MOTION_QUERY } from '../../lib/media-queries';
-import { sampleSpring, type SpringParameters } from '../../lib/spring';
+import { MOBILE_QUERY, REDUCED_MOTION_QUERY } from '../../lib/media-queries';
+import { sampleSpring, springMoving, type SpringConfig } from '../../lib/spring';
 
 class ButtonMotionValue {
   private value: number;
@@ -25,7 +25,7 @@ class ButtonMotionValue {
     this.frameId = 0;
   }
 
-  spring(target: number, config: SpringParameters, delaySeconds = 0, onFinish?: () => void) {
+  spring(target: number, config: SpringConfig, delaySeconds = 0, onFinish?: () => void) {
     if (matchMedia(REDUCED_MOTION_QUERY).matches) {
       this.set(target);
       onFinish?.();
@@ -36,7 +36,7 @@ class ButtonMotionValue {
     const initialVelocity = this.velocity;
     const generation = this.generation;
     const startTime = performance.now() + delaySeconds * 1000;
-    const hasSmallDisplacement = Math.abs(target - initial) < 5;
+    const fine = Math.abs(target - initial) < 5;
     const step = (now: number) => {
       if (generation !== this.generation) return;
       const elapsedSeconds = (now - startTime) / 1000;
@@ -45,12 +45,11 @@ class ButtonMotionValue {
         return;
       }
       this.value = sampleSpring(elapsedSeconds, initial, target, initialVelocity, config);
-      const previousSampleTime = Math.max(0, elapsedSeconds - .005);
-      this.velocity = elapsedSeconds > previousSampleTime
-        ? (this.value - sampleSpring(previousSampleTime, initial, target, initialVelocity, config)) / (elapsedSeconds - previousSampleTime)
+      const previousSample = Math.max(0, elapsedSeconds - .005);
+      this.velocity = elapsedSeconds > previousSample
+        ? (this.value - sampleSpring(previousSample, initial, target, initialVelocity, config)) / (elapsedSeconds - previousSample)
         : initialVelocity;
-      const isMoving = Math.abs(this.velocity) > (hasSmallDisplacement ? .01 : 2)
-        || Math.abs(target - this.value) > (hasSmallDisplacement ? .005 : .5);
+      const isMoving = springMoving(target - this.value, this.velocity, fine);
       this.update(this.value);
       if (isMoving) {
         this.frameId = requestAnimationFrame(step);
@@ -88,7 +87,7 @@ export function useButtonMagnet(element: Ref<HTMLElement | null>) {
     y.motion.spring(0, MAGNET_RELEASE_SPRING);
   }
   function onMouseMove(event: MouseEvent) {
-    if (matchMedia(MOBILE_VIEWPORT_QUERY).matches) {
+    if (matchMedia(MOBILE_QUERY).matches) {
       reset();
       return;
     }

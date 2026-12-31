@@ -41,6 +41,7 @@ label:focus-within, textarea:focus { outline: 1px solid var(--secondary); }
 .message[aria-current=true] { background: var(--selection); }
 .mailbox .message:focus-visible { outline-offset: -2px; }
 .byline { gap: 7px; font-size: 14px; }
+.mailbox :is(.byline, header) b { font-family: var(--font-text); font-weight: 600; }
 .byline i { width: 7px; height: 7px; border-radius: 50%; background: #587da7; }
 time { margin-left: auto; white-space: nowrap; }
 .excerpt { color: var(--secondary); font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

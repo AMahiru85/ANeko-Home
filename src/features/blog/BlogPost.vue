@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { Locale } from '../../lib/locale';
+import type { Locale } from '../../navigation/paths';
 import { useLocale } from '../../lib/i18n';
-import { api, usePageData } from '../../lib/api';
+import { api, useResource } from '../../lib/api';
 import ArticleBody from './ArticleBody.vue';
 import RequestState from '../../components/RequestState.vue';
 
 const props = defineProps<{ initialLocale: Locale }>();
 const { locale, t } = useLocale(props.initialLocale);
-const { data: post, error, reload } = usePageData(signal => {
+const { data: post, error, reload } = useResource(signal => {
   const slug = new URLSearchParams(location.search).get('slug') ?? '';
   return api.article(slug, locale.value, signal);
 });

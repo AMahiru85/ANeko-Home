@@ -3,7 +3,7 @@ import { Check, ExternalLink, Share2 } from '@lucide/vue';
 import { onScopeDispose, ref } from 'vue';
 import { photoLink } from './gallery';
 import { translator } from '../../lib/i18n';
-import type { Locale } from '../../lib/locale';
+import type { Locale } from '../../navigation/paths';
 
 const props = defineProps<{ picture: { src: string; title: string }; locale: Locale }>();
 const t = translator(() => props.locale);

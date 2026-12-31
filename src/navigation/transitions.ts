@@ -1,10 +1,10 @@
 import type { TransitionBeforePreparationEvent, TransitionBeforeSwapEvent } from 'astro:transitions/client';
-import { projectIndex } from '../data/projects';
-import { DEFAULT_LOCALE, isAboutPath, isHomePath, localeFromPath, localPath } from './locale';
+import { DEFAULT_LOCALE, isAboutPath, localPath, transitionFor, type Transition } from './paths';
 import { startAboutExit, type AboutExit } from '../features/about/exit';
-import { loadWarmAuthorRoute, warmAuthorRoute } from '../features/author/route-preload';
+import { captureAboutScroll, restoreAboutScroll, HEADER_BOTTOM } from '../features/about/scroll';
+import { applyPreload, preloadAuthorRoute } from './preload';
 import { captureAuthor } from '../features/author/transition';
-import { MOBILE_VIEWPORT_QUERY, REDUCED_MOTION_QUERY } from './media-queries';
+import { MOBILE_QUERY, REDUCED_MOTION_QUERY } from '../lib/media-queries';
 
 const AUTHOR_ROUTE_EVENT = 'aneko:author-route';
 type AuthorRoute = { pathname: string; preparing: boolean };
@@ -53,66 +53,16 @@ export function bindPage(
 }
 
 let installed = false;
-type Transition = 'home-about' | 'about-home' | 'language' | 'section-open' | 'section-close' | 'section-next' | 'section-prev';
-type AboutScroll = { left: number; top: number; anchorIndex: number; anchorTop: number; atBottom: boolean };
-const ABOUT_SCROLL_ANCHORS = '[data-about-rich-text], [data-about-scroll-anchor], .github-widget, [data-about-globe]';
 const DURATION_PROP = '--route-transition-duration';
-const HEADER_BOTTOM_PROP = '--about-header-bottom';
 const ROUTE_CLEANUP_DELAY_MS = 80;
 
-function scrollAnchors(page: HTMLElement) {
-  return page.querySelectorAll<HTMLElement>(ABOUT_SCROLL_ANCHORS);
-}
-
-function captureAboutScroll(page: HTMLElement): AboutScroll {
-  const top = scrollY;
-  const maxScroll = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-  let anchorIndex = -1;
-  let anchorTop = Infinity;
-  if (top > 0) {
-    scrollAnchors(page).forEach((anchor, index) => {
-      if (getComputedStyle(anchor).position === 'fixed') return;
-      const bounds = anchor.getBoundingClientRect();
-      if (Math.abs(bounds.top) >= Math.abs(anchorTop)) return;
-      anchorIndex = index;
-      anchorTop = bounds.top;
-    });
-  }
-  return { left: scrollX, top, anchorIndex, anchorTop, atBottom: top > 0 && maxScroll - top <= 1 };
-}
-
-function restoreAboutScroll(page: HTMLElement, position: AboutScroll) {
-  const anchor = scrollAnchors(page)[position.anchorIndex];
-  const top = position.atBottom
-    ? document.documentElement.scrollHeight
-    : anchor ? scrollY + anchor.getBoundingClientRect().top - position.anchorTop : position.top;
-  window.scrollTo({ left: position.left, top, behavior: 'instant' });
-}
-
-function durationMs(transition: Transition) {
+function duration(transition: Transition) {
   if (matchMedia(REDUCED_MOTION_QUERY).matches) return 0;
   if (transition === 'language') return 220;
-  const mobile = matchMedia(MOBILE_VIEWPORT_QUERY).matches;
+  const mobile = matchMedia(MOBILE_QUERY).matches;
   if (transition === 'section-open' || transition === 'section-close') return mobile ? 490 : 620;
   if (transition === 'section-next' || transition === 'section-prev') return mobile ? 340 : 420;
   return mobile ? 800 : 1200;
-}
-
-function routeTransition(fromPath: string, toPath: string): Transition | undefined {
-  if (isHomePath(fromPath) && isAboutPath(toPath)) return 'home-about';
-  if (isAboutPath(fromPath) && isHomePath(toPath)) return 'about-home';
-  const from = localPath(fromPath, DEFAULT_LOCALE);
-  const to = localPath(toPath, DEFAULT_LOCALE);
-  if (from === to) return localeFromPath(fromPath) !== localeFromPath(toPath) ? 'language' : undefined;
-
-  const origin = projectIndex(from);
-  const destination = projectIndex(to);
-  if (from === '/' && destination >= 0) return 'section-open';
-  if (to === '/' && origin >= 0) return 'section-close';
-  if (origin >= 0 && origin === destination) {
-    // Article detail sits one step deeper than its archive.
-    return to.startsWith(from) ? 'section-next' : 'section-prev';
-  }
 }
 
 function syncAuthorRoute(pathname: string) {
@@ -133,13 +83,13 @@ export function installRouteMotion() {
   let sequence = 0;
   let aboutExit: AboutExit | undefined;
   let transitionDone: Promise<void> | undefined;
-  let aboutScroll: AboutScroll | undefined;
+  let aboutScroll: ReturnType<typeof captureAboutScroll> | undefined;
   let animateAuthor: ReturnType<typeof captureAuthor> | undefined;
   let displayedPath = location.pathname;
   let preparingRoute = false;
   const authorAnimations = new Set<Animation>();
   syncAuthorRoute(displayedPath);
-  if (document.readyState === 'complete') warmAuthorRoute();
+  if (document.readyState === 'complete') preloadAuthorRoute();
 
   function clearTransition() {
     clearTimeout(cleanupTimer);
@@ -162,10 +112,10 @@ export function installRouteMotion() {
     preparingRoute = true;
     transitionDone = undefined;
     animateAuthor = undefined;
-    const transition = routeTransition(from.pathname, to.pathname);
+    const transition = transitionFor(from.pathname, to.pathname);
     if (transition) {
       document.documentElement.dataset.routeTransition = transition;
-      document.documentElement.style.setProperty(DURATION_PROP, `${durationMs(transition)}ms`);
+      document.documentElement.style.setProperty(DURATION_PROP, `${duration(transition)}ms`);
     }
     function rollback() {
       if (navId !== sequence) return;
@@ -178,7 +128,7 @@ export function installRouteMotion() {
 
     signal.addEventListener('abort', rollback, { once: true });
     if (transition === 'home-about' || transition === 'about-home') {
-      if (transition === 'home-about' && durationMs(transition) > 0) notifyAuthorRoute(to.pathname, true);
+      if (transition === 'home-about' && duration(transition) > 0) notifyAuthorRoute(to.pathname, true);
       preparation.loader = async () => {
         if (transition === 'about-home') {
           aboutExit = startAboutExit(() => {
@@ -188,12 +138,12 @@ export function installRouteMotion() {
           });
         }
         try {
-          if (!(await loadWarmAuthorRoute(preparation)) && !signal.aborted) await loader();
+          if (!(await applyPreload(preparation)) && !signal.aborted) await loader();
         } catch (error) {
           rollback();
           throw error;
         }
-        if (!signal.aborted && (preparation.defaultPrevented || routeTransition(from.pathname, preparation.to.pathname) !== transition)) {
+        if (!signal.aborted && (preparation.defaultPrevented || transitionFor(from.pathname, preparation.to.pathname) !== transition)) {
           rollback();
         }
       };
@@ -203,49 +153,49 @@ export function installRouteMotion() {
   });
 
   document.addEventListener('astro:before-swap', event => {
-    const swapEvent = event as TransitionBeforeSwapEvent;
-    const destination = swapEvent.newDocument;
-    const destinationAbout = destination.querySelector<HTMLElement>('[data-about-page]');
+    const swap = event as TransitionBeforeSwapEvent;
+    const next = swap.newDocument;
+    const nextAbout = next.querySelector<HTMLElement>('[data-about-page]');
     const currentRoot = document.documentElement;
-    const destinationRoot = destination.documentElement;
+    const nextRoot = next.documentElement;
     const transition = currentRoot.dataset.routeTransition as Transition | undefined;
     if (transition === 'section-close') {
-      destination.body.dataset.returnSection = localPath(swapEvent.from.pathname, DEFAULT_LOCALE);
+      next.body.dataset.returnSection = localPath(swap.from.pathname, DEFAULT_LOCALE);
     }
     if (transition) {
-      destinationRoot.dataset.routeTransition = transition;
-      destinationRoot.style.setProperty(
+      nextRoot.dataset.routeTransition = transition;
+      nextRoot.style.setProperty(
         DURATION_PROP,
         currentRoot.style.getPropertyValue(DURATION_PROP),
       );
     }
     if (transition === 'home-about' || transition === 'about-home') {
-      if (durationMs(transition) > 0) animateAuthor = captureAuthor();
-      void swapEvent.viewTransition.ready.catch(() => {});
-      swapEvent.viewTransition.skipTransition();
+      if (duration(transition) > 0) animateAuthor = captureAuthor();
+      void swap.viewTransition.ready.catch(() => {});
+      swap.viewTransition.skipTransition();
     } else if (transition) {
-      transitionDone = swapEvent.viewTransition.finished;
+      transitionDone = swap.viewTransition.finished;
     }
     if (transition === 'home-about' || transition === 'language') {
-      destination.querySelector('[data-about-reveal-pending]')?.removeAttribute('data-about-reveal-pending');
+      next.querySelector('[data-about-reveal-pending]')?.removeAttribute('data-about-reveal-pending');
     }
     if (transition === 'language') {
       const sourceAbout = document.querySelector<HTMLElement>('[data-about-page]');
-      if (sourceAbout && destinationAbout && swapEvent.navigationType !== 'traverse') {
+      if (sourceAbout && nextAbout && swap.navigationType !== 'traverse') {
         aboutScroll = captureAboutScroll(sourceAbout);
         // Keep the content offset stable until the destination measures its header.
-        const headerBottom = sourceAbout.style.getPropertyValue(HEADER_BOTTOM_PROP);
-        if (headerBottom) destinationAbout.style.setProperty(HEADER_BOTTOM_PROP, headerBottom);
+        const headerBottom = sourceAbout.style.getPropertyValue(HEADER_BOTTOM);
+        if (headerBottom) nextAbout.style.setProperty(HEADER_BOTTOM, headerBottom);
       }
     }
-    destinationRoot.dataset.authorRoute = destinationAbout ? 'about' : 'home';
+    nextRoot.dataset.authorRoute = nextAbout ? 'about' : 'home';
     if (aboutExit) {
       const exit = aboutExit;
       exit.beforeSwap();
       const navId = sequence;
-      const originalSwap = swapEvent.swap;
+      const originalSwap = swap.swap;
       // Astro invokes swap synchronously and does not await an async override.
-      swapEvent.swap = () => {
+      swap.swap = () => {
         originalSwap();
         if (navId === sequence) exit.afterSwap();
       };
@@ -255,7 +205,7 @@ export function installRouteMotion() {
   document.addEventListener('astro:page-load', () => {
     if (preparingRoute) return;
     syncAuthorRoute(location.pathname);
-    warmAuthorRoute();
+    preloadAuthorRoute();
     const navId = sequence;
     const transition = document.documentElement.dataset.routeTransition as Transition | undefined;
     if (!transition || transition === 'about-home') return;
@@ -265,7 +215,7 @@ export function installRouteMotion() {
       return;
     }
     clearTimeout(cleanupTimer);
-    cleanupTimer = window.setTimeout(cleanup, durationMs(transition) + ROUTE_CLEANUP_DELAY_MS);
+    cleanupTimer = window.setTimeout(cleanup, duration(transition) + ROUTE_CLEANUP_DELAY_MS);
   });
 
   document.addEventListener('astro:after-swap', () => {

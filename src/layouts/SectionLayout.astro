@@ -1,13 +1,12 @@
 ---
 import { ArrowLeft } from '@lucide/vue';
 import SiteLayout from './SiteLayout.astro';
-import { translator } from '../lib/i18n';
-import { localeFromPath, localPath } from '../lib/locale';
+import { pageText } from '../lib/i18n';
+import { localPath } from '../navigation/paths';
 
 interface Props { title: string; noindex?: boolean }
 const { title, noindex } = Astro.props;
-const locale = localeFromPath(Astro.url.pathname);
-const t = translator(locale);
+const { locale, t } = pageText(Astro.url.pathname);
 ---
 
 <SiteLayout title={`${t(title)} · ANeko`} noindex={noindex}>

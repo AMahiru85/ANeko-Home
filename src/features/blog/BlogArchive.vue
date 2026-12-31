@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useLocale } from '../../lib/i18n';
-import { localPath, type Locale } from '../../lib/locale';
-import { api, usePageData, type PostSummary } from '../../lib/api';
+import { localPath, type Locale } from '../../navigation/paths';
+import { api, useResource, type PostSummary } from '../../lib/api';
 import RequestState from '../../components/RequestState.vue';
 
 const props = defineProps<{ initialLocale: Locale }>();
 const { locale, t } = useLocale(props.initialLocale);
-const { data: posts, error, reload } = usePageData(signal => api.posts(locale.value, signal));
+const { data: posts, error, reload } = useResource(signal => api.posts(locale.value, signal));
 const shortDate = new Intl.DateTimeFormat('en-US', { month: '2-digit', day: '2-digit', timeZone: 'UTC' });
 const years = computed(() => {
   const groups = new Map<number, PostSummary[]>();

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { translator } from '../lib/i18n';
-import type { Locale } from '../lib/locale';
+import type { Locale } from '../navigation/paths';
 
 const props = defineProps<{
   title: string;

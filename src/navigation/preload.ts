@@ -1,12 +1,12 @@
 import type { TransitionBeforePreparationEvent } from 'astro:transitions/client';
-import { isAboutPath, isHomePath, localeFromPath, localPath } from '../../lib/locale';
+import { isAboutPath, isHomePath, pathLocale, localPath } from './paths';
 
 const STYLESHEET = 'link[rel="stylesheet"][href]';
 const MAX_AGE_MS = 60_000;
 const pages = new Map<string, { expires: number; ready: Promise<Document | undefined> }>();
 const styleLoads = new WeakMap<HTMLLinkElement, Promise<boolean>>();
 
-function readPage(path: string) {
+function fetchPage(path: string) {
   const cached = pages.get(path);
   if (cached && cached.expires > Date.now()) return cached.ready;
 
@@ -28,7 +28,7 @@ function readPage(path: string) {
   return ready;
 }
 
-async function preloadStyles(page: Document, path: string) {
+async function loadStyles(page: Document, path: string) {
   const present = [...document.head.querySelectorAll<HTMLLinkElement>(STYLESHEET)];
   const preloads = [...document.head.querySelectorAll<HTMLLinkElement>('link[data-author-style]')];
   const base = new URL(path, location.origin);
@@ -60,25 +60,25 @@ async function preloadStyles(page: Document, path: string) {
   return ready.every(Boolean);
 }
 
-export function warmAuthorRoute() {
+export function preloadAuthorRoute() {
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
   if (import.meta.env.DEV || connection?.saveData) return;
   const source = location.pathname;
   const target = isHomePath(source) ? '/about' : isAboutPath(source) ? '/' : undefined;
   if (!target) return;
-  const path = localPath(target, localeFromPath(source));
+  const path = localPath(target, pathLocale(source));
 
   const warm = async () => {
     if (location.pathname !== source || document.hidden) return;
-    const page = await readPage(path);
-    if (page && location.pathname === source) await preloadStyles(page, path);
+    const page = await fetchPage(path);
+    if (page && location.pathname === source) await loadStyles(page, path);
   };
   const schedule = () => { void warm().catch(() => {}); };
   if (window.requestIdleCallback) window.requestIdleCallback(schedule);
   else window.setTimeout(schedule, 0);
 }
 
-export async function loadWarmAuthorRoute(event: TransitionBeforePreparationEvent) {
+export async function applyPreload(event: TransitionBeforePreparationEvent) {
   const { to, signal } = event;
   const cached = pages.get(to.pathname);
   if (signal.aborted || to.search || event.formData || !cached || cached.expires <= Date.now()) return false;
@@ -88,10 +88,10 @@ export async function loadWarmAuthorRoute(event: TransitionBeforePreparationEven
     const aborted = new Promise<undefined>(resolve => {
       signal.addEventListener('abort', () => resolve(undefined), { once: true, signal: listener.signal });
     });
-    const prepared = cached.ready.then(async page => {
-      if (page && !signal.aborted && await preloadStyles(page, to.pathname)) return page;
+    const pending = cached.ready.then(async page => {
+      if (page && !signal.aborted && await loadStyles(page, to.pathname)) return page;
     });
-    const page = await Promise.race([prepared, aborted]);
+    const page = await Promise.race([pending, aborted]);
     if (!page || signal.aborted) return false;
     // Astro mutates the incoming document when transferring persisted elements.
     event.newDocument = page.cloneNode(true) as Document;

@@ -4,10 +4,10 @@ const orbitState = { angle: 0, elapsedSeconds: 0, bank: 0, globeRotation: 2.2 };
 <script setup lang="ts">
 import * as THREE from 'three';
 import { onMounted, onUnmounted, ref } from 'vue';
-import { onAuthorRoute } from '../../lib/route-motion';
+import { onAuthorRoute } from '../../navigation/transitions';
 import { useLocale } from '../../lib/i18n';
-import { isAboutPath, type Locale } from '../../lib/locale';
-import { MOBILE_VIEWPORT_QUERY, REDUCED_MOTION_QUERY } from '../../lib/media-queries';
+import { isAboutPath, type Locale } from '../../navigation/paths';
+import { MOBILE_QUERY, REDUCED_MOTION_QUERY } from '../../lib/media-queries';
 import { loadPlane } from './plane';
 
 const ORBIT_RADIUS = 1.3;
@@ -112,7 +112,7 @@ onMounted(async () => {
   const pointerOffset = { x: 0, y: 0 };
   const magnet = { x: 0, y: 0, velocityX: 0, velocityY: 0 };
   const reduceMotion = matchMedia(REDUCED_MOTION_QUERY).matches;
-  const isMobile = matchMedia(MOBILE_VIEWPORT_QUERY).matches;
+  const isMobile = matchMedia(MOBILE_QUERY).matches;
   let frameId = 0;
   let lastFrameAt = performance.now();
   let scrollBoost = 0;

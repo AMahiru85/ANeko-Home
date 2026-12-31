@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { ChevronLeft, ChevronRight, Download, File, FileImage, Folder } from '@lucide/vue';
-import { api, usePageData, type DriveFile } from '../../lib/api';
+import { api, useResource, type DriveFile } from '../../lib/api';
 import { horizontalSwipe } from '../../lib/horizontal-swipe';
 import { PROJECT } from '../../data/projects';
 import { useLocale } from '../../lib/i18n';
-import type { Locale } from '../../lib/locale';
+import type { Locale } from '../../navigation/paths';
 import PictureViewer from '../../components/PictureViewer.vue';
 import RequestState from '../../components/RequestState.vue';
 import SectionHeading from '../../components/SectionHeading.vue';
 
 const props = defineProps<{ initialLocale: Locale }>();
 const { locale, t } = useLocale(props.initialLocale);
-const { data, error, reload } = usePageData(signal => api.drive(locale.value, signal));
+const { data, error, reload } = useResource(signal => api.drive(locale.value, signal));
 const viewer = ref<InstanceType<typeof PictureViewer>>();
 const index = ref(0);
 const direction = ref('forward');

@@ -1,4 +1,4 @@
-import { MOBILE_VIEWPORT_QUERY } from '../../lib/media-queries';
+import { MOBILE_QUERY } from '../../lib/media-queries';
 
 type Target = {
   selector: string;
@@ -74,13 +74,13 @@ function animateHeadingExit(copy: HTMLElement, bounds: DOMRect, opacity: string)
 }
 
 export function captureAuthor() {
-  const isMobile = matchMedia(MOBILE_VIEWPORT_QUERY).matches;
+  const isMobile = matchMedia(MOBILE_QUERY).matches;
   const headingTargets = isMobile ? [MOBILE_HEADING_TARGET] : DESKTOP_HEADINGS;
   const targets = [...headingTargets, ...CONTROL_TARGETS];
   const originMeasurements = targets.map(measureTarget);
-  const mobileOrigin = isMobile ? originMeasurements[0] : undefined;
+  const mobileHeading = isMobile ? originMeasurements[0] : undefined;
   // The persisted heading is hidden on mobile Home, so keep a visual copy for its exit.
-  const exitingHeading = mobileOrigin?.isVisible ? cloneMobileHeading(mobileOrigin.element) : undefined;
+  const headingCopy = mobileHeading?.isVisible ? cloneMobileHeading(mobileHeading.element) : undefined;
   return () => {
     // Measure the destination after Astro restores the destination scroll position.
     const destinationMeasurements = targets.map(measureTarget);
@@ -88,8 +88,8 @@ export function captureAuthor() {
       const origin = originMeasurements[index];
       const isMobileHeading = targets[index] === MOBILE_HEADING_TARGET;
       if (!destination?.isVisible) {
-        if (isMobileHeading && exitingHeading && mobileOrigin) {
-          return [animateHeadingExit(exitingHeading, mobileOrigin.bounds, mobileOrigin.opacity)];
+        if (isMobileHeading && headingCopy && mobileHeading) {
+          return [animateHeadingExit(headingCopy, mobileHeading.bounds, mobileHeading.opacity)];
         }
         return [];
       }

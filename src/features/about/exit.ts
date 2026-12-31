@@ -1,4 +1,4 @@
-import { MOBILE_VIEWPORT_QUERY, REDUCED_MOTION_QUERY } from '../../lib/media-queries';
+import { MOBILE_QUERY, REDUCED_MOTION_QUERY } from '../../lib/media-queries';
 
 type InlineStyleSnapshot = [property: string, value: string, priority: string][];
 type ElementStyleSnapshot = { element: HTMLElement; styleAttribute: string | null };
@@ -63,7 +63,7 @@ export function startAboutExit(onComplete: () => void): AboutExit {
   const pageAriaHidden = page?.getAttribute('aria-hidden') ?? null;
   const canvasStyles = globeCanvas ? captureInlineStyles(globeCanvas, ['opacity', 'scale', 'transition', 'will-change']) : [];
   const prefersReducedMotion = matchMedia(REDUCED_MOTION_QUERY).matches;
-  const isDesktop = !matchMedia(MOBILE_VIEWPORT_QUERY).matches;
+  const isDesktop = !matchMedia(MOBILE_QUERY).matches;
   let contentAnimation: Animation | undefined;
   let globeBounds: DOMRect | undefined;
   let globeAnimation: Animation | undefined;

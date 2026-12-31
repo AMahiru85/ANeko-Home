@@ -9,7 +9,7 @@ const FLIGHT_SETTINGS = {
 const SCROLL_SENSITIVITY = .0115;
 const SCROLL_DAMPING = 7;
 const AUTO_SCROLL_SPEED = 1.4;
-const DESTINATION_SWAY_DURATION_SECONDS = 4.1;
+const SWAY_SECONDS = 4.1;
 const MAX_FRAME_SECONDS = .05;
 
 export const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -72,9 +72,9 @@ export class FlightMotion {
   private swayX = 0;
   private swayBank = 0;
   private swaySize = 1;
-  private destinationIndex = -1;
-  private destinationSwayAt = -100;
-  private lastDestinationChangeTime = -100;
+  private destination = -1;
+  private swayStart = -100;
+  private lastChange = -100;
 
   setPointer(x: number, y: number) {
     this.pointerX = x;
@@ -87,19 +87,19 @@ export class FlightMotion {
   }
 
   changeDestination(index: number) {
-    if (index === this.destinationIndex) return;
-    if (this.destinationIndex !== -1 && this.elapsedSeconds - this.lastDestinationChangeTime > DESTINATION_SWAY_DURATION_SECONDS) {
-      this.destinationSwayAt = this.elapsedSeconds + .42;
-      this.lastDestinationChangeTime = this.elapsedSeconds;
+    if (index === this.destination) return;
+    if (this.destination !== -1 && this.elapsedSeconds - this.lastChange > SWAY_SECONDS) {
+      this.swayStart = this.elapsedSeconds + .42;
+      this.lastChange = this.elapsedSeconds;
     }
-    this.destinationIndex = index;
+    this.destination = index;
   }
 
   resetEntry() {
     this.elapsedSeconds = 0;
   }
 
-  step(frameSeconds: number, viewportWidth: number, viewportHeight: number, isMobile: boolean, reduceMotion: boolean) {
+  step(frameSeconds: number, width: number, height: number, isMobile: boolean, reduceMotion: boolean) {
     const deltaSeconds = clamp(frameSeconds, 0, MAX_FRAME_SECONDS);
     this.elapsedSeconds += deltaSeconds;
     if (!reduceMotion) this.scrollTarget += AUTO_SCROLL_SPEED * deltaSeconds * this.scrollDirection;
@@ -108,8 +108,8 @@ export class FlightMotion {
     const scrollVelocity = deltaSeconds ? (this.scrollPosition - previousScroll) / deltaSeconds : 0;
     this.scrollVelocity = clamp(damp(this.scrollVelocity, scrollVelocity, SCROLL_DAMPING, deltaSeconds), -44, 44);
 
-    const horizontalRange = viewportWidth * .2 * .58;
-    const verticalRange = viewportHeight * .2 * 2 * FLIGHT_SETTINGS.verticalTravel;
+    const horizontalRange = width * .2 * .58;
+    const verticalRange = height * .2 * 2 * FLIGHT_SETTINGS.verticalTravel;
     const followsPointer = !isMobile && !reduceMotion;
     this.followX.step(followsPointer ? this.pointerX * horizontalRange : 0, deltaSeconds, .486, 1.2);
     this.followY.step(followsPointer ? this.pointerY * verticalRange : 0, deltaSeconds, .486, 1.2);
@@ -128,9 +128,9 @@ export class FlightMotion {
     this.scrollPitch.step(-pressure * .028 - clamp(this.pressure.velocity * .012, -.04, .04) + pressure * Math.sin(windTime * .68 + .4) * .012, deltaSeconds, 1.9, 1.05);
     this.size.step(interpolate(1, .84, pressure), deltaSeconds, 1.3, 1.1);
 
-    const swayElapsedSeconds = this.elapsedSeconds - this.destinationSwayAt;
-    const swayProgress = swayElapsedSeconds >= 0 && swayElapsedSeconds < DESTINATION_SWAY_DURATION_SECONDS
-      ? smootherStep(swayElapsedSeconds / DESTINATION_SWAY_DURATION_SECONDS)
+    const swayElapsedSeconds = this.elapsedSeconds - this.swayStart;
+    const swayProgress = swayElapsedSeconds >= 0 && swayElapsedSeconds < SWAY_SECONDS
+      ? smootherStep(swayElapsedSeconds / SWAY_SECONDS)
       : 0;
     const arc = Math.sin(Math.PI * swayProgress);
     const swayAngle = Math.PI * 2 * swayProgress;

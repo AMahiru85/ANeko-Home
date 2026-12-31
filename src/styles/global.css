@@ -1,15 +1,9 @@
-/* Global foundation */
+@import '@fontsource-variable/noto-sans-sc';
+
+/* The preloaded regular face falls back to Fontsource for additional glyphs. */
 @font-face {
-  font-family: 'Smiley Sans';
-  src: url('/fonts/smiley-sans-oblique.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-/* The author pages ship a subset of Noto Sans SC for their static copy. */
-@font-face {
-  font-family: 'Noto Sans SC';
-  src: url('/fonts/noto-sans-sc-regular.woff2') format('woff2');
+  font-family: 'Noto Sans SC UI';
+  src: url('../assets/fonts/noto-sans-sc-ui.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -21,14 +15,13 @@
   --text: #474747;
   --prose: #626262;
   --line: rgba(10,10,10,.14);
-  --font-site: 'Smiley Sans', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-text: 'Noto Sans SC Variable', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-site: 'Noto Sans SC UI', var(--font-text);
 }
-:root.author-page { --font-site: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif; }
 * { box-sizing: border-box; }
 html { background: var(--paper); color: var(--ink); font-family: var(--font-site); font-size: .694445vw; font-synthesis: none; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; width: 100%; height: auto; overflow: hidden auto; scrollbar-width: none; }
 body { margin: 0; min-width: 320px; width: 100%; max-width: 100vw; background: var(--paper); line-height: 1; overflow-x: hidden; }
-:lang(ja) { font-family: 'Smiley Sans', 'Hiragino Sans', 'Yu Gothic', Meiryo, sans-serif; }
-.author-page :lang(ja) { font-family: 'Hiragino Sans', 'Yu Gothic', Meiryo, 'Noto Sans JP', 'Noto Sans CJK JP', sans-serif; }
+:lang(ja) { font-family: 'Hiragino Sans', 'Yu Gothic', Meiryo, 'Noto Sans JP', 'Noto Sans CJK JP', sans-serif; }
 a { color: inherit; text-decoration: none; }
 a, button, [role="button"] { -webkit-tap-highlight-color: transparent; }
 button, input, textarea, select, option { color: inherit; font: inherit; }

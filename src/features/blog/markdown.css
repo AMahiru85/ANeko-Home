@@ -9,7 +9,7 @@
 .article-body h3 { font-size: 18px; }
 .article-body > * + :is(h2, h3, h4, h5, h6) { margin-top: 40px; }
 .article-body :is(h2, h3, h4, h5, h6) + * { margin-top: 12px; }
-.article-body :is(strong, th) { color: var(--ink); font-weight: 400; -webkit-text-stroke: .35px; }
+.article-body :is(strong, th) { color: var(--ink); font-family: var(--font-text); font-weight: 600; }
 .article-body em { font-synthesis: style; }
 .article-body hr { border: 0; border-top: var(--divider); margin-block: 36px; }
 .article-body a:not(.repo) {

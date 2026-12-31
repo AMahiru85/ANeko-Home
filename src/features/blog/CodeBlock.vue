@@ -3,7 +3,7 @@ import { Check, Copy, CopyX } from '@lucide/vue';
 import type { RootContent } from 'hast';
 import { h, onMounted, onScopeDispose, ref, shallowRef, type VNodeChild } from 'vue';
 import { translator } from '../../lib/i18n';
-import type { Locale } from '../../lib/locale';
+import type { Locale } from '../../navigation/paths';
 
 const { code, lang, title, locale } = defineProps<{ code: string; lang: string; title: string; locale: Locale }>();
 const t = translator(() => locale);

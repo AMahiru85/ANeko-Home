@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { columnWidths, layoutPhotos, photoId } from './gallery';
-import { api, usePageData } from '../../lib/api';
+import { api, useResource } from '../../lib/api';
 import { PROJECT } from '../../data/projects';
 import { useLocale } from '../../lib/i18n';
-import type { Locale } from '../../lib/locale';
+import type { Locale } from '../../navigation/paths';
 import GalleryActions from './GalleryActions.vue';
 import PictureViewer from '../../components/PictureViewer.vue';
 import RequestState from '../../components/RequestState.vue';
@@ -12,7 +12,7 @@ import SectionHeading from '../../components/SectionHeading.vue';
 
 const props = defineProps<{ initialLocale: Locale }>();
 const { locale, t } = useLocale(props.initialLocale);
-const { data, error, reload } = usePageData(signal => api.gallery(locale.value, signal));
+const { data, error, reload } = useResource(signal => api.gallery(locale.value, signal));
 const selected = ref('');
 const collections = computed(() => [...new Set(data.value?.map(item => item.collection))]);
 const filtered = computed(() => {

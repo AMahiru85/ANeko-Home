@@ -3,13 +3,12 @@ import { ArrowUpLeft, Undo2 } from '@lucide/vue';
 import SiteLayout from './SiteLayout.astro';
 import { PROJECT } from '../data/projects';
 import { WRITING_ENGLISH } from '../data/english';
-import { translator } from '../lib/i18n';
-import { localeFromPath, localPath } from '../lib/locale';
+import { pageText } from '../lib/i18n';
+import { localPath } from '../navigation/paths';
 
 interface Props { article?: boolean }
 const { article } = Astro.props;
-const locale = localeFromPath(Astro.url.pathname);
-const t = translator(locale, WRITING_ENGLISH);
+const { locale, t } = pageText(Astro.url.pathname, WRITING_ENGLISH);
 const { title: label, path } = PROJECT.blog;
 const title = t(label);
 const backLabel = t(article ? '返回博客' : '返回主页');

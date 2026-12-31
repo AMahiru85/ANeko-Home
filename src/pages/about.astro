@@ -4,17 +4,16 @@ import SiteNav from '../components/SiteNav.astro';
 import AuthorActions from '../features/author/AuthorActions.astro';
 import TravelGlobe from '../features/travel/TravelGlobe.vue';
 import AuthorHeading from '../features/author/AuthorHeading.astro';
-import ProjectStage from '../features/home/ProjectStage.astro';
+import ProjectStage from '../features/projects/ProjectStage.astro';
 import GitHubWidget from '../features/about/GitHubWidget.vue';
-import { ABOUT_ENGLISH, ENGLISH_INTRO } from '../data/english';
-import { translator } from '../lib/i18n';
-import { localeFromPath, localPath } from '../lib/locale';
+import { ABOUT_INTRO_EN } from '../data/english';
+import { pageText } from '../lib/i18n';
+import { localPath } from '../navigation/paths';
 
-const locale = localeFromPath(Astro.url.pathname);
-const t = translator(locale, ABOUT_ENGLISH);
+const { locale, t } = pageText(Astro.url.pathname);
 
 type Phrase = { text: string; emphasized?: boolean };
-const intro: { heading: string; paragraphs: readonly (readonly Phrase[])[] } = locale === 'en' ? ENGLISH_INTRO : {
+const intro: { heading: string; paragraphs: readonly (readonly Phrase[])[] } = locale === 'en' ? ABOUT_INTRO_EN : {
   heading: '开始的开始',
   paragraphs: [
     [
@@ -129,82 +128,18 @@ const milestones = [
   </main>
 </SiteLayout>
 <script>
-  import { MOBILE_VIEWPORT_QUERY } from '../lib/media-queries';
-  import { bindPage } from '../lib/route-motion';
+  import { bindPage } from '../navigation/transitions';
   import { rememberTravelOrigin, takeTravelScroll } from '../features/travel/navigation';
   import { bindReveals } from '../features/about/reveal';
-
-  const SCROLL_RESTORE_MS = 2_000;
-
-  function restoreTravelScroll(page: HTMLElement, scrollTop: number) {
-    const cancelOnInteraction = new AbortController();
-    const sizeObserver = new ResizeObserver(applyScroll);
-    let frameId = 0;
-    const timeoutId = window.setTimeout(stop, SCROLL_RESTORE_MS);
-
-    function stop() {
-      cancelAnimationFrame(frameId);
-      window.clearTimeout(timeoutId);
-      sizeObserver.disconnect();
-      cancelOnInteraction.abort();
-    }
-
-    function applyScroll() {
-      window.scrollTo({ top: scrollTop, behavior: 'instant' });
-      if (Math.abs(scrollY - scrollTop) <= 1) stop();
-    }
-
-    for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const) {
-      window.addEventListener(event, stop, { passive: true, signal: cancelOnInteraction.signal });
-    }
-    // The GitHub island can expand the page after Astro has restored navigation.
-    frameId = requestAnimationFrame(() => {
-      frameId = requestAnimationFrame(() => {
-        sizeObserver.observe(page);
-        applyScroll();
-      });
-    });
-    return stop;
-  }
+  import { bindAboutScroll } from '../features/about/scroll';
 
   bindPage('[data-about-page]', page => {
-
     const globeLink = page.querySelector<HTMLAnchorElement>('[data-about-globe]');
     globeLink?.addEventListener('click', rememberTravelOrigin);
-    const returnScroll = takeTravelScroll();
-    const cancelScrollRestore = returnScroll === undefined ? undefined : restoreTravelScroll(page, returnScroll);
-
-    let headerFrame = 0;
-    const authorHeader = document.querySelector<HTMLElement>('[data-about-author]');
-    function measureHeader() {
-      cancelAnimationFrame(headerFrame);
-      headerFrame = requestAnimationFrame(() => {
-        if (!authorHeader || matchMedia(MOBILE_VIEWPORT_QUERY).matches) return;
-        const headerAnchors = authorHeader.querySelectorAll<HTMLElement>('[data-about-header-anchor]');
-        let headerBottomPx = 0;
-        for (const anchor of headerAnchors) {
-          headerBottomPx = Math.max(headerBottomPx, anchor.getBoundingClientRect().bottom + window.scrollY);
-        }
-        const headerBottom = `${Math.ceil(headerBottomPx)}px`;
-        if (page.style.getPropertyValue('--about-header-bottom') === headerBottom) return;
-        const documentRoot = document.documentElement;
-        const maxScrollY = documentRoot.scrollHeight - documentRoot.clientHeight;
-        const wasAtBottom = scrollY > 0 && maxScrollY - scrollY <= 1;
-        page.style.setProperty('--about-header-bottom', headerBottom);
-        if (wasAtBottom) window.scrollTo({ top: documentRoot.scrollHeight, behavior: 'instant' });
-      });
-    }
-    const headerObserver = new ResizeObserver(measureHeader);
-    if (authorHeader) headerObserver.observe(authorHeader);
-    window.addEventListener('resize', measureHeader);
-    measureHeader();
-
+    const disposeScroll = bindAboutScroll(page, takeTravelScroll());
     const disposeReveals = bindReveals(page);
     return () => {
-      cancelScrollRestore?.();
-      cancelAnimationFrame(headerFrame);
-      headerObserver.disconnect();
-      window.removeEventListener('resize', measureHeader);
+      disposeScroll();
       globeLink?.removeEventListener('click', rememberTravelOrigin);
       disposeReveals();
     };

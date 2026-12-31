@@ -3,7 +3,7 @@ import { ChevronDown, CircleAlert, Info, Lightbulb, MessageSquareWarning, Triang
 import type { RootContent } from 'hast';
 import { computed, defineComponent, h, onMounted, ref, type VNodeChild } from 'vue';
 import { translator } from '../../lib/i18n';
-import type { Locale } from '../../lib/locale';
+import type { Locale } from '../../navigation/paths';
 import { notices, parseMarkdown, safeUrl } from './markdown';
 import CodeBlock from './CodeBlock.vue';
 import GitHubCard from './GitHubCard.vue';

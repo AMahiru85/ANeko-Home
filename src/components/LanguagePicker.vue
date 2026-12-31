@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { Languages } from '@lucide/vue';
 import { navigate } from 'astro:transitions/client';
 import { useLocale } from '../lib/i18n';
-import { localPath, type Locale } from '../lib/locale';
+import { localPath, type Locale } from '../navigation/paths';
 
 const props = defineProps<{ initialLocale: Locale }>();
 const { locale, t } = useLocale(props.initialLocale);

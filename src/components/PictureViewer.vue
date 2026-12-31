@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Download, X } from '@lucide/vue';
 import { computed, nextTick, ref } from 'vue';
 import { horizontalSwipe } from '../lib/horizontal-swipe';
 import { translator } from '../lib/i18n';
-import type { Locale } from '../lib/locale';
+import type { Locale } from '../navigation/paths';
 
 const props = defineProps<{
   pictures: { src: string; title: string; download?: string }[];

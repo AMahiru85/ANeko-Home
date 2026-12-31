@@ -27,13 +27,13 @@ const CONTACTS = [
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { ChevronLeft, MessageCircleMore, X } from '@lucide/vue';
 import ButtonMagnet from './ButtonMagnet.vue';
-import { onAuthorRoute } from '../../lib/route-motion';
+import { onAuthorRoute } from '../../navigation/transitions';
 import { BUTTON_ROTATE_SPRING, EASE_IN_OUT_CIRC, EASE_OUT_CUBIC, useButtonMotion } from './button-motion';
 import { INTRO_STAGE, onIntro, type IntroState } from '../home/intro';
 import { navigate } from 'astro:transitions/client';
 import { useLocale } from '../../lib/i18n';
-import { isAboutPath, isHomePath, localPath, type Locale } from '../../lib/locale';
-import { MOBILE_VIEWPORT_QUERY, REDUCED_MOTION_QUERY } from '../../lib/media-queries';
+import { isAboutPath, isHomePath, localPath, type Locale } from '../../navigation/paths';
+import { MOBILE_QUERY, REDUCED_MOTION_QUERY } from '../../lib/media-queries';
 
 type AnimatedProperty = 'transform' | 'opacity' | 'translate' | 'backgroundColor' | 'borderRadius';
 type AnimationTrack = { target: string; durationMs: number; easing: string; animation?: Animation };
@@ -53,9 +53,9 @@ const CONTACT_SPRING = { stiffness: 200, damping: 17 };
 
 const props = defineProps<{ isAboutPage: boolean; initialLocale: Locale }>();
 const { locale, t } = useLocale(props.initialLocale);
-const isAboutRoute = ref(props.isAboutPage);
-const isReturningHome = ref(false);
-const isOpen = ref(props.isAboutPage);
+const onAbout = ref(props.isAboutPage);
+const returning = ref(false);
+const open = ref(props.isAboutPage);
 const showContacts = ref(props.isAboutPage);
 const isMobile = ref(false);
 const menu = ref<HTMLElement | null>(null);
@@ -73,8 +73,8 @@ const initialChatStyle = props.isAboutPage ? 'transform:scale(.5);opacity:0' : '
 const initialBackStyle = props.isAboutPage ? 'transform:scale(1);opacity:1' : 'transform:scale(.5);opacity:0';
 const initialToggleStyle = props.isAboutPage ? `translate:${ABOUT_OFFSET_REM}rem 0` : 'translate:0 0';
 const initialContactStyle = ref(`opacity:${props.isAboutPage ? 1 : 0};${initialToggleStyle}`);
-const toggleSurfaceStyle = ref(props.isAboutPage ? ACTIVE_TOGGLE_SURFACE : INACTIVE_TOGGLE_SURFACE);
-const toggleLabel = computed(() => t(isAboutRoute.value ? '返回主页' : isOpen.value ? '收起社交链接' : '展开社交链接'));
+const surface = ref(props.isAboutPage ? ACTIVE_TOGGLE_SURFACE : INACTIVE_TOGGLE_SURFACE);
+const toggleLabel = computed(() => t(onAbout.value ? '返回主页' : open.value ? '收起社交链接' : '展开社交链接'));
 const contactMotions = CONTACTS.map(() => ({
   x: useButtonMotion(props.isAboutPage ? 0 : -10),
   rotate: useButtonMotion(props.isAboutPage ? 0 : 80),
@@ -86,7 +86,7 @@ let actions: HTMLElement | null = null;
 let initialShift = '';
 let toggleRun = 0;
 let contactsRun = 0;
-let returnFrameId = 0;
+let returnFrame = 0;
 let rowAnimation: Animation | undefined;
 let targetShift: number | undefined;
 let rowShift = 0;
@@ -155,10 +155,10 @@ function animateToggleIcon(node: HTMLElement | null, isVisible: boolean) {
 }
 
 function syncSurface() {
-  const surface = isOpen.value || isAboutRoute.value ? ACTIVE_TOGGLE_SURFACE : INACTIVE_TOGGLE_SURFACE;
-  animateElement(toggleButton.value, 'backgroundColor', surface.backgroundColor, 300, EASE_IN_OUT_CIRC);
-  animateElement(toggleButton.value, 'borderRadius', surface.borderRadius, 280, EASE_IN_OUT_CIRC);
-  toggleSurfaceStyle.value = surface;
+  const style = open.value || onAbout.value ? ACTIVE_TOGGLE_SURFACE : INACTIVE_TOGGLE_SURFACE;
+  animateElement(toggleButton.value, 'backgroundColor', style.backgroundColor, 300, EASE_IN_OUT_CIRC);
+  animateElement(toggleButton.value, 'borderRadius', style.borderRadius, 280, EASE_IN_OUT_CIRC);
+  surface.value = style;
 }
 
 function resetContacts() {
@@ -172,7 +172,7 @@ function resetContacts() {
 }
 
 function aboutShift(isActive: boolean) {
-  return `${isActive && isAboutRoute.value ? ABOUT_OFFSET_REM * rootFontPx() : 0}px 0`;
+  return `${isActive && onAbout.value ? ABOUT_OFFSET_REM * rootFontPx() : 0}px 0`;
 }
 
 function slideContactRow(isVisible: boolean) {
@@ -209,10 +209,10 @@ function animateContacts(isVisible: boolean) {
   });
   let pendingTracks = springTracks.length + animations.length;
   const onTrackSettled = () => {
-    if (--pendingTracks || generation !== contactsRun || isVisible || isOpen.value) return;
+    if (--pendingTracks || generation !== contactsRun || isVisible || open.value) return;
     showContacts.value = false;
     void nextTick(() => {
-      if (generation !== contactsRun || isOpen.value) return;
+      if (generation !== contactsRun || open.value) return;
       elementAnimations.get(row)?.forEach(track => track.animation?.cancel());
       elementAnimations.delete(row);
     });
@@ -224,7 +224,7 @@ function animateContacts(isVisible: boolean) {
 }
 
 function updateRowShift() {
-  const offsetRem = isAboutRoute.value ? ABOUT_OFFSET_REM : isOpen.value ? HOME_OPEN_OFFSET_REM : 0;
+  const offsetRem = onAbout.value ? ABOUT_OFFSET_REM : open.value ? HOME_OPEN_OFFSET_REM : 0;
   const targetX = isMobile.value && offsetRem ? offsetRem * rootFontPx() : 0;
   const row = actions;
   if (!row || targetShift === targetX) return;
@@ -254,24 +254,24 @@ function updateRowShift() {
 }
 
 function syncIcons() {
-  const showsBack = isAboutRoute.value || isReturningHome.value;
-  animateToggleIcon(chatIcon.value, !isOpen.value && !showsBack);
-  animateToggleIcon(closeIcon.value, isOpen.value && !showsBack);
+  const showsBack = onAbout.value || returning.value;
+  animateToggleIcon(chatIcon.value, !open.value && !showsBack);
+  animateToggleIcon(closeIcon.value, open.value && !showsBack);
   animateToggleIcon(backIcon.value, showsBack);
 }
 
-watch([isAboutRoute, isOpen, isReturningHome], async ([, isOpen], [, wasOpen]) => {
+watch([onAbout, open, returning], async ([, open], [, wasOpen]) => {
   const generation = ++toggleRun;
   syncIcons();
   syncSurface();
-  if (isOpen !== wasOpen) toggleRotation.spring(isOpen ? OPEN_ROTATION_DEG : 0, BUTTON_ROTATE_SPRING);
+  if (open !== wasOpen) toggleRotation.spring(open ? OPEN_ROTATION_DEG : 0, BUTTON_ROTATE_SPRING);
   animateElement(toggleWrap.value, 'translate', aboutShift(true), ROUTE_SLIDE_DURATION_MS);
   updateRowShift();
-  if (isOpen === wasOpen) {
-    slideContactRow(isOpen);
+  if (open === wasOpen) {
+    slideContactRow(open);
     return;
   }
-  if (isOpen) {
+  if (open) {
     if (!showContacts.value) {
       resetContacts();
       initialContactStyle.value = 'opacity:0;translate:0 0';
@@ -280,16 +280,16 @@ watch([isAboutRoute, isOpen, isReturningHome], async ([, isOpen], [, wasOpen]) =
     await nextTick();
     if (generation !== toggleRun) return;
   }
-  animateContacts(isOpen);
+  animateContacts(open);
 });
 
 function onResize() {
   const wasMobile = isMobile.value;
-  isMobile.value = matchMedia(MOBILE_VIEWPORT_QUERY).matches;
+  isMobile.value = matchMedia(MOBILE_QUERY).matches;
   updateRowShift();
   animateElement(toggleWrap.value, 'translate', aboutShift(true), ROUTE_SLIDE_DURATION_MS);
-  slideContactRow(isOpen.value);
-  if (wasMobile !== isMobile.value) animateContacts(isOpen.value);
+  slideContactRow(open.value);
+  if (wasMobile !== isMobile.value) animateContacts(open.value);
 }
 
 function syncIntro(snapshot: IntroState) {
@@ -319,7 +319,7 @@ function syncIntro(snapshot: IntroState) {
   };
 }
 
-async function copyEmailAddress() {
+async function copyEmail() {
   let isCopied = false;
   if (navigator.clipboard?.writeText) {
     try {
@@ -362,21 +362,21 @@ function findActions() {
 
 function setAuthorRoute(pathname: string) {
   const nextIsAbout = isAboutPath(pathname);
-  if (nextIsAbout === isAboutRoute.value) return;
-  cancelAnimationFrame(returnFrameId);
-  returnFrameId = 0;
-  isAboutRoute.value = nextIsAbout;
-  isReturningHome.value = !nextIsAbout;
-  if (nextIsAbout) isOpen.value = true;
+  if (nextIsAbout === onAbout.value) return;
+  cancelAnimationFrame(returnFrame);
+  returnFrame = 0;
+  onAbout.value = nextIsAbout;
+  returning.value = !nextIsAbout;
+  if (nextIsAbout) open.value = true;
 }
 
 function finishReturningHome() {
-  if (!isReturningHome.value || returnFrameId || !isHomePath(location.pathname)) return;
-  returnFrameId = requestAnimationFrame(() => {
-    returnFrameId = 0;
-    if (isAboutRoute.value || !isHomePath(location.pathname)) return;
-    isReturningHome.value = false;
-    isOpen.value = false;
+  if (!returning.value || returnFrame || !isHomePath(location.pathname)) return;
+  returnFrame = requestAnimationFrame(() => {
+    returnFrame = 0;
+    if (onAbout.value || !isHomePath(location.pathname)) return;
+    returning.value = false;
+    open.value = false;
   });
 }
 
@@ -389,16 +389,16 @@ function syncRoute(pathname: string) {
 }
 
 function toggle() {
-  if (isAboutRoute.value) {
+  if (onAbout.value) {
     void navigate(localPath('/', locale.value));
   } else {
-    isOpen.value = !isOpen.value;
+    open.value = !open.value;
   }
 }
 
 function onKeyDown(event: KeyboardEvent) {
   if (event.key !== 'Escape') return;
-  if (isAboutRoute.value || isOpen.value) toggle();
+  if (onAbout.value || open.value) toggle();
 }
 
 onMounted(() => {
@@ -422,7 +422,7 @@ onUnmounted(() => {
   window.clearTimeout(copyTimer);
   elementAnimations.forEach(tracks => tracks.forEach(track => track.animation?.cancel()));
   elementAnimations.clear();
-  cancelAnimationFrame(returnFrameId);
+  cancelAnimationFrame(returnFrame);
   if (actions) actions.style.translate = initialShift;
 });
 </script>
@@ -435,10 +435,10 @@ onUnmounted(() => {
           <button
             ref="toggleButton"
             class="social-button social-toggle"
-            :class="{ 'social-toggle-active': isOpen || isAboutRoute }"
+            :class="{ 'social-toggle-active': open || onAbout }"
             type="button"
-            :style="[toggleSurfaceStyle, { transform: `rotate(${toggleAngle}deg)` }]"
-            :aria-expanded="isAboutRoute ? undefined : isOpen"
+            :style="[surface, { transform: `rotate(${toggleAngle}deg)` }]"
+            :aria-expanded="onAbout ? undefined : open"
             :aria-label="toggleLabel"
             @click="toggle"
           >
@@ -457,8 +457,8 @@ onUnmounted(() => {
       v-if="showContacts"
       ref="contactRow"
       class="social-links"
-      :class="{ 'social-links-open': isOpen }"
-      :aria-hidden="!isOpen"
+      :class="{ 'social-links-open': open }"
+      :aria-hidden="!open"
       :style="initialContactStyle"
     >
       <ButtonMagnet v-for="(contact, index) in CONTACTS" :key="contact.id">
@@ -468,10 +468,10 @@ onUnmounted(() => {
           :href="contact.href"
           :aria-label="t(contact.label)"
           :title="contact.id === 'email' ? EMAIL : t(contact.label)"
-          :tabindex="isOpen ? 0 : -1"
+          :tabindex="open ? 0 : -1"
           :target="contact.id === 'email' ? undefined : '_blank'"
           :rel="contact.id === 'email' ? undefined : 'noreferrer'"
-          @click="contact.id === 'email' && copyEmailAddress()"
+          @click="contact.id === 'email' && copyEmail()"
         >
           <component :is="contact.icon" size="1.4rem" :stroke-width="1.6" />
         </a>

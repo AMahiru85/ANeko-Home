@@ -1,4 +1,4 @@
-import { sampleSpring } from '../../lib/spring';
+import { sampleSpring, springMoving } from '../../lib/spring';
 
 function cubicBezier(x1: number, y1: number, x2: number, y2: number) {
   const sample = (time: number, first: number, second: number) =>
@@ -30,15 +30,15 @@ export const CARD_MAGNET = {
   releaseSpring: { stiffness: 140, damping: 26, mass: .14 },
 };
 
-export function getCardMagneticTarget(offsetXPx: number, offsetYPx: number) {
-  const distancePx = Math.hypot(offsetXPx, offsetYPx);
-  if (distancePx >= CARD_MAGNET.radiusPx) return null;
+export function cardMagnet(dx: number, dy: number) {
+  const distance = Math.hypot(dx, dy);
+  if (distance >= CARD_MAGNET.radiusPx) return null;
 
-  const remaining = 1 - distancePx / CARD_MAGNET.radiusPx;
+  const remaining = 1 - distance / CARD_MAGNET.radiusPx;
   const falloff = Math.pow(remaining * remaining * (3 - 2 * remaining), CARD_MAGNET.falloffExponent);
   return {
-    x: -offsetXPx * CARD_MAGNET.strength * falloff,
-    y: -offsetYPx * CARD_MAGNET.strength * falloff,
+    x: -dx * CARD_MAGNET.strength * falloff,
+    y: -dy * CARD_MAGNET.strength * falloff,
   };
 }
 
@@ -46,55 +46,55 @@ export class MotionValue {
   value: number;
   isMoving = false;
   private target: number;
-  private startValue: number;
+  private start: number;
   private velocity = 0;
-  private initialVelocity = 0;
+  private startSpeed = 0;
   private elapsedSeconds = 0;
   private tweenDurationSeconds = 0;
   private tweenEasing = CAROUSEL_EASING;
   private mode: 'spring' | 'tween' = 'spring';
-  private usesFineThresholds = false;
-  private springParameters = CAROUSEL_SPRING;
+  private fine = false;
+  private config = CAROUSEL_SPRING;
 
   constructor(value: number) {
-    this.value = this.target = this.startValue = value;
+    this.value = this.target = this.start = value;
   }
 
   set(value: number) {
-    this.value = this.target = this.startValue = value;
+    this.value = this.target = this.start = value;
     this.velocity = 0;
     this.isMoving = false;
   }
 
-  spring(target: number, parameters = CAROUSEL_SPRING, shouldRestart = false) {
-    if (!shouldRestart && this.isMoving && this.mode === 'spring' && this.target === target && this.springParameters === parameters) return;
+  spring(target: number, parameters = CAROUSEL_SPRING, restart = false) {
+    if (!restart && this.isMoving && this.mode === 'spring' && this.target === target && this.config === parameters) return;
 
-    this.startValue = this.value;
-    this.initialVelocity = this.velocity;
+    this.start = this.value;
+    this.startSpeed = this.velocity;
     this.target = target;
-    this.springParameters = parameters;
+    this.config = parameters;
     this.elapsedSeconds = 0;
     this.mode = 'spring';
-    this.usesFineThresholds = Math.abs(target - this.startValue) < 5;
-    this.isMoving = this.startValue !== target || this.velocity !== 0;
+    this.fine = Math.abs(target - this.start) < 5;
+    this.isMoving = this.start !== target || this.velocity !== 0;
   }
 
   tween(target: number, durationSeconds: number, easing = CAROUSEL_EASING) {
     // An unchanged target must keep its original timing when the intro moves to the next stage.
     if (this.mode === 'tween' && this.target === target) return;
 
-    this.startValue = this.value;
+    this.start = this.value;
     this.target = target;
     this.elapsedSeconds = 0;
     this.tweenDurationSeconds = durationSeconds;
     this.tweenEasing = easing;
     this.mode = 'tween';
-    this.isMoving = this.startValue !== target;
+    this.isMoving = this.start !== target;
     if (durationSeconds <= 0) this.set(target);
   }
 
   private sampleSpring(seconds: number) {
-    return sampleSpring(seconds, this.startValue, this.target, this.initialVelocity, this.springParameters);
+    return sampleSpring(seconds, this.start, this.target, this.startSpeed, this.config);
   }
 
   step(deltaSeconds: number) {
@@ -104,18 +104,17 @@ export class MotionValue {
 
     if (this.mode === 'tween') {
       const progress = Math.min(1, this.elapsedSeconds / this.tweenDurationSeconds);
-      this.value = this.startValue + (this.target - this.startValue) * this.tweenEasing(progress);
+      this.value = this.start + (this.target - this.start) * this.tweenEasing(progress);
       this.isMoving = progress < 1;
     } else {
       this.value = this.sampleSpring(this.elapsedSeconds);
-      const previousSampleSeconds = Math.max(0, this.elapsedSeconds - .005);
-      const { stiffness, damping, mass } = this.springParameters;
+      const previousSample = Math.max(0, this.elapsedSeconds - .005);
+      const { stiffness, damping, mass } = this.config;
       const isUnderdamped = damping / (2 * Math.sqrt(stiffness * mass)) < 1;
       const speed = isUnderdamped
-        ? Math.abs((this.value - this.sampleSpring(previousSampleSeconds)) / (this.elapsedSeconds - previousSampleSeconds))
+        ? (this.value - this.sampleSpring(previousSample)) / (this.elapsedSeconds - previousSample)
         : 0;
-      this.isMoving = speed > (this.usesFineThresholds ? .01 : 2)
-        || Math.abs(this.target - this.value) > (this.usesFineThresholds ? .005 : .5);
+      this.isMoving = springMoving(this.target - this.value, speed, this.fine);
       if (!this.isMoving) this.value = this.target;
     }
     this.velocity = this.isMoving ? (this.value - previousValue) / deltaSeconds : 0;

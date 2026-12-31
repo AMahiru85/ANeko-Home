@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { RefreshCw } from '@lucide/vue';
 import { translator } from '../lib/i18n';
-import type { Locale } from '../lib/locale';
+import type { Locale } from '../navigation/paths';
 
 const { locale } = defineProps<{ locale: Locale; error: string }>();
 const t = translator(() => locale);

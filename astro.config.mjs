@@ -14,6 +14,7 @@ export default defineConfig({
   integrations: [vue()],
   server: { host: '127.0.0.1', port: 4321 },
   vite: {
+    build: { assetsInlineLimit: path => path.endsWith('.woff2') ? false : undefined },
     server: {
       proxy: {
         '^/(admin|api)(/|\\?|$)': `http://127.0.0.1:${process.env.ADMIN_PORT || '8787'}`,
@@ -21,15 +22,4 @@ export default defineConfig({
     },
   },
   devToolbar: { enabled: false },
-  redirects: {
-    '/zh': { status: 301, destination: '/' },
-    '/about/zh': { status: 301, destination: '/about/' },
-    '/travel/zh': { status: 301, destination: '/travel/' },
-    '/en/about': { status: 301, destination: '/about/en/' },
-    '/en/travel': { status: 301, destination: '/travel/en/' },
-    '/en/blog': { status: 301, destination: '/blog/en/' },
-    '/en/gallery': { status: 301, destination: '/gallery/en/' },
-    '/en/drive': { status: 301, destination: '/drive/en/' },
-    '/en/mail': { status: 301, destination: '/mail/en/' },
-  },
 });

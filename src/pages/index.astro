@@ -1,15 +1,14 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
 import SiteNav from '../components/SiteNav.astro';
-import ProjectStage from '../features/home/ProjectStage.astro';
+import ProjectStage from '../features/projects/ProjectStage.astro';
 import AuthorActions from '../features/author/AuthorActions.astro';
 import AuthorHeading from '../features/author/AuthorHeading.astro';
 import TravelGlobe from '../features/travel/TravelGlobe.vue';
-import { translator } from '../lib/i18n';
-import { localeFromPath, localPath } from '../lib/locale';
+import { pageText } from '../lib/i18n';
+import { localPath } from '../navigation/paths';
 
-const locale = localeFromPath(Astro.url.pathname);
-const t = translator(locale);
+const { locale, t } = pageText(Astro.url.pathname);
 ---
 
 <SiteLayout>
@@ -42,64 +41,8 @@ const t = translator(locale);
 </SiteLayout>
 
 <script>
-  import { loadAssets } from '../features/home/assets';
-  import { INTRO_STAGE, startIntro, onIntro } from '../features/home/intro';
-  import { REDUCED_MOTION_QUERY } from '../lib/media-queries';
-  import { bindPage } from '../lib/route-motion';
-
-  bindPage('[data-home-header]', root => {
-    const reducedMotionQuery = matchMedia(REDUCED_MOTION_QUERY);
-
-    function syncAboutLink() {
-      const canOpenAbout = root.dataset.homeActionsState !== 'waiting';
-      const aboutLink = root.querySelector<HTMLAnchorElement>('[data-home-about-link]');
-      if (aboutLink) {
-        aboutLink.tabIndex = canOpenAbout ? 0 : -1;
-        aboutLink.style.pointerEvents = canOpenAbout ? '' : 'none';
-      }
-    }
-
-    const unsubscribe = onIntro(({ playing, stage }) => {
-      const isAnimating = playing && !reducedMotionQuery.matches;
-      root.dataset.homeHeadingState = !isAnimating ? 'ready' : stage >= INTRO_STAGE.heading ? 'entering' : 'waiting';
-      root.dataset.homeActionsState = !isAnimating ? 'ready' : stage >= INTRO_STAGE.actions ? 'entering' : 'waiting';
-      syncAboutLink();
-    });
-
-    // Vue can replace the slotted link during hydration.
-    const hydrationObserver = new MutationObserver(syncAboutLink);
-    hydrationObserver.observe(root, { childList: true, subtree: true });
-    return () => {
-      unsubscribe();
-      hydrationObserver.disconnect();
-      delete root.dataset.homeActionsState;
-      syncAboutLink();
-    };
-  });
-
-  if (document.documentElement.dataset.homeLoadState === 'loading') {
-    const controller = new AbortController();
-    const progress = document.querySelector('[data-home-loading-percent]');
-    const cancelLoading = () => {
-      controller.abort();
-      delete document.documentElement.dataset.homeLoadState;
-      startIntro(false);
-    };
-    document.addEventListener('astro:before-swap', cancelLoading, { once: true });
-    void loadAssets(controller.signal, percent => {
-      if (!progress) return;
-      const value = String(percent);
-      progress.textContent = value;
-      progress.setAttribute('aria-valuenow', value);
-    }).then(() => {
-      if (controller.signal.aborted) return;
-      document.removeEventListener('astro:before-swap', cancelLoading);
-      delete document.documentElement.dataset.homeLoadState;
-      startIntro();
-    }, () => {
-      if (!controller.signal.aborted) document.documentElement.dataset.homeLoadState = 'failed';
-    });
-  }
+  import { initHome } from '../features/home/intro';
+  initHome();
 </script>
 
 <style>

@@ -1,9 +1,7 @@
 ---
-import { translator } from '../../lib/i18n';
-import { localeFromPath } from '../../lib/locale';
+import { pageText } from '../../lib/i18n';
 
-const locale = localeFromPath(Astro.url.pathname);
-const t = translator(locale);
+const { t } = pageText(Astro.url.pathname);
 const AUTHOR_ALIAS_PREFIX = '或者说是';
 const AUTHOR_ALIAS_SUFFIX = ' ?';
 ---

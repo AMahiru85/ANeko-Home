@@ -2,11 +2,11 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Archive, ArrowLeft, ChevronDown, FilePenLine, Inbox, Mail, MailOpen, RefreshCw, Reply, Search, Send, Star, Tag, Trash2, X } from '@lucide/vue';
 import { PROJECT } from '../../data/projects';
-import { api, requestError, usePageData, type MailItem, type MailPatch } from '../../lib/api';
+import { api, errorLabel, useResource, type MailItem, type MailPatch } from '../../lib/api';
 import RequestState from '../../components/RequestState.vue';
 import SectionHeading from '../../components/SectionHeading.vue';
 import { useLocale } from '../../lib/i18n';
-import type { Locale } from '../../lib/locale';
+import type { Locale } from '../../navigation/paths';
 
 const props = defineProps<{ initialLocale: Locale }>();
 const { locale, t } = useLocale(props.initialLocale);
@@ -19,7 +19,7 @@ const FOLDERS = [
 ] as const;
 type FolderId = (typeof FOLDERS)[number]['id'] | `tag:${string}`;
 type Message = MailItem & { reply: string };
-const { data, error, reload } = usePageData<Message[]>(
+const { data, error, reload } = useResource<Message[]>(
   async signal => (await api.mail(signal)).map(item => ({ ...item, reply: item.draft })),
 );
 const folder = ref<FolderId>('inbox');
@@ -160,7 +160,7 @@ async function refresh() {
 const sendErrors = { 400: '请检查邮件内容', 404: '邮件已移动，请刷新列表', 503: '尚未配置发信服务' };
 
 function sendError(cause: unknown) {
-  return requestError(cause, '发送结果未确认，请先到邮箱检查再重试', sendErrors);
+  return errorLabel(cause, '发送结果未确认，请先到邮箱检查再重试', sendErrors);
 }
 
 async function sendNew() {

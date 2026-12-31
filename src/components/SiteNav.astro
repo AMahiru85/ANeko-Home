@@ -1,10 +1,9 @@
 ---
 import { PROJECTS } from '../data/projects';
-import { translator } from '../lib/i18n';
-import { localeFromPath, localPath } from '../lib/locale';
+import { pageText } from '../lib/i18n';
+import { localPath } from '../navigation/paths';
 
-const locale = localeFromPath(Astro.url.pathname);
-const t = translator(locale);
+const { locale, t } = pageText(Astro.url.pathname);
 const NAV_LINKS = [
   ['主页', '/'],
   ['关于', '/about'],

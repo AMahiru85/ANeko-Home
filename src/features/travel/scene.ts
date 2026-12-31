@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import gallery from '../../data/travel-gallery.json';
 import { applyPointerDeadZone, clamp, FlightMotion, smoothStep } from './flight-motion';
-import { REDUCED_MOTION_QUERY } from '../../lib/media-queries';
+import { MOBILE_MAX, REDUCED_MOTION_QUERY } from '../../lib/media-queries';
 import { loadPlane } from './plane';
 
 type CardLayout = (typeof gallery.groups)[number]['cards'][number];
@@ -11,7 +11,6 @@ type TrailPoint = { x: number; y: number; life: number };
 type PhotoTexture = { texture: THREE.Texture; aspect: number };
 type DeviceLayout = 'desktop' | 'mobile';
 
-const MOBILE_MAX_WIDTH_PX = 768;
 const MAX_PIXEL_RATIO = 1.75;
 const PLANE_CAMERA = { y: -.43, z: 4.9, fieldOfViewDegrees: 38, lookY: -.7 } as const;
 const GALLERY_LAYOUT = {
@@ -313,7 +312,7 @@ export function startScene(
     function resize() {
       width = Math.max(1, root.clientWidth);
       height = Math.max(1, root.clientHeight);
-      const isMobile = width <= MOBILE_MAX_WIDTH_PX;
+      const isMobile = width <= MOBILE_MAX;
       device = isMobile ? 'mobile' : 'desktop';
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 10;
       renderer.setSize(width, height, false);

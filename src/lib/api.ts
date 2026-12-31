@@ -1,6 +1,6 @@
 import { API_URL } from 'astro:env/client';
 import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue';
-import type { Locale } from './locale';
+import type { Locale } from '../navigation/paths';
 
 export type PostSummary = { slug: string; title: string; date: string; category: string; minutes: number };
 type Article = PostSummary & { body: string };
@@ -24,7 +24,7 @@ class ApiError extends Error {
   constructor(readonly status: number) { super(`Request failed (${status})`); }
 }
 
-export function requestError(cause: unknown, fallback: string, messages?: Readonly<Partial<Record<number, string>>>) {
+export function errorLabel(cause: unknown, fallback: string, messages?: Readonly<Partial<Record<number, string>>>) {
   if (!(cause instanceof ApiError)) return fallback;
   const { status } = cause;
   if (status === 401 || status === 403) return '需要登录或访问权限';
@@ -107,7 +107,7 @@ export const api = {
   },
 };
 
-export function usePageData<T>(load: (signal: AbortSignal) => Promise<T>) {
+export function useResource<T>(load: (signal: AbortSignal) => Promise<T>) {
   const data = ref(null) as Ref<T | null>;
   const error = ref('');
   let controller: AbortController | undefined;
@@ -120,7 +120,7 @@ export function usePageData<T>(load: (signal: AbortSignal) => Promise<T>) {
       const result = await load(signal);
       if (!signal.aborted) data.value = result;
     } catch (cause) {
-      if (!signal.aborted) error.value = requestError(cause, '暂时无法加载');
+      if (!signal.aborted) error.value = errorLabel(cause, '暂时无法加载');
     }
   }
   onMounted(reload);
