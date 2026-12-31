@@ -249,20 +249,16 @@ const milestones = [
   @media (min-width: 1920px) { .about-globe-slot { width: 42rem; height: 42rem; } }
   @media (max-width: 768px) {
     :global(html:has([data-about-page])) { font-size: clamp(8.5px, 2.66667vw, 12px); }
-    .about-author {
-      position: relative;
-      inset: auto;
-      height: auto;
-      align-items: center;
-      gap: 0;
-      padding: calc(env(safe-area-inset-top) + clamp(54px, 14.5vw, 74px)) 16px 0;
-    }
+    .about-author { position: relative; inset: auto; height: auto; }
+    .about-author :global([data-home-heading]) { display: none; }
     .about-author-actions { position: fixed; left: 50%; bottom: max(4rem, env(safe-area-inset-bottom)); transform: translateX(-50%); }
-    .about-route { padding-bottom: max(7.5rem, calc(env(safe-area-inset-bottom) + 5.8rem)); }
-    .about-content-position { padding: clamp(20px, 5vw, 28px) clamp(24px, 7vw, 44px) 0; }
+    .about-route {
+      --language-bottom: calc(env(safe-area-inset-top) + 2rem + 44px);
+      padding-bottom: max(7.5rem, calc(env(safe-area-inset-bottom) + 5.8rem));
+    }
+    .about-content-position { padding: calc(var(--language-bottom) + 24px) clamp(24px, 7vw, 44px) 0; }
     .about-content { width: min(100%, 460px); margin-inline: auto; gap: clamp(32px, 9vw, 48px); }
     .about-introduction, .site-history { max-inline-size: none; }
-    .about-introduction { border-block-start: 1px solid var(--line); padding-block-start: 16px; }
     .about-rich-text { font-size: clamp(18px, 5vw, 21px); }
     .about-rich-text--lead { font-size: clamp(25px, 6.9vw, 29px); }
     .site-history { font-size: clamp(18px, 4.8vw, 20px); }
@@ -279,7 +275,7 @@ const milestones = [
       transform: none;
     }
     .about-globe-slot > span { top: calc(76% + 12px); color: var(--prose); font-size: clamp(15px, 4vw, 17px); }
-    .about-route::before { content: ''; top: 0; height: calc(max(2rem, 20px) + 56px); background: linear-gradient(var(--paper) calc(100% - 20px), transparent); }
+    .about-route::before { content: ''; top: 0; height: calc(var(--language-bottom) + 12px); background: linear-gradient(var(--paper) calc(100% - 20px), transparent); }
     .about-route::after {
       --dock-cover: calc(max(4rem, env(safe-area-inset-bottom)) + 5.4rem);
       height: calc(var(--dock-cover) + 32px);
