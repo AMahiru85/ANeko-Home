@@ -17,3 +17,5 @@
 ## 许可证
 
 项目源代码采用 [MIT 许可证](LICENSE)。
+
+站点使用的 [得意黑（Smiley Sans）](https://github.com/atelier-anchor/smiley-sans/tree/v2.0.1) 字体采用 [SIL Open Font License 1.1](public/fonts/smiley-sans-OFL.txt)。
