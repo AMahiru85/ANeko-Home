@@ -91,9 +91,9 @@ const milestones = [
   <main class="about-route" data-about-page data-about-reveal-pending aria-label={t('关于 ANeko Home')}>
     <div class="about-content-position">
       <section class="about-content">
+        <h1 class="about-mobile-title">#{t('关于 我？')}</h1>
         <div class="about-introduction">
-          <h1 class="about-mobile-title">#{t('关于 我？')}</h1>
-          <h2 data-about-rich-text={true} class="about-rich-text about-rich-text--lead"><span>#{intro.heading}</span></h2>
+          <h2 data-about-rich-text={true} class="about-rich-text about-rich-text--lead"><span>##{intro.heading}</span></h2>
           <div class="about-paragraphs">
             {intro.paragraphs.map(phrases => (
               <p data-about-rich-text={true} class="about-rich-text">
@@ -105,7 +105,7 @@ const milestones = [
           </div>
         </div>
         <section class="site-history" aria-labelledby="site-history-title">
-          <h2 id="site-history-title" data-about-scroll-anchor>#{t('关于主页')}</h2>
+          <h2 id="site-history-title" data-about-scroll-anchor>##{t('关于主页')}</h2>
           <div class="hosting" data-about-scroll-anchor>
             <p>{t('托管于 ')}<a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare Workers</a>{t('。')}</p>
             <p>{t('由 ')}<a href="https://www.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare</a>{t(' 和 ')}<a href="https://dnsnext.console.aliyun.com/authoritative" target="_blank" rel="noopener noreferrer">{t('阿里云')}</a>{t(' 提供 DNS 解析服务。')}</p>
