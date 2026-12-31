@@ -509,7 +509,7 @@ onMounted(() => {
   window.addEventListener('resize', onResize, { signal });
   window.addEventListener('mousemove', onMouseMove, { signal });
   document.documentElement.addEventListener('mouseleave', onMouseLeave, { signal });
-  onAuthorRoute(syncRoute, signal);
+  onAuthorRoute(syncRoute, signal, { includePreparation: true });
   onIntro(syncIntro, signal);
 });
 

@@ -2,19 +2,29 @@ import type { TransitionBeforePreparationEvent, TransitionBeforeSwapEvent } from
 import { projectIndex } from '../data/projects';
 import { DEFAULT_LOCALE, isAboutPath, isHomePath, localeFromPath, localPath } from './locale';
 import { startAboutExit, type AboutExit } from '../features/about/exit';
+import { loadWarmAuthorRoute, warmAuthorRoute } from '../features/author/route-preload';
 import { captureAuthor } from '../features/author/transition';
 import { MOBILE_VIEWPORT_QUERY, REDUCED_MOTION_QUERY } from './media-queries';
 
 const AUTHOR_ROUTE_EVENT = 'aneko:author-route';
+type AuthorRoute = { pathname: string; preparing: boolean };
 
 declare global {
   interface WindowEventMap {
-    [AUTHOR_ROUTE_EVENT]: CustomEvent<{ pathname: string }>;
+    [AUTHOR_ROUTE_EVENT]: CustomEvent<AuthorRoute>;
   }
 }
 
-export function onAuthorRoute(listener: (path: string) => void, signal: AbortSignal) {
-  window.addEventListener(AUTHOR_ROUTE_EVENT, event => listener(event.detail.pathname), { signal });
+export function onAuthorRoute(
+  listener: (path: string) => void, signal: AbortSignal, { includePreparation = false } = {},
+) {
+  window.addEventListener(AUTHOR_ROUTE_EVENT, ({ detail }) => {
+    if (!detail.preparing || includePreparation) listener(detail.pathname);
+  }, { signal });
+}
+
+function notifyAuthorRoute(pathname: string, preparing = false) {
+  window.dispatchEvent(new CustomEvent<AuthorRoute>(AUTHOR_ROUTE_EVENT, { detail: { pathname, preparing } }));
 }
 
 export function bindPage(
@@ -113,7 +123,7 @@ function syncAuthorRoute(pathname: string) {
     aboutLink.inert = isAbout;
     aboutLink.setAttribute('aria-hidden', String(isAbout));
   }
-  window.dispatchEvent(new CustomEvent(AUTHOR_ROUTE_EVENT, { detail: { pathname } }));
+  notifyAuthorRoute(pathname);
 }
 
 export function installRouteMotion() {
@@ -125,8 +135,11 @@ export function installRouteMotion() {
   let transitionDone: Promise<void> | undefined;
   let aboutScroll: AboutScroll | undefined;
   let animateAuthor: ReturnType<typeof captureAuthor> | undefined;
+  let displayedPath = location.pathname;
+  let preparingRoute = false;
   const authorAnimations = new Set<Animation>();
-  syncAuthorRoute(location.pathname);
+  syncAuthorRoute(displayedPath);
+  if (document.readyState === 'complete') warmAuthorRoute();
 
   function clearTransition() {
     clearTimeout(cleanupTimer);
@@ -146,6 +159,7 @@ export function installRouteMotion() {
     const navId = ++sequence;
     cancelAboutExit();
     clearTransition();
+    preparingRoute = true;
     transitionDone = undefined;
     animateAuthor = undefined;
     const transition = routeTransition(from.pathname, to.pathname);
@@ -153,38 +167,39 @@ export function installRouteMotion() {
       document.documentElement.dataset.routeTransition = transition;
       document.documentElement.style.setProperty(DURATION_PROP, `${durationMs(transition)}ms`);
     }
-    if (transition === 'about-home') {
-      preparation.loader = async () => {
-        const exit = startAboutExit(() => {
-          if (navId !== sequence) return;
-          aboutExit = undefined;
-          clearTransition();
-        });
-        aboutExit = exit;
-        try {
-          await loader();
-        } catch (error) {
-          if (navId === sequence) {
-            cancelAboutExit();
-            clearTransition();
-          }
-          throw error;
-        }
-        if (signal.aborted || navId !== sequence) return;
-        if (preparation.defaultPrevented || !isHomePath(preparation.to.pathname)) {
-          cancelAboutExit();
-          clearTransition();
-        }
-      };
-    }
-    signal.addEventListener('abort', () => {
+    function rollback() {
       if (navId !== sequence) return;
       cancelAboutExit();
       clearTransition();
+      preparingRoute = false;
       animateAuthor = undefined;
-      syncAuthorRoute(location.pathname);
-    }, { once: true });
-    if (transition !== 'home-about' && transition !== 'about-home') syncAuthorRoute(to.pathname);
+      syncAuthorRoute(displayedPath);
+    }
+
+    signal.addEventListener('abort', rollback, { once: true });
+    if (transition === 'home-about' || transition === 'about-home') {
+      if (transition === 'home-about' && durationMs(transition) > 0) notifyAuthorRoute(to.pathname, true);
+      preparation.loader = async () => {
+        if (transition === 'about-home') {
+          aboutExit = startAboutExit(() => {
+            if (navId !== sequence) return;
+            aboutExit = undefined;
+            clearTransition();
+          });
+        }
+        try {
+          if (!(await loadWarmAuthorRoute(preparation)) && !signal.aborted) await loader();
+        } catch (error) {
+          rollback();
+          throw error;
+        }
+        if (!signal.aborted && (preparation.defaultPrevented || routeTransition(from.pathname, preparation.to.pathname) !== transition)) {
+          rollback();
+        }
+      };
+    } else {
+      syncAuthorRoute(to.pathname);
+    }
   });
 
   document.addEventListener('astro:before-swap', event => {
@@ -238,7 +253,9 @@ export function installRouteMotion() {
   }, { capture: true });
 
   document.addEventListener('astro:page-load', () => {
+    if (preparingRoute) return;
     syncAuthorRoute(location.pathname);
+    warmAuthorRoute();
     const navId = sequence;
     const transition = document.documentElement.dataset.routeTransition as Transition | undefined;
     if (!transition || transition === 'about-home') return;
@@ -252,6 +269,7 @@ export function installRouteMotion() {
   });
 
   document.addEventListener('astro:after-swap', () => {
+    preparingRoute = false;
     if (aboutScroll) {
       const page = document.querySelector<HTMLElement>('[data-about-page]');
       if (page) restoreAboutScroll(page, aboutScroll);
@@ -266,6 +284,7 @@ export function installRouteMotion() {
       void animation.finished.then(() => animation.cancel(), () => {}).then(() => authorAnimations.delete(animation));
     }
     // Align the destination before page scripts measure the shared header.
-    syncAuthorRoute(location.pathname);
+    displayedPath = location.pathname;
+    syncAuthorRoute(displayedPath);
   }, { capture: true });
 }

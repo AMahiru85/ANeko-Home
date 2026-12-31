@@ -92,6 +92,7 @@ const milestones = [
     <div class="about-content-position">
       <section class="about-content">
         <h1 class="about-mobile-title">{t('关于 我？')}</h1>
+        <GitHubWidget initialLocale={locale} client:visible transition:persist="about-github" />
         <div class="about-introduction">
           <h2 data-about-rich-text={true} class="about-rich-text about-rich-text--lead"><span>#{intro.heading}</span></h2>
           <div class="about-paragraphs">
@@ -119,7 +120,6 @@ const milestones = [
             ))}
           </ol>
         </section>
-        <GitHubWidget initialLocale={locale} client:visible transition:persist="about-github" />
       </section>
     </div>
     <a class="about-globe-slot" href={localPath('/travel', locale)} aria-label={t('打开旅行相册')} data-about-globe>

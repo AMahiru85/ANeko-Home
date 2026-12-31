@@ -14,7 +14,7 @@ const OPEN_ABOUT_LABEL = '查看关于页面';
   <div class="author-user-route">
     <div class="home-about-slot" data-home-about-enter>
       <ButtonMagnet client:load>
-        <a class="about-button" href={localPath('/about', locale)} aria-label={t(OPEN_ABOUT_LABEL)} data-i18n-label={OPEN_ABOUT_LABEL} data-home-about-link>
+        <a class="about-button" href={localPath('/about', locale)} aria-label={t(OPEN_ABOUT_LABEL)} data-i18n-label={OPEN_ABOUT_LABEL} data-home-about-link data-astro-prefetch="false">
           <UserRound size="1.4rem" aria-hidden="true" />
         </a>
       </ButtonMagnet>

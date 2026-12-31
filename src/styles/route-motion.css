@@ -140,6 +140,9 @@ html[data-author-route="about"] .author-user-route { transform: translateX(-.8re
 @media (prefers-reduced-motion: no-preference) {
   .project-slider { transition: opacity 170ms ease-out; }
   html[data-route-transition="home-about"] .project-slider { opacity: .9; }
+  html[data-route-transition="home-about"] .author-user-route {
+    transform: translateX(-.8rem) scale(.92); opacity: 0; pointer-events: none;
+  }
   html[data-route-transition="home-about"] .about-globe-slot { animation: route-globe-in 480ms cubic-bezier(.22,1,.36,1) both; }
   html[data-route-transition="home-about"] .about-content-position {
     animation: route-copy-in 380ms cubic-bezier(.22,1,.36,1) both;
@@ -150,4 +153,15 @@ html[data-author-route="about"] .author-user-route { transform: translateX(-.8re
 
 @media (prefers-reduced-motion: reduce) {
   .author-user-route { transition: none; }
+}
+
+/* The persisted carousel keeps the same frame on both sides of the swap. */
+@media (max-width: 768px) {
+  .project-stage { --carousel-size: min(26.9rem, 340px, max(112px, calc(100svh - 280px))); }
+  .project-stage .project-slider { top: 50svh; width: var(--carousel-size); }
+  .project-stage .project-card { height: var(--carousel-size); }
+}
+@media (540px <= width <= 768px) and (max-height: 480px) {
+  .project-stage { --carousel-size: min(215px, calc(100svh - 110px)); }
+  .project-stage .project-slider { top: calc(50svh + 24px); left: 74%; }
 }
