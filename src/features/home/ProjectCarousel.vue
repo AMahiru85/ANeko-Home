@@ -607,7 +607,7 @@ onUnmounted(() => {
   .current .card-magnet:is(:hover, :focus-visible) .card-visuals { --cover-zoom: 1.04; }
 }
 .project-card .card-copy { inset-inline: 9%; inset-block-end: 9%; color: var(--text); }
-.project-card .card-copy strong { font-size: max(16px, 2.1rem); font-weight: 400; line-height: 1; }
+.project-card .card-copy strong { font-size: clamp(14px, 1.6rem, 18px); font-weight: 400; line-height: 1; }
 .carousel-mask { position: absolute; left: 0; width: 100%; height: 8rem; z-index: 50; pointer-events: none; }
 .carousel-mask-top { top: 0; background: linear-gradient(to bottom, var(--paper), transparent); }
 .carousel-mask-bottom { bottom: 0; background: linear-gradient(to top, var(--paper), transparent); }
@@ -617,6 +617,5 @@ onUnmounted(() => {
 .carousel-dots span.active { opacity: 1; }
 @media (max-width: 768px) {
   .carousel-dots { right: 2.5rem; }
-  .project-card .card-copy strong { font-size: 18px; }
 }
 </style>

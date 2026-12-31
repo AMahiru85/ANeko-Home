@@ -215,26 +215,20 @@ const milestones = [
   .about-author-actions { pointer-events: auto; }
   .about-route { position: relative; z-index: 10; min-height: 100svh; width: 100%; padding-bottom: 21.217rem; background: var(--paper); }
   .about-content-position { padding: calc(var(--about-header-bottom, 50svh + 8.8rem) + 4rem) 0 0 25.7rem; }
-  .about-content { display: flex; flex-direction: column; gap: clamp(52px, 7rem, 88px); width: 57.1rem; }
+  .about-content { display: flex; flex-direction: column; gap: clamp(48px, 6.4rem, 80px); width: 57.1rem; }
   .about-introduction, .site-history {
     display: grid;
     gap: clamp(16px, 2rem, 24px);
-    max-inline-size: clamp(270px, 31vw, 460px);
+    max-inline-size: clamp(270px, 34vw, 500px);
   }
   .about-mobile-title { display: none; }
   .about-paragraphs { display: grid; gap: clamp(10px, 1.2rem, 14px); }
-  .about-rich-text { color: var(--prose); font-size: clamp(18px, 1.55vw, 24px); line-height: 1.65; }
-  .about-rich-text--lead { color: var(--heading); font-size: clamp(23px, 2.8rem, 32px); line-height: 1.4; }
+  .about-rich-text, .site-history { color: var(--prose); font-size: clamp(16px, 1.25vw, 20px); line-height: 1.75; }
+  .about-rich-text--lead, .site-history h2 { color: var(--heading); font-size: clamp(21px, 2.6rem, 30px); line-height: 1.4; }
   .about-rich-text-emphasis { color: #1a1a1a; }
   .about-phrase { white-space: nowrap; }
   .about-rich-text :global(.about-line-clip) { display: block; overflow: hidden; }
   .about-rich-text :global(.about-line-track) { display: block; }
-  .site-history {
-    color: var(--prose);
-    font-size: clamp(18px, 1.5vw, 23px);
-    line-height: 1.65;
-  }
-  .site-history h2 { color: var(--heading); font-size: clamp(23px, 2.8rem, 32px); line-height: 1.4; }
   .site-history .hosting { display: grid; gap: 4px; }
   .site-history ol { display: grid; gap: .7em; margin: 0; padding: 0; list-style: none; }
   .site-history li { display: grid; grid-template-columns: 3.1em minmax(0, 1fr); align-items: baseline; column-gap: .65em; }
@@ -261,11 +255,9 @@ const milestones = [
     .about-content-position { padding: calc(var(--language-bottom) + 24px) clamp(24px, 7vw, 44px) 0; }
     .about-content { width: min(100%, 460px); margin-inline: auto; gap: clamp(32px, 9vw, 48px); }
     .about-introduction, .site-history { max-inline-size: none; }
-    .about-mobile-title { display: block; color: var(--heading); font-size: clamp(32px, 9vw, 40px); line-height: 1.2; }
-    .about-rich-text { font-size: clamp(18px, 5vw, 21px); }
-    .about-rich-text--lead { font-size: clamp(25px, 6.9vw, 29px); }
-    .site-history { font-size: clamp(18px, 4.8vw, 20px); }
-    .site-history h2 { font-size: clamp(25px, 6.9vw, 29px); }
+    .about-mobile-title { display: block; color: var(--heading); font-size: clamp(27px, 7.7vw, 34px); line-height: 1.25; }
+    .about-rich-text, .site-history { font-size: clamp(16px, 4.36vw, 18px); }
+    .about-rich-text--lead, .site-history h2 { font-size: clamp(21px, 5.65vw, 25px); }
     .about-globe-slot {
       position: relative;
       top: auto;

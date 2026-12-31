@@ -4,7 +4,7 @@ import '../styles/route-motion.css';
 import { ClientRouter } from 'astro:transitions';
 import LanguagePicker from '../components/LanguagePicker.vue';
 import { translator } from '../lib/i18n';
-import { DEFAULT_LOCALE, isHomePath, localeFromPath, localPath } from '../lib/locale';
+import { DEFAULT_LOCALE, isAboutPath, isHomePath, localeFromPath, localPath } from '../lib/locale';
 
 interface Props {
   title?: string;
@@ -15,6 +15,8 @@ const { title = 'ANeko Home', noindex = false } = Astro.props;
 const SITE_DESCRIPTION = 'ANeko 的个人主页，基于 Astro、Vue 和 Cloudflare Workers 构建，包含博客、相册、网盘、邮箱等。';
 const locale = localeFromPath(Astro.url.pathname);
 const isHomePage = isHomePath(Astro.url.pathname);
+const isAuthorPage = isHomePage || isAboutPath(Astro.url.pathname);
+const fontPath = isAuthorPage ? '/fonts/noto-sans-sc-regular.woff2' : '/fonts/smiley-sans-oblique.woff2';
 const canonicalPath = localPath(Astro.url.pathname, locale);
 const canonicalUrl = Astro.site ? new URL(canonicalPath, Astro.site).href : canonicalPath;
 const englishPath = localPath(Astro.url.pathname, 'en');
@@ -25,7 +27,7 @@ const description = t(SITE_DESCRIPTION);
 ---
 
 <!doctype html>
-<html lang={locale} transition:animate="none">
+<html lang={locale} class:list={[isAuthorPage && 'author-page']} transition:animate="none">
   <head>
     <script define:vars={{ isHomePage }}>
       if (window.__anekoInitialEntry === undefined) {
@@ -52,7 +54,7 @@ const description = t(SITE_DESCRIPTION);
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content="/favicon.ico" />
-    <link rel="preload" href="/fonts/smiley-sans-oblique.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={fontPath} as="font" type="font/woff2" crossorigin />
     {Astro.site && <Fragment>
       <link rel="alternate" hreflang="en" href={new URL(englishPath, Astro.site).href} />
       <link rel="alternate" hreflang="zh-CN" href={new URL(chinesePath, Astro.site).href} />

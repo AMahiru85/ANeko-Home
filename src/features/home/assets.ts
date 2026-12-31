@@ -30,7 +30,7 @@ export async function loadAssets(signal: AbortSignal, onProgress: (percent: numb
     const pageAssets = [
       waitForPageLoad(assetSignal),
       waitForHomeIslands(assetSignal),
-      document.fonts.load('16px "Smiley Sans"', 'ANeko 0123456789 \u9996\u9875!?\u3002'),
+      document.fonts.ready,
       preloadPlane(),
     ];
     let loaded = 0;
