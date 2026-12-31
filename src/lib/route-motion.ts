@@ -47,7 +47,6 @@ type Transition = 'home-about' | 'about-home' | 'language' | 'section-open' | 's
 type AboutScroll = { left: number; top: number; anchorIndex: number; anchorTop: number; atBottom: boolean };
 const ABOUT_SCROLL_ANCHORS = '[data-about-rich-text], [data-about-scroll-anchor], .github-widget, [data-about-globe]';
 const DURATION_PROP = '--route-transition-duration';
-const HEADER_BOTTOM_PROP = '--about-header-bottom';
 const ROUTE_CLEANUP_DELAY_MS = 80;
 
 function scrollAnchors(page: HTMLElement) {
@@ -218,9 +217,6 @@ export function installRouteMotion() {
       const sourceAbout = document.querySelector<HTMLElement>('[data-about-page]');
       if (sourceAbout && destinationAbout && swapEvent.navigationType !== 'traverse') {
         aboutScroll = captureAboutScroll(sourceAbout);
-        // Keep the content offset stable until the destination measures its header.
-        const headerBottom = sourceAbout.style.getPropertyValue(HEADER_BOTTOM_PROP);
-        if (headerBottom) destinationAbout.style.setProperty(HEADER_BOTTOM_PROP, headerBottom);
       }
     }
     destinationRoot.dataset.authorRoute = destinationAbout ? 'about' : 'home';
@@ -265,7 +261,7 @@ export function installRouteMotion() {
       authorAnimations.add(animation);
       void animation.finished.then(() => animation.cancel(), () => {}).then(() => authorAnimations.delete(animation));
     }
-    // Align the destination before page scripts measure the shared header.
+    // Align the persisted controls with the destination before page scripts run.
     syncAuthorRoute(location.pathname);
   }, { capture: true });
 }
