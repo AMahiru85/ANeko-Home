@@ -92,6 +92,7 @@ const milestones = [
     <div class="about-content-position">
       <section class="about-content">
         <div class="about-introduction">
+          <h1 class="about-mobile-title">#{t('关于 我？')}</h1>
           <h2 data-about-rich-text={true} class="about-rich-text about-rich-text--lead"><span>#{intro.heading}</span></h2>
           <div class="about-paragraphs">
             {intro.paragraphs.map(phrases => (
@@ -220,6 +221,7 @@ const milestones = [
     gap: clamp(16px, 2rem, 24px);
     max-inline-size: clamp(270px, 31vw, 460px);
   }
+  .about-mobile-title { display: none; }
   .about-paragraphs { display: grid; gap: clamp(10px, 1.2rem, 14px); }
   .about-rich-text { color: var(--prose); font-size: clamp(18px, 1.55vw, 24px); line-height: 1.65; }
   .about-rich-text--lead { color: var(--heading); font-size: clamp(23px, 2.8rem, 32px); line-height: 1.4; }
@@ -259,6 +261,7 @@ const milestones = [
     .about-content-position { padding: calc(var(--language-bottom) + 24px) clamp(24px, 7vw, 44px) 0; }
     .about-content { width: min(100%, 460px); margin-inline: auto; gap: clamp(32px, 9vw, 48px); }
     .about-introduction, .site-history { max-inline-size: none; }
+    .about-mobile-title { display: block; color: var(--heading); font-size: clamp(32px, 9vw, 40px); line-height: 1.2; }
     .about-rich-text { font-size: clamp(18px, 5vw, 21px); }
     .about-rich-text--lead { font-size: clamp(25px, 6.9vw, 29px); }
     .site-history { font-size: clamp(18px, 4.8vw, 20px); }

@@ -136,6 +136,7 @@ export const ENGLISH_TRANSLATIONS: Readonly<Record<string, string>> = {
 export const WRITING_ENGLISH = { '博客': 'Writing', '首页': 'Index' };
 
 export const ABOUT_ENGLISH = {
+  '关于 我？': 'About me?',
   '关于主页': 'About the site',
   '托管于 ': 'Hosted on ',
   '。': '.',
