@@ -43,12 +43,12 @@ function link(slug: string) {
 </template>
 
 <style scoped>
-  section { display: grid; grid-template-columns: 160px minmax(0, 1fr); }
+  section { display: grid; grid-template-columns: clamp(58px, 10vw, 112px) minmax(0, 1fr); }
   h2, time { color: var(--secondary); font-size: 15px; font-variant-numeric: tabular-nums; }
   h2 { align-self: start; padding-top: 12px; }
   a {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
     gap: 12px;
     padding: 12px 0;
@@ -56,15 +56,12 @@ function link(slug: string) {
     transition: color .16s;
   }
   a:last-child { border-color: transparent; }
-  a span { text-wrap: pretty; }
-  time { margin-inline: 8px; white-space: nowrap; }
+  a span { min-width: 0; text-wrap: pretty; }
+  time { flex: none; margin-inline: 8px; white-space: nowrap; }
   .archive:has(a:focus-visible) { color: var(--secondary); }
   a:focus-visible { color: var(--ink); }
   @media (hover: hover) {
     .archive:has(a:hover) { color: var(--secondary); }
     a:hover { color: var(--ink); }
-  }
-  @media (max-width: 768px) {
-    section { grid-template-columns: 64px minmax(0, 1fr); }
   }
 </style>

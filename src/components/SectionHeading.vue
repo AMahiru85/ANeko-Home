@@ -31,6 +31,8 @@ const t = translator(() => props.locale);
     flex-wrap: wrap; padding: 24px 0 28px;
   }
   h1 { font-size: 30px; line-height: 1.35; }
+  .section-tabs { max-inline-size: 100%; min-inline-size: 0; }
+  .section-tabs button { max-inline-size: 100%; padding-block: 5px; overflow-wrap: anywhere; }
   sup { vertical-align: top; margin-left: 8px; color: var(--secondary); font-size: 13px; font-variant-numeric: tabular-nums; }
   .meta { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--secondary); }
   @media (max-width: 640px) {

@@ -37,9 +37,8 @@ const published = computed(() => {
 </template>
 
 <style scoped>
-  header { margin-bottom: 42px; }
-  header h1 { font-size: 26px; line-height: 1.45; }
+  header { margin-bottom: clamp(30px, 4.5vw, 42px); }
+  h1 { font-size: clamp(23px, 4vw, 30px); line-height: 1.35; text-wrap: balance; }
   .byline { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 10px; font-size: 14px; color: var(--secondary); }
   .byline span::before { content: '·'; margin-right: 12px; }
-  @media (max-width: 480px) { header h1 { font-size: 23px; } }
 </style>
