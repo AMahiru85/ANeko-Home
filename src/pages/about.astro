@@ -3,6 +3,7 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 import SiteNav from '../components/SiteNav.astro';
 import AuthorActions from '../features/author/AuthorActions.astro';
 import TravelGlobe from '../features/travel/TravelGlobe.vue';
+import AuthorHeading from '../features/author/AuthorHeading.astro';
 import ProjectStage from '../features/home/ProjectStage.astro';
 import GitHubWidget from '../features/about/GitHubWidget.vue';
 import { ABOUT_ENGLISH, ENGLISH_INTRO } from '../data/english';
@@ -73,8 +74,9 @@ const milestones = [
 <SiteLayout title="ANeko Home - 关于">
   <SiteNav />
   <ProjectStage />
-  <header class="about-author">
-    <div class="about-author-actions"><AuthorActions /></div>
+  <header class="about-author" data-about-author>
+    <AuthorHeading />
+    <div class="about-author-actions" data-about-header-anchor><AuthorActions /></div>
   </header>
   <style is:inline>
     @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
@@ -90,7 +92,7 @@ const milestones = [
     <div class="about-content-position">
       <section class="about-content">
         <div class="about-introduction">
-          <h1 data-about-rich-text={true} class="about-rich-text about-rich-text--lead"><span>#{intro.heading}</span></h1>
+          <h2 data-about-rich-text={true} class="about-rich-text about-rich-text--lead"><span>#{intro.heading}</span></h2>
           <div class="about-paragraphs">
             {intro.paragraphs.map(phrases => (
               <p data-about-rich-text={true} class="about-rich-text">
@@ -126,6 +128,7 @@ const milestones = [
   </main>
 </SiteLayout>
 <script>
+  import { MOBILE_VIEWPORT_QUERY } from '../lib/media-queries';
   import { bindPage } from '../lib/route-motion';
   import { rememberTravelOrigin, takeTravelScroll } from '../features/travel/navigation';
   import { bindReveals } from '../features/about/reveal';
@@ -164,24 +167,53 @@ const milestones = [
   }
 
   bindPage('[data-about-page]', page => {
+
     const globeLink = page.querySelector<HTMLAnchorElement>('[data-about-globe]');
     globeLink?.addEventListener('click', rememberTravelOrigin);
     const returnScroll = takeTravelScroll();
     const cancelScrollRestore = returnScroll === undefined ? undefined : restoreTravelScroll(page, returnScroll);
 
+    let headerFrame = 0;
+    const authorHeader = document.querySelector<HTMLElement>('[data-about-author]');
+    function measureHeader() {
+      cancelAnimationFrame(headerFrame);
+      headerFrame = requestAnimationFrame(() => {
+        if (!authorHeader || matchMedia(MOBILE_VIEWPORT_QUERY).matches) return;
+        const headerAnchors = authorHeader.querySelectorAll<HTMLElement>('[data-about-header-anchor]');
+        let headerBottomPx = 0;
+        for (const anchor of headerAnchors) {
+          headerBottomPx = Math.max(headerBottomPx, anchor.getBoundingClientRect().bottom + window.scrollY);
+        }
+        const headerBottom = `${Math.ceil(headerBottomPx)}px`;
+        if (page.style.getPropertyValue('--about-header-bottom') === headerBottom) return;
+        const documentRoot = document.documentElement;
+        const maxScrollY = documentRoot.scrollHeight - documentRoot.clientHeight;
+        const wasAtBottom = scrollY > 0 && maxScrollY - scrollY <= 1;
+        page.style.setProperty('--about-header-bottom', headerBottom);
+        if (wasAtBottom) window.scrollTo({ top: documentRoot.scrollHeight, behavior: 'instant' });
+      });
+    }
+    const headerObserver = new ResizeObserver(measureHeader);
+    if (authorHeader) headerObserver.observe(authorHeader);
+    window.addEventListener('resize', measureHeader);
+    measureHeader();
+
     const disposeReveals = bindReveals(page);
     return () => {
       cancelScrollRestore?.();
+      cancelAnimationFrame(headerFrame);
+      headerObserver.disconnect();
+      window.removeEventListener('resize', measureHeader);
       globeLink?.removeEventListener('click', rememberTravelOrigin);
       disposeReveals();
     };
   }, { waitForLoad: true });
 </script>
 <style>
-  .about-author { position: relative; z-index: 50; padding: clamp(80px, 14svh, 160px) 0 0 25.7rem; pointer-events: none; }
-  .about-author-actions { width: max-content; pointer-events: auto; }
+  .about-author { position: absolute; top: 0; left: 25.7rem; z-index: 50; height: 100svh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 5rem; pointer-events: none; }
+  .about-author-actions { pointer-events: auto; }
   .about-route { position: relative; z-index: 10; min-height: 100svh; width: 100%; padding-bottom: 21.217rem; background: var(--paper); }
-  .about-content-position { padding: 4rem 0 0 25.7rem; }
+  .about-content-position { padding: calc(var(--about-header-bottom, 50svh + 8.8rem) + 4rem) 0 0 25.7rem; }
   .about-content { display: flex; flex-direction: column; gap: clamp(52px, 7rem, 88px); width: 57.1rem; }
   .about-introduction, .site-history {
     display: grid;
@@ -217,12 +249,20 @@ const milestones = [
   @media (min-width: 1920px) { .about-globe-slot { width: 42rem; height: 42rem; } }
   @media (max-width: 768px) {
     :global(html:has([data-about-page])) { font-size: clamp(8.5px, 2.66667vw, 12px); }
-    .about-author { padding: 0; }
+    .about-author {
+      position: relative;
+      inset: auto;
+      height: auto;
+      align-items: center;
+      gap: 0;
+      padding: calc(env(safe-area-inset-top) + clamp(54px, 14.5vw, 74px)) 16px 0;
+    }
     .about-author-actions { position: fixed; left: 50%; bottom: max(4rem, env(safe-area-inset-bottom)); transform: translateX(-50%); }
     .about-route { padding-bottom: max(7.5rem, calc(env(safe-area-inset-bottom) + 5.8rem)); }
-    .about-content-position { padding: calc(env(safe-area-inset-top) + max(2rem, 20px) + 68px) clamp(24px, 7vw, 44px) 0; }
+    .about-content-position { padding: clamp(20px, 5vw, 28px) clamp(24px, 7vw, 44px) 0; }
     .about-content { width: min(100%, 460px); margin-inline: auto; gap: clamp(32px, 9vw, 48px); }
     .about-introduction, .site-history { max-inline-size: none; }
+    .about-introduction { border-block-start: 1px solid var(--line); padding-block-start: 16px; }
     .about-rich-text { font-size: clamp(18px, 5vw, 21px); }
     .about-rich-text--lead { font-size: clamp(25px, 6.9vw, 29px); }
     .site-history { font-size: clamp(18px, 4.8vw, 20px); }
@@ -239,7 +279,7 @@ const milestones = [
       transform: none;
     }
     .about-globe-slot > span { top: calc(76% + 12px); color: var(--prose); font-size: clamp(15px, 4vw, 17px); }
-    .about-route::before { content: ''; top: 0; height: calc(env(safe-area-inset-top) + max(2rem, 20px) + 56px); background: linear-gradient(var(--paper) calc(100% - 20px), transparent); }
+    .about-route::before { content: ''; top: 0; height: calc(max(2rem, 20px) + 56px); background: linear-gradient(var(--paper) calc(100% - 20px), transparent); }
     .about-route::after {
       --dock-cover: calc(max(4rem, env(safe-area-inset-bottom)) + 5.4rem);
       height: calc(var(--dock-cover) + 32px);
