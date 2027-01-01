@@ -36,7 +36,6 @@ function measureTarget({ selector, measureFontSize }: Target) {
 
 function cloneMobileHeading(heading: HTMLElement) {
   const headingCopy = heading.cloneNode(true) as HTMLElement;
-  // The two mobile routes can have different root font sizes.
   headingCopy.style.fontSize = getComputedStyle(heading).fontSize;
   const sourceParts = heading.querySelectorAll<HTMLElement>(MOBILE_PARTS);
   const copiedParts = headingCopy.querySelectorAll<HTMLElement>(MOBILE_PARTS);
@@ -79,10 +78,8 @@ export function captureAuthor() {
   const targets = [...headingTargets, ...CONTROL_TARGETS];
   const originMeasurements = targets.map(measureTarget);
   const mobileHeading = isMobile ? originMeasurements[0] : undefined;
-  // The persisted heading is hidden on mobile Home, so keep a visual copy for its exit.
   const headingCopy = mobileHeading?.isVisible ? cloneMobileHeading(mobileHeading.element) : undefined;
   return () => {
-    // Measure the destination after Astro restores the destination scroll position.
     const destinationMeasurements = targets.map(measureTarget);
     return destinationMeasurements.flatMap((destination, index) => {
       const origin = originMeasurements[index];

@@ -50,7 +50,6 @@ const initialIntro = getIntro();
 const introPlaying = ref(initialIntro.playing);
 const introStage = ref(initialIntro.stage);
 const cursor = ref(0);
-// Keep the center DOM node captured by the browser while restoring the cursor after hydration.
 let initialCursor = 0;
 const isDragging = ref(false);
 const isMobile = ref(false);
@@ -59,7 +58,6 @@ const routePhase = ref<RoutePhase>(props.startsOnAbout ? 'about' : 'home');
 
 const activeIndex = computed(() => wrapIndex(cursor.value));
 const isAboutRoute = computed(() => routePhase.value === 'exiting-about' || routePhase.value === 'about');
-// Absolute keys retain all overlapping cards when the cursor wraps around the project list.
 const cardStack = computed(() => Array.from({ length: STACK_RADIUS * 2 + 1 }, (_, stackIndex) => {
   const offset = stackIndex - STACK_RADIUS;
   const key = cursor.value + offset;
@@ -83,7 +81,6 @@ let magnetResumeTimer = 0;
 let routeTimer = 0;
 const events = new AbortController();
 const drag = { id: null as number | null, x: 0, y: 0, isCaptured: false, hasAdvanced: false };
-// A browser may dispatch click after pointerup, once resetDrag has already run.
 let suppressClick = false;
 
 function canInteract() {
@@ -114,7 +111,6 @@ function routePosition(offset: number) {
 }
 
 function drawCard({ elements, x, y, scale, rotation, opacity, magnetX, magnetY }: CardMotion, deltaSeconds?: number) {
-  // A direct sync paints all properties. Frames only paint moving groups, including their last step.
   if (deltaSeconds === undefined || x.isMoving || y.isMoving || scale.isMoving || rotation.isMoving) {
     if (deltaSeconds !== undefined) {
       x.step(deltaSeconds);
@@ -198,7 +194,6 @@ function onMouseMove(event: MouseEvent) {
   const magnet = motion?.elements?.magnet;
   if (!motion?.magnetEnabled || !magnet) return;
 
-  // Measure the rendered position so the offset includes the current animation.
   const bounds = magnet.getBoundingClientRect();
   const target = cardMagnet(event.clientX - bounds.left - bounds.width / 2, event.clientY - bounds.top - bounds.height / 2);
   if (target) {
@@ -377,7 +372,6 @@ function advance(offset: number, fromDrag = false) {
   if (performance.now() < magnetResumeMs) deferMagnetAfterReturn();
   const nextCursor = cursor.value + offset;
   if (fromDrag) {
-    // Switch the visible preview before the cards move past each other.
     cardMotions.forEach((motion, key) => {
       if (key !== nextCursor) motion.opacity.set(0);
     });

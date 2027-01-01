@@ -44,7 +44,6 @@ export function installI18n() {
     const locale = pathLocale(location.pathname);
     if (locale === currentLocale.value) return;
     currentLocale.value = locale;
-    // Persisted Astro markup keeps its DOM across language swaps.
     for (const el of document.querySelectorAll<HTMLElement>('[data-i18n], [data-i18n-label], [data-i18n-path]')) {
       const { i18n: text, i18nLabel: label, i18nPath: path } = el.dataset;
       if (text !== undefined) el.textContent = translate(text, locale);
@@ -55,7 +54,6 @@ export function installI18n() {
 }
 
 export function useLocale(initial: Locale) {
-  // Match the static HTML during hydration, then follow client-side swaps.
   const hydrated = ref(false);
   const locale = computed(() => hydrated.value ? currentLocale.value : initial);
   onMounted(() => {

@@ -49,7 +49,6 @@ function segment(value: string) {
   return encodeURIComponent(value);
 }
 
-// Only regular web URLs may become links or image sources in the public pages.
 function webUrl(value: string) {
   const url = new URL(value, location.origin);
   if (!value || !['http:', 'https:'].includes(url.protocol)) throw new Error('Invalid media URL');
@@ -69,7 +68,6 @@ export const api = {
   async article(slug: string, lang: Locale, signal: AbortSignal): Promise<Article> {
     const item = await request<PostSummary & { body?: string; paragraphs?: string[] }>(
       `/posts/${segment(slug)}?lang=${lang}&format=markdown`, signal);
-    // The previous Worker only returned paragraphs.
     const body = item.body ?? (Array.isArray(item.paragraphs) ? item.paragraphs.join('\n\n') : undefined);
     if (!item.title || typeof body !== 'string') throw new Error('Invalid article');
     return { ...item, body };

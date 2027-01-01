@@ -53,7 +53,6 @@ onMounted(async () => {
   );
   globe.rotation.set(.2, orbitState.globeRotation, 0);
   world.add(globe);
-  // An invisible sphere hides the aircraft while it passes behind the globe.
   const occluder = new THREE.Mesh(new THREE.SphereGeometry(.995, 48, 48), new THREE.MeshBasicMaterial({ colorWrite: false }));
   occluder.renderOrder = -1;
   world.add(occluder);
@@ -284,7 +283,6 @@ onMounted(async () => {
     element.style.removeProperty('translate');
   };
 
-  // Warm the persistent canvas while it is still offscreen on Home.
   await renderer.compileAsync(scene, camera).catch(() => {});
   if (isDisposed) return;
   renderer.render(scene, camera);

@@ -216,7 +216,6 @@ const milestones = [
     .about-rich-text, .site-history { font-size: clamp(15px, 4vw, 16px); }
     .about-rich-text--lead, .site-history h2 { font-size: clamp(21px, 5.65vw, 25px); }
     .about-globe-slot {
-      /* Trim the transparent canvas edges without shifting the globe's center. */
       --globe-size: min(calc(100vw - 2rem), 420px);
       --globe-trim: calc(var(--globe-size) * .1);
       position: relative;

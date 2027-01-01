@@ -1,7 +1,6 @@
 {
   "name": "aneko-home",
   "main": "worker/index.ts",
-  // Dashboard route: example.com/* (the admin Worker owns /admin/* and /api/*).
   "compatibility_date": "2026-12-12",
   "assets": {
     "directory": "./dist",
@@ -26,7 +25,6 @@
       "enabled": true
     }
   },
-  // Preserve dashboard bindings on redeploy, including Wrangler's default secret types.
   "unsafe": {
     "metadata": {
       "keep_bindings": ["service", "kv_namespace", "d1", "r2_bucket", "plain_text", "json", "secret_text", "secret_key"]

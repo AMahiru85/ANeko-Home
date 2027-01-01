@@ -21,7 +21,6 @@ const { locale, t } = pageText(Astro.url.pathname);
       import ArticleBody from '../../features/blog/ArticleBody.vue';
       import { pathLocale } from '../../navigation/paths';
 
-      // The editor sends an unsaved draft only to this same-origin frame, never via the URL.
       if (window.parent !== window) {
         const root = document.getElementById('preview')!;
         const locale = pathLocale(location.pathname);

@@ -46,7 +46,7 @@ const controller = new AbortController();
 let reader: AbortController | undefined;
 async function loadSendSettings() {
   try { canSend.value = (await api.mailSettings(controller.signal)).canSend; }
-  catch { /* Older backends only provide replies; do not advertise composing there. */ }
+  catch {}
 }
 onMounted(loadSendSettings);
 onBeforeUnmount(() => { controller.abort(); reader?.abort(); });
@@ -84,7 +84,6 @@ const filtered = computed(() => {
   const search = query.value.trim().toLowerCase();
   if (!unread.value && !search) return currentMessages.value;
   return currentMessages.value.filter(message => {
-    // Keep the open message in place until the reader moves on to another one.
     if (unread.value && !message.unread && selected.value !== message) return false;
     if (!search) return true;
     return [message.sender, message.address, message.subject, message.body, message.draft].some(value => value.toLowerCase().includes(search));

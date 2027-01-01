@@ -48,7 +48,6 @@ function pinElementToBounds(element: HTMLElement, bounds: DOMRect) {
   });
 }
 
-// Keep the persisted canvas in place while Astro swaps the surrounding page.
 export function startAboutExit(onComplete: () => void): AboutExit {
   const page = document.querySelector<HTMLElement>('[data-about-page]');
   const globeSlot = document.querySelector<HTMLElement>('[data-about-globe]');
@@ -84,7 +83,6 @@ export function startAboutExit(onComplete: () => void): AboutExit {
     isStopped = true;
     globeSlot?.remove();
     restoreGlobePreloadStyle();
-    // The scene owns the magnetic translate, so restore only the fade properties.
     if (globeCanvas) restoreInlineStyles(globeCanvas, canvasStyles);
     globeAnimation?.cancel();
     onComplete();
@@ -94,8 +92,6 @@ export function startAboutExit(onComplete: () => void): AboutExit {
     if (!globeSlot) return;
     globeBounds = globeSlot.getBoundingClientRect();
     if (!isDesktop) {
-      // Keep the globe's space until swap so removing it cannot cut the mobile
-      // scroll range short and shift the outgoing text.
       const { height, marginTop, marginBottom } = getComputedStyle(globeSlot);
       globePlaceholder = document.createElement('div');
       Object.assign(globePlaceholder.style, { height, marginTop, marginBottom });
@@ -129,7 +125,6 @@ export function startAboutExit(onComplete: () => void): AboutExit {
     page.setAttribute('aria-hidden', 'true');
     page.style.pointerEvents = 'none';
     if (!prefersReducedMotion) {
-      // Give immediate feedback while keeping the content readable during a slow load.
       const opacity = Number(getComputedStyle(page).opacity);
       contentAnimation = page.animate(
         [{ opacity }, { opacity: Math.min(opacity, CONTENT_PREPARE_OPACITY) }],

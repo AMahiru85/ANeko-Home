@@ -14,7 +14,7 @@ const count = computed(() => new Intl.NumberFormat(locale, { notation: 'compact'
 
 onMounted(async () => {
   try { info.value = await repository(repo); }
-  catch { /* The repository link is still useful offline or when rate limited. */ }
+  catch {}
 });
 </script>
 

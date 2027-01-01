@@ -56,7 +56,6 @@ watch(data, photos => {
 
 function selectCollection(label: string) {
   if (label === selected.value) return;
-  // Keep the tabs in place if a shorter collection would clamp the page scroll.
   minHeight.value = masonry.value && window.scrollY > 0
     ? `calc(100dvh - ${Math.floor(masonry.value.getBoundingClientRect().top)}px)`
     : undefined;

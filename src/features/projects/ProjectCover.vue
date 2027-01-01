@@ -17,7 +17,6 @@ const windows: Record<ProjectPath, { motion: string; edge: string; backdrop?: st
     {
       motion: 'peek',
       edge: 'M214 84H416V257H339L321 252Q314 216 287 233L278 231Q262 207 242 222L224 218H214Z',
-      // Keep the original fur behind the paws as the head tilts.
       backdrop: 'M214 84H416V257H356L342 222 242 209 231 215H214Z',
     },
   ],
@@ -31,7 +30,6 @@ const windows: Record<ProjectPath, { motion: string; edge: string; backdrop?: st
 import { useId } from 'vue';
 
 defineProps<{ path: ProjectPath; playing: boolean }>();
-// A project can appear twice in the stack. Keep references local to this card.
 const art = useId();
 </script>
 
@@ -57,7 +55,6 @@ const art = useId();
         <path v-if="path === '/mail'" class="heart" fill="none" stroke="#cd797e" stroke-width="5" stroke-linecap="round"
           d="M294 97C262 76 282 58 293 74C306 55 326 77 294 97Z" />
       </g>
-      <!-- The clock hangs above the blog illustration. -->
       <image v-if="path === '/blog'" href="/images/covers/blog.webp" width="500" height="500" />
     </svg>
   </div>
@@ -122,7 +119,6 @@ const art = useId();
 
 @media (prefers-reduced-motion: no-preference) {
   .ear-left, .ear-right { animation-name: sway; }
-  /* Each origin sits on the lower edge of its clip, anchoring the ear to the head. */
   .ear-left { transform-origin: 0 158px; --ear-bend: 7deg; animation-delay: -1s; }
   .ear-right { transform-origin: 0 168px; --ear-bend: -10deg; animation-delay: -.8s; }
   .camera { animation-name: shutter; transform-origin: 257px 397px; }

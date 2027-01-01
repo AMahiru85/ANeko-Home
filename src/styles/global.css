@@ -1,6 +1,5 @@
 @import '@fontsource-variable/noto-sans-sc';
 
-/* The preloaded regular face falls back to Fontsource for additional glyphs. */
 @font-face {
   font-family: 'Noto Sans SC UI';
   src: url('../assets/fonts/noto-sans-sc-ui.woff2') format('woff2');

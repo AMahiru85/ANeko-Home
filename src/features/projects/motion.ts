@@ -85,7 +85,6 @@ export class MotionValue {
   }
 
   tween(target: number, durationSeconds: number, easing = CAROUSEL_EASING) {
-    // An unchanged target must keep its original timing when the intro moves to the next stage.
     if (this.mode === 'tween' && this.target === target) return;
 
     this.start = this.value;

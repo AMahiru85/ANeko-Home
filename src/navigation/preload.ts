@@ -10,7 +10,6 @@ function fetchPage(path: string) {
   const cached = pages.get(path);
   if (cached && cached.expires > Date.now()) return cached.ready;
 
-  // A regular same-origin request also works when the edge declines browser prefetches.
   const ready = fetch(path, { mode: 'same-origin' }).then(async response => {
     if (!response.ok || response.redirected || !response.headers.get('content-type')?.startsWith('text/html')) return;
     const page = new DOMParser().parseFromString(await response.text(), 'text/html');
@@ -93,7 +92,6 @@ export async function applyPreload(event: TransitionBeforePreparationEvent) {
     });
     const page = await Promise.race([pending, aborted]);
     if (!page || signal.aborted) return false;
-    // Astro mutates the incoming document when transferring persisted elements.
     event.newDocument = page.cloneNode(true) as Document;
     return true;
   } catch {

@@ -22,7 +22,6 @@ export function preloadPlane() {
   });
 }
 
-// The scenes provide these constructors so the preload path can stay independent of the renderer.
 export async function loadPlane({ Mesh, MeshPhongMaterial }: PlaneEngine) {
   const [{ GLTFLoader }, bytes] = await preloadPlane();
   const { scene } = await new GLTFLoader().parseAsync(bytes, MODEL_DIR);

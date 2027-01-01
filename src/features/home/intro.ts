@@ -3,7 +3,6 @@ import { bindPage } from '../../navigation/transitions';
 import { REDUCED_MOTION_QUERY } from '../../lib/media-queries';
 import { preloadPlane } from '../travel/plane';
 
-// Each stage is its start time in milliseconds after the assets are ready.
 export const INTRO_STAGE = {
   loading: 0,
   heading: 50,
@@ -132,7 +131,6 @@ export function initHome() {
       syncAboutLink();
     });
 
-    // Vue can replace the slotted link during hydration.
     const hydrationObserver = new MutationObserver(syncAboutLink);
     hydrationObserver.observe(root, { childList: true, subtree: true });
     return () => {

@@ -27,7 +27,6 @@ async function loadRepository(repo: string): Promise<Repository> {
   };
 }
 
-// Share in-flight requests and recent results across repeated cards and page transitions.
 export function repository(repo: string) {
   const key = repo.toLowerCase();
   const cached = cache.get(key);

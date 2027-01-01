@@ -152,7 +152,6 @@ const calendar = computed(() => {
 
 @media (max-width: 768px) {
   .github-widget { align-content: start; gap: 14px; font-size: 13px; }
-  /* Reserve space during the first load, then fit the content shown. */
   .github-widget[aria-busy="true"]:not(:has(.stats, .contribution-total)) { min-height: 236px; }
   .profile { gap: 4px; }
   .profile-header { flex-wrap: nowrap; gap: 8px; }

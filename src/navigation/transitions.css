@@ -44,7 +44,6 @@ html:is([data-route-transition="home-about"], [data-route-transition="about-home
     --section-step: clamp(46px, 6vw, 96px);
   }
 
-  /* Give the carousel cover a viewport-sized destination, independent of page length. */
   html:is([data-route-transition="section-open"], [data-route-transition="section-close"]) .section-surface {
     display: block;
     position: fixed;
@@ -89,7 +88,6 @@ html:is([data-route-transition="home-about"], [data-route-transition="about-home
   html[data-route-transition="section-close"]::view-transition-old(root),
   html[data-route-transition="section-close"]::view-transition-new(root) { animation-direction: reverse !important; }
 
-  /* Keep the header and language picker still while the article slides. */
   html:is([data-route-transition="section-next"], [data-route-transition="section-prev"]) .section-page > header { view-transition-name: section-header !important; }
   html:is([data-route-transition="section-next"], [data-route-transition="section-prev"]) .language-picker { view-transition-name: section-language !important; }
   html[data-route-transition="section-prev"] { --section-step: clamp(-96px, -6vw, -46px); }
@@ -152,7 +150,6 @@ html[data-author-route="about"] .author-user-route { transform: translateX(-.8re
   .author-user-route { transition: none; }
 }
 
-/* The persisted carousel keeps the same frame on both sides of the swap. */
 @media (max-width: 768px) {
   .project-stage { --carousel-size: min(26.9rem, 340px, max(112px, calc(100svh - 280px))); }
   .project-stage .project-slider { top: 50svh; width: var(--carousel-size); }

@@ -1,6 +1,5 @@
 export type SpringConfig = { stiffness: number; damping: number; mass?: number };
 
-// Prepare the closed-form curve once per spring rather than once per sample.
 export function springCurve(initial: number, target: number, velocity: number, config: SpringConfig) {
   const mass = config.mass ?? 1;
   const dampingRate = config.damping / (2 * mass);

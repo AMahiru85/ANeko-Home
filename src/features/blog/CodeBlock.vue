@@ -25,7 +25,7 @@ onMounted(async () => {
     const light = await loadHighlighter();
     const language = lang.toLowerCase();
     if (light.registered(language)) tokens.value = light.highlight(language, code).children;
-  } catch { /* Leave the original code visible if highlighting isn't available. */ }
+  } catch {}
 });
 onScopeDispose(() => clearTimeout(timer));
 

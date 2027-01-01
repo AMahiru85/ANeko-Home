@@ -106,7 +106,6 @@ function readCache(): { cachedAt: number; data: GitHubProfileData } | null {
     if (!isRecord(cached) || typeof cached.cachedAt !== 'number'
       || !Number.isFinite(cached.cachedAt) || cached.cachedAt > Date.now()
       || !isCachedData(cached.data)) return null;
-    // Existing v1 cache entries may include older widget sections.
     return {
       cachedAt: cached.cachedAt,
       data: { profile: cached.data.profile, contributions: cached.data.contributions },
@@ -120,7 +119,6 @@ function writeCache(data: GitHubProfileData): void {
   try {
     window.localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify({ cachedAt: Date.now(), data }));
   } catch {
-    // The widget can still show live data if browser storage is unavailable.
   }
 }
 
@@ -141,7 +139,6 @@ export function useGitHubProfile() {
     ]);
     if (signal.aborted) return;
     loading.value = false;
-    // A timeout may affect only one endpoint. Retain the other result and any cached data.
     if (profile.status === 'rejected' && contributions.status === 'rejected') return;
     data.value = {
       profile: profile.status === 'fulfilled' ? profile.value : data.value.profile,

@@ -119,7 +119,6 @@ function contactStyle(index: number) {
   };
 }
 
-// Persisted elements can receive several route events without changing their animation targets.
 function animateElement(
   node: HTMLElement | null, property: AnimatedProperty, target: string, durationMs: number, easing = EASE_OUT_CUBIC,
 ) {

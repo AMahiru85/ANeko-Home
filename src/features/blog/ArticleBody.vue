@@ -76,12 +76,11 @@ const content = computed(() => {
 });
 const Blocks = () => content.value.blocks;
 
-// Article data arrives after navigation, so the browser may have missed the initial anchor.
 onMounted(() => {
   const hash = location.hash.slice(1);
   if (!hash) return;
   let id = hash;
-  try { id = decodeURIComponent(hash); } catch { /* Invalid percent encoding: use the literal fragment. */ }
+  try { id = decodeURIComponent(hash); } catch {}
   const target = document.getElementById(id) || document.getElementById(hash);
   if (target && article.value?.contains(target)) target.scrollIntoView();
 });

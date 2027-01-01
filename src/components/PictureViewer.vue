@@ -34,7 +34,6 @@ async function close() {
   if (props.animated) {
     closing.value = true;
     await nextTick();
-    // Keep the modal and its backdrop in the top layer until the exit finishes.
     await Promise.allSettled(el.getAnimations().map(animation => animation.finished));
   }
   el.close();

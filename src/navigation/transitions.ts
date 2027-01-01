@@ -181,7 +181,6 @@ export function installRouteMotion() {
       const sourceAbout = document.querySelector<HTMLElement>('[data-about-page]');
       if (sourceAbout && nextAbout && swap.navigationType !== 'traverse') {
         aboutScroll = captureAboutScroll(sourceAbout);
-        // Keep the content offset stable until the destination measures its header.
         const headerBottom = sourceAbout.style.getPropertyValue(HEADER_BOTTOM);
         if (headerBottom) nextAbout.style.setProperty(HEADER_BOTTOM, headerBottom);
       }
@@ -192,7 +191,6 @@ export function installRouteMotion() {
       exit.beforeSwap();
       const navId = sequence;
       const originalSwap = swap.swap;
-      // Astro invokes swap synchronously and does not await an async override.
       swap.swap = () => {
         originalSwap();
         if (navId === sequence) exit.afterSwap();
@@ -231,7 +229,6 @@ export function installRouteMotion() {
       authorAnimations.add(animation);
       void animation.finished.then(() => animation.cancel(), () => {}).then(() => authorAnimations.delete(animation));
     }
-    // Align the destination before page scripts measure the shared header.
     displayedPath = location.pathname;
     syncAuthorRoute(displayedPath);
   }, { capture: true });

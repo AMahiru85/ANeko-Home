@@ -44,7 +44,6 @@ export function transitionFor(fromPath: string, toPath: string): Transition | un
   if (from === '/' && target >= 0) return 'section-open';
   if (to === '/' && origin >= 0) return 'section-close';
   if (origin >= 0 && origin === target) {
-    // Article detail sits one step deeper than its archive.
     return to.startsWith(from) ? 'section-next' : 'section-prev';
   }
 }

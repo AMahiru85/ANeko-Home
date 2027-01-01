@@ -56,7 +56,6 @@ function restoreTravelScroll(page: HTMLElement, top: number) {
   for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const) {
     window.addEventListener(event, stop, { passive: true, signal: input.signal });
   }
-  // The GitHub island can expand the page after Astro has restored navigation.
   frame = requestAnimationFrame(() => {
     frame = requestAnimationFrame(() => {
       observer.observe(page);

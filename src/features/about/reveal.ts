@@ -19,7 +19,6 @@ function splitLines(element: HTMLElement) {
     else lines.push({ top, parts: [part] });
   }
 
-  // Measure the existing wrap, rather than changing the way words break to animate them.
   for (const part of element.childNodes) {
     const inline = part instanceof HTMLElement;
     if (!inline && !(part instanceof Text)) continue;
@@ -32,7 +31,6 @@ function splitLines(element: HTMLElement) {
     }
 
     const node = inline ? part.firstChild : part;
-    // Preserve links and inline formatting as single interactive elements.
     if (!(node instanceof Text) || (inline && (part.childNodes.length !== 1 || part.matches('a, .about-phrase')))) return [];
     const text = node.data;
     let start = 0;
@@ -141,7 +139,6 @@ export function bindReveals(page: HTMLElement, { enabled = true } = {}) {
 
   function prepare() {
     const blocks = [...page.querySelectorAll<HTMLElement>(REVEALS)].filter(block => block.getClientRects().length);
-    // Keep the content visible if a slow font already outlasted the initial concealment.
     if (!blocks.length || getComputedStyle(blocks[0]).visibility !== 'hidden') return stop();
     const visible = new Map<Element, HTMLElement[]>();
     for (const block of blocks) {

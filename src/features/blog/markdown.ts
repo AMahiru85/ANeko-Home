@@ -20,7 +20,6 @@ function text(value: string): Text {
   return { type: 'text', value };
 }
 
-// This applies to reference-style links and GFM autolinks as well as inline links.
 export function safeUrl(value: unknown, image = false): value is string {
   if (typeof value !== 'string' || !value.trim()) return false;
   try {
@@ -40,7 +39,6 @@ export function parseMarkdown(source: string, t: (label: string) => string = lab
   const slugs = new GithubSlugger();
   const literal = (node: Directives) => text(source.slice(node.position?.start.offset, node.position?.end.offset));
 
-  // Construct known elements only. Never forward directive names, arbitrary attributes or raw HTML to Vue.
   const tree = toHast(document, {
     footnoteLabel: t('脚注'),
     footnoteBackLabel: (i) => t('返回引用') + ' ' + (i + 1),

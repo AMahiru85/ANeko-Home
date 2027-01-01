@@ -157,7 +157,6 @@ export const ENGLISH: Readonly<Record<string, EnglishText>> = {
   '注册域名 200985.xyz': 'Registered 200985.xyz',
 };
 
-// The blog layout uses a different label from the site navigation.
 export const WRITING_ENGLISH = { '博客': 'Writing' };
 
 export const ABOUT_INTRO_EN = {
