@@ -1,7 +1,7 @@
 import { MOBILE_QUERY } from '../../lib/media-queries';
 
 type AboutScroll = { left: number; top: number; anchorIndex: number; anchorTop: number; atBottom: boolean };
-const SCROLL_ANCHORS = '[data-about-rich-text], [data-about-scroll-anchor], .github-widget, [data-about-globe]';
+const SCROLL_ANCHORS = '[data-about-scroll-anchor], .github-widget, [data-about-globe]';
 export const HEADER_BOTTOM = '--about-header-bottom';
 
 function scrollAnchors(page: HTMLElement) {

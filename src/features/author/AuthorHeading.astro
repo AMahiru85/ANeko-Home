@@ -1,9 +1,10 @@
 ---
 import { pageText } from '../../lib/i18n';
 
-const { t } = pageText(Astro.url.pathname);
+const { locale, t } = pageText(Astro.url.pathname);
 const AUTHOR_ALIAS_PREFIX = '或者说是';
 const AUTHOR_ALIAS_SUFFIX = ' ?';
+const TAGLINE = '「何でもは知らないわよ。知ってることだけ。」';
 ---
 <div class="author-heading" data-home-heading data-about-header-anchor transition:persist="author-heading">
   <div class="intro-title-mask"><h1 id="intro-title">ANeko</h1></div>
@@ -11,7 +12,7 @@ const AUTHOR_ALIAS_SUFFIX = ' ?';
   <div class="intro-subtitle-mask">
     <p class="intro-sub"><span data-i18n={AUTHOR_ALIAS_PREFIX}>{t(AUTHOR_ALIAS_PREFIX)}</span>{' '}<span class="intro-alias">AMahiru</span><span data-i18n={AUTHOR_ALIAS_SUFFIX}>{t(AUTHOR_ALIAS_SUFFIX)}</span></p>
   </div>
-  <p class="intro-tagline" lang="ja">「何でもは知らないわよ。知ってることだけ。」</p>
+  <p class="intro-tagline" lang={locale === 'en' ? 'en' : 'ja'} data-i18n={TAGLINE} data-i18n-source-lang="ja">{t(TAGLINE)}</p>
 </div>
 <style>
   .author-heading { display: block; animation: none !important; view-transition-name: none !important; }

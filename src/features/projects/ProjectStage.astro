@@ -1,21 +1,9 @@
 ---
-import blog from '../../assets/covers/blog-cat.webp?url';
-import gallery from '../../assets/covers/gallery-cat.webp?url';
-import drive from '../../assets/covers/drive-cat.webp?url';
-import mail from '../../assets/covers/mail-cat.webp?url';
 import ProjectCarousel from './ProjectCarousel.vue';
-import { PROJECT } from '../../data/projects';
 import { isAboutPath, pathLocale } from '../../navigation/paths';
 
-const locale = pathLocale(Astro.url.pathname);
-
-const covers = {
-  [PROJECT.blog.path]: blog,
-  [PROJECT.gallery.path]: gallery,
-  [PROJECT.drive.path]: drive,
-  [PROJECT.mail.path]: mail,
-};
+const { pathname } = Astro.url;
 ---
 <div class="project-stage" transition:persist="project-carousel">
-  <ProjectCarousel initialLocale={locale} startsOnAbout={isAboutPath(Astro.url.pathname)} covers={covers} client:load />
+  <ProjectCarousel initialLocale={pathLocale(pathname)} startsOnAbout={isAboutPath(pathname)} client:load />
 </div>

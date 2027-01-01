@@ -1,3 +1,11 @@
+<script lang="ts">
+let highlighter: Promise<ReturnType<typeof import('lowlight').createLowlight>> | undefined;
+
+function loadHighlighter() {
+  return highlighter ??= import('lowlight').then(({ common, createLowlight }) => createLowlight(common));
+}
+</script>
+
 <script setup lang="ts">
 import { Check, Copy, CopyX } from '@lucide/vue';
 import type { RootContent } from 'hast';
@@ -14,8 +22,9 @@ let timer: ReturnType<typeof setTimeout>;
 onMounted(async () => {
   if (!lang || code.length > 30000) return;
   try {
-    const { highlight } = await import('./highlight');
-    tokens.value = highlight(code, lang);
+    const light = await loadHighlighter();
+    const language = lang.toLowerCase();
+    if (light.registered(language)) tokens.value = light.highlight(language, code).children;
   } catch { /* Leave the original code visible if highlighting isn't available. */ }
 });
 onScopeDispose(() => clearTimeout(timer));
@@ -39,7 +48,7 @@ async function copy() {
 <template>
   <div class="code-block">
     <div class="code-bar">
-      <span>{{ title || lang || 'Code' }}</span>
+      <span>{{ title || lang || t('代码') }}</span>
       <span v-if="title && lang">{{ lang }}</span>
       <button type="button" :title="t(message)" :aria-label="t(message)" @click="copy">
         <component :is="message === '已复制' ? Check : message === '复制代码' ? Copy : CopyX" :size="16" />

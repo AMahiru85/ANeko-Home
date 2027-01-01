@@ -1,4 +1,4 @@
-import { sampleSpring, springMoving } from '../../lib/spring';
+import { springCurve, springMoving, springSpeed } from '../../lib/spring';
 
 function cubicBezier(x1: number, y1: number, x2: number, y2: number) {
   const sample = (time: number, first: number, second: number) =>
@@ -48,7 +48,8 @@ export class MotionValue {
   private target: number;
   private start: number;
   private velocity = 0;
-  private startSpeed = 0;
+  private sample: ReturnType<typeof springCurve> = () => this.value;
+  private underdamped = false;
   private elapsedSeconds = 0;
   private tweenDurationSeconds = 0;
   private tweenEasing = CAROUSEL_EASING;
@@ -69,14 +70,18 @@ export class MotionValue {
   spring(target: number, parameters = CAROUSEL_SPRING, restart = false) {
     if (!restart && this.isMoving && this.mode === 'spring' && this.target === target && this.config === parameters) return;
 
-    this.start = this.value;
-    this.startSpeed = this.velocity;
+    const start = this.value;
     this.target = target;
     this.config = parameters;
     this.elapsedSeconds = 0;
     this.mode = 'spring';
-    this.fine = Math.abs(target - this.start) < 5;
-    this.isMoving = this.start !== target || this.velocity !== 0;
+    this.fine = Math.abs(target - start) < 5;
+    this.isMoving = start !== target || this.velocity !== 0;
+    if (this.isMoving) {
+      const { stiffness, damping, mass } = parameters;
+      this.underdamped = damping / (2 * Math.sqrt(stiffness * mass)) < 1;
+      this.sample = springCurve(start, target, this.velocity, parameters);
+    }
   }
 
   tween(target: number, durationSeconds: number, easing = CAROUSEL_EASING) {
@@ -93,10 +98,6 @@ export class MotionValue {
     if (durationSeconds <= 0) this.set(target);
   }
 
-  private sampleSpring(seconds: number) {
-    return sampleSpring(seconds, this.start, this.target, this.startSpeed, this.config);
-  }
-
   step(deltaSeconds: number) {
     if (!this.isMoving || deltaSeconds <= 0) return;
     const previousValue = this.value;
@@ -107,13 +108,8 @@ export class MotionValue {
       this.value = this.start + (this.target - this.start) * this.tweenEasing(progress);
       this.isMoving = progress < 1;
     } else {
-      this.value = this.sampleSpring(this.elapsedSeconds);
-      const previousSample = Math.max(0, this.elapsedSeconds - .005);
-      const { stiffness, damping, mass } = this.config;
-      const isUnderdamped = damping / (2 * Math.sqrt(stiffness * mass)) < 1;
-      const speed = isUnderdamped
-        ? (this.value - this.sampleSpring(previousSample)) / (this.elapsedSeconds - previousSample)
-        : 0;
+      this.value = this.sample(this.elapsedSeconds);
+      const speed = this.underdamped ? springSpeed(this.sample, this.elapsedSeconds, this.value) : 0;
       this.isMoving = springMoving(this.target - this.value, speed, this.fine);
       if (!this.isMoving) this.value = this.target;
     }

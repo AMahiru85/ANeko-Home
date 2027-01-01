@@ -61,7 +61,7 @@ body:has(.section-page) .language-picker { color: var(--text); }
 }
 @media (max-width: 768px) {
   html { font-size: 2.66667vw; }
-  .intro { inset: 0; left: 0; height: auto; padding: 2rem 0 4rem; align-items: center; justify-content: space-between; gap: 0; }
+  .intro { inset: 0; height: auto; padding: 2rem 0 4rem; align-items: center; justify-content: space-between; gap: 0; }
   .intro-actions { position: fixed; left: 50%; bottom: 4rem; transform: translateX(-50%); }
   .project-slider { left: 50%; right: auto; top: 50%; transform: translate(-50%, -50%); width: 26.9rem; }
   .project-card { height: 26.9rem; }

@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { ArrowUpRight, BookMarked, GitFork, Star } from '@lucide/vue';
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { repository } from './github-repo';
+import { translator } from '../../lib/i18n';
+import type { Locale } from '../../navigation/paths';
 
-const { repo } = defineProps<{ repo: string }>();
+const { repo, locale } = defineProps<{ repo: string; locale: Locale }>();
+const t = translator(() => locale);
 const [owner, name] = repo.split('/');
 const info = ref<Awaited<ReturnType<typeof repository>>>();
 const avatarFailed = ref(false);
-const count = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+const count = computed(() => new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }));
 
 onMounted(async () => {
   try { info.value = await repository(repo); }
@@ -28,8 +31,8 @@ onMounted(async () => {
       <span>GitHub</span>
       <template v-if="info">
         <span v-if="info.language">{{ info.language }}</span>
-        <span :title="info.stars + ' stars'"><Star :size="15" aria-label="Stars" />{{ count.format(info.stars) }}</span>
-        <span :title="info.forks + ' forks'"><GitFork :size="15" aria-label="Forks" />{{ count.format(info.forks) }}</span>
+        <span :title="t('{count} 个星标', { count: info.stars })"><Star :size="15" :aria-label="t('星标')" />{{ count.format(info.stars) }}</span>
+        <span :title="t('{count} 次复刻', { count: info.forks })"><GitFork :size="15" :aria-label="t('复刻')" />{{ count.format(info.forks) }}</span>
       </template>
     </span>
   </a>

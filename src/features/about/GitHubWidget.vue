@@ -53,13 +53,13 @@ const calendar = computed(() => {
     <div class="contributions">
       <header class="section-header">
         <h2>{{ t('近一年贡献') }}</h2>
-        <p v-if="data.contributions" class="contribution-total">{{ data.contributions.total }} <span class="contribution-unit">{{ t('次贡献') }}</span></p>
+        <p v-if="data.contributions" class="contribution-total">{{ data.contributions.total }} <span class="contribution-unit">{{ t('次贡献', { count: data.contributions.total }) }}</span></p>
       </header>
       <div v-if="calendar.length" class="calendar-scroll" tabindex="0" role="region" :aria-label="t('近一年贡献日历')">
         <div class="calendar" aria-hidden="true">
           <span v-for="(day, index) in calendar" :key="day?.date ?? index"
-            class="day" :class="day ? 'level-' + day.level : 'empty-day'"
-            :title="day ? day.date + ' · ' + day.count + ' ' + t('次贡献') : undefined" />
+            class="day" :class="day && 'level-' + day.level"
+            :title="day ? day.date + ' · ' + day.count + ' ' + t('次贡献', { count: day.count }) : undefined" />
         </div>
       </div>
       <p v-else class="muted status">{{ t(data.contributions ? '暂无公开贡献' : loading ? '正在加载' : UNAVAILABLE_MESSAGE) }}</p>
@@ -151,14 +151,15 @@ const calendar = computed(() => {
 .github-widget:lang(zh-CN) .legend { font-size: 11px; }
 
 @media (max-width: 768px) {
-  /* Reserve the profile and calendar space above the travel link during hydration. */
-  .github-widget { min-height: 236px; align-content: start; gap: 14px; font-size: 14px; }
+  .github-widget { align-content: start; gap: 14px; font-size: 13px; }
+  /* Reserve space during the first load, then fit the content shown. */
+  .github-widget[aria-busy="true"]:not(:has(.stats, .contribution-total)) { min-height: 236px; }
   .profile { gap: 4px; }
   .profile-header { flex-wrap: nowrap; gap: 8px; }
   .avatar { width: 32px; height: 32px; }
   .identity { flex: 1; }
-  .profile-name { font-size: 15px; }
-  .profile-name.chinese-text { font-size: 14px; }
+  .profile-name { font-size: 14px; }
+  .profile-name.chinese-text { font-size: 13px; }
   .refresh { flex: none; width: 44px; min-height: 44px; padding: 0; }
   .refresh-text, .repo-label { display: none; }
   .refresh-icon { display: inline-block; vertical-align: middle; }
@@ -166,11 +167,13 @@ const calendar = computed(() => {
   .repo-label-short { display: inline; }
   .stats { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 3px; }
   .stats > div { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
-  .stats dt, .github-widget:lang(zh-CN) .stats dt { font-size: 12px; }
-  .stats dd { margin: 0; font-size: 13px; }
+  .chinese-text,
+  .stats dt,
+  .github-widget:lang(zh-CN) :is(.stats dt, .status, .contribution-unit) { font-size: 12px; }
+  .stats dd { margin: 0; font-size: 12px; }
   .contributions { padding-top: 10px; }
   .section-header { gap: 2px 8px; }
-  .section-header h2, .github-widget:lang(zh-CN) .section-header h2 { font-size: 14px; }
+  .section-header h2, .github-widget:lang(zh-CN) .section-header h2 { font-size: 13px; }
   .section-header + .status, .calendar-scroll { margin-top: 6px; }
   .calendar-scroll { overflow-x: visible; padding-bottom: 4px; }
   .calendar { width: 100%; gap: 1px; }

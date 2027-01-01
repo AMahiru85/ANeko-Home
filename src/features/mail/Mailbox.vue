@@ -302,7 +302,7 @@ const readLabel = computed(() => t(selected.value?.unread ? '标为已读' : '�
           <p v-else>{{ selected.body }}</p>
         </article>
         <form v-if="selected.folder !== 'trash'" @submit.prevent="update(selected, { draft: selected.reply })">
-          <textarea ref="replyBox" v-model="selected.reply" :readonly="isBusy" :aria-label="t('回复')" :placeholder="`${t('回复')} ${selected.sender}…`" rows="3" maxlength="30000" @input="feedback = ''" />
+          <textarea ref="replyBox" v-model="selected.reply" :readonly="isBusy" :aria-label="t('回复')" :placeholder="t('回复 {sender}…', { sender: selected.sender })" rows="3" maxlength="30000" @input="feedback = ''" />
           <div class="draft-actions">
             <small role="status">{{ selected.draft && selected.draft === selected.reply ? t('草稿已保存') : '' }}</small>
             <button v-if="selected.reply || selected.draft" type="button" class="tool" :disabled="isBusy" :title="t('丢弃草稿')" :aria-label="t('丢弃草稿')" @click="update(selected, { draft: '' })"><Trash2 :size="16" /></button>

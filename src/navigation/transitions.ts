@@ -27,9 +27,7 @@ function notifyAuthorRoute(pathname: string, preparing = false) {
   window.dispatchEvent(new CustomEvent<AuthorRoute>(AUTHOR_ROUTE_EVENT, { detail: { pathname, preparing } }));
 }
 
-export function bindPage(
-  selector: string, bind: (page: HTMLElement) => () => void, { waitForLoad = false } = {},
-) {
+export function bindPage(selector: string, bind: (page: HTMLElement) => () => void) {
   let page: HTMLElement | null = null;
   let dispose: (() => void) | undefined;
 
@@ -49,7 +47,7 @@ export function bindPage(
 
   document.addEventListener('astro:before-swap', unbind);
   document.addEventListener('astro:page-load', refresh);
-  if (!waitForLoad || document.readyState === 'complete') refresh();
+  refresh();
 }
 
 let installed = false;
@@ -176,8 +174,8 @@ export function installRouteMotion() {
     } else if (transition) {
       transitionDone = swap.viewTransition.finished;
     }
-    if (transition === 'home-about' || transition === 'language') {
-      next.querySelector('[data-about-reveal-pending]')?.removeAttribute('data-about-reveal-pending');
+    if (transition === 'language' || swap.navigationType === 'traverse') {
+      nextAbout?.removeAttribute('data-about-reveal-pending');
     }
     if (transition === 'language') {
       const sourceAbout = document.querySelector<HTMLElement>('[data-about-page]');

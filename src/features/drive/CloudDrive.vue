@@ -48,7 +48,7 @@ function go(to: number) {
         <button v-if="index" @click="go(0)">{{ t('根目录') }}</button>
         <ChevronRight v-if="index" :size="14" />
         <span aria-current="page">{{ current.name }}</span>
-        <small>{{ entries }} {{ t('个项目') }}<template v-if="index"> · {{ size(current.files) }}</template></small>
+        <small>{{ t('{count} 个项目', { count: entries }) }}<template v-if="index"> · {{ size(current.files) }}</template></small>
       </nav>
       <div class="window" v-on="swipe">
         <Transition :name="direction">
@@ -56,7 +56,7 @@ function go(to: number) {
             <template v-if="index === 0">
               <button v-for="(folder, position) in folders" :key="folder.name" class="row" @click="go(position + 1)">
                 <Folder :size="18" />
-                <span>{{ folder.name }}<small>{{ folder.files.length }} {{ t('个项目') }}</small></span>
+                <span>{{ folder.name }}<small>{{ t('{count} 个项目', { count: folder.files.length }) }}</small></span>
                 <small>{{ size(folder.files) }}</small>
                 <ChevronRight class="arrow" :size="16" />
               </button>

@@ -38,7 +38,7 @@ const content = computed(() => {
     if (node.type !== 'element') return null;
     const { tagName: tag, properties: p } = node;
     const children = node.children.map(child => render(child, linked || tag === 'a'));
-    if (tag === 'github-card') return h(GitHubCard, { repo: String(p.repo) });
+    if (tag === 'github-card') return h(GitHubCard, { repo: String(p.repo), locale });
     if (tag === 'code-block') return h(CodeBlock, { code: String(p.code), lang: String(p.lang), title: String(p.title), locale });
     if (tag === 'spoiler') return h(Spoiler, { value: String(p.value) });
     if (tag === 'notice') {

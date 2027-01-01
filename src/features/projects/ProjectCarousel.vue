@@ -4,7 +4,7 @@ let savedCursor: number | undefined;
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-import { PROJECTS, projectIndex, type ProjectPath } from '../../data/projects';
+import { PROJECTS, projectIndex } from '../../data/projects';
 import { onAuthorRoute } from '../../navigation/transitions';
 import { CARD_MAGNET, CAROUSEL_OPACITY_EASING, CAROUSEL_ROUTE_EASING, cardMagnet, MotionValue } from './motion';
 import { getIntro, INTRO_STAGE, onIntro, type IntroState } from '../home/intro';
@@ -44,7 +44,7 @@ const MIN_WHEEL_DELTA = 20;
 const MIN_WHEEL_COOLDOWN_MS = 30;
 const WHEEL_COOLDOWN_MS = 165;
 
-const props = defineProps<{ initialLocale: Locale; startsOnAbout: boolean; covers: Record<ProjectPath, string> }>();
+const props = defineProps<{ initialLocale: Locale; startsOnAbout: boolean }>();
 const { locale, t } = useLocale(props.initialLocale);
 const initialIntro = getIntro();
 const introPlaying = ref(initialIntro.playing);
@@ -560,7 +560,6 @@ onUnmounted(() => {
               <ProjectCover
                 v-if="routePhase !== 'about'"
                 :path="card.project.path"
-                :src="covers[card.project.path]"
                 :playing="isMounted && card.offset === 0 && !introPlaying && routePhase === 'home'"
               />
             </div>

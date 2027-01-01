@@ -1,7 +1,7 @@
 export type SpringConfig = { stiffness: number; damping: number; mass?: number };
 
-// Closed-form displacement for underdamped, overdamped and critically damped springs.
-export function sampleSpring(seconds: number, initial: number, target: number, velocity: number, config: SpringConfig) {
+// Prepare the closed-form curve once per spring rather than once per sample.
+export function springCurve(initial: number, target: number, velocity: number, config: SpringConfig) {
   const mass = config.mass ?? 1;
   const dampingRate = config.damping / (2 * mass);
   const displacement = initial - target;
@@ -9,19 +9,27 @@ export function sampleSpring(seconds: number, initial: number, target: number, v
   const dampedVelocity = velocity + dampingRate * displacement;
   if (discriminant < -1e-8) {
     const frequency = Math.sqrt(-discriminant);
-    const angle = frequency * seconds;
-    return target + Math.exp(-dampingRate * seconds)
-      * (displacement * Math.cos(angle) + dampedVelocity / frequency * Math.sin(angle));
+    const waveSpeed = dampedVelocity / frequency;
+    return (seconds: number) => {
+      const angle = frequency * seconds;
+      return target + Math.exp(-dampingRate * seconds)
+        * (displacement * Math.cos(angle) + waveSpeed * Math.sin(angle));
+    };
   }
   if (discriminant > 1e-8) {
     const root = Math.sqrt(discriminant);
     const slowRate = -dampingRate + root;
     const fastRate = -dampingRate - root;
     const slowDisplacement = (velocity - fastRate * displacement) / (slowRate - fastRate);
-    return target + slowDisplacement * Math.exp(slowRate * seconds)
+    return (seconds: number) => target + slowDisplacement * Math.exp(slowRate * seconds)
       + (displacement - slowDisplacement) * Math.exp(fastRate * seconds);
   }
-  return target + Math.exp(-dampingRate * seconds) * (displacement + dampedVelocity * seconds);
+  return (seconds: number) => target + Math.exp(-dampingRate * seconds) * (displacement + dampedVelocity * seconds);
+}
+
+export function springSpeed(sample: (seconds: number) => number, elapsed: number, value: number, initial = 0) {
+  const previous = Math.max(0, elapsed - .005);
+  return elapsed > previous ? (value - sample(previous)) / (elapsed - previous) : initial;
 }
 
 export function springMoving(distance: number, speed: number, fine: boolean) {

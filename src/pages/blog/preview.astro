@@ -1,30 +1,35 @@
 ---
 import SiteFont from '../../components/SiteFont.astro';
+import { pageText } from '../../lib/i18n';
 import '../../styles/global.css';
+
+const { locale, t } = pageText(Astro.url.pathname);
 ---
 <!doctype html>
-<html lang="zh-CN">
+<html lang={locale}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex,nofollow" />
     <SiteFont />
-    <title>Markdown 预览</title>
+    <title>{t('Markdown 预览')}</title>
   </head>
   <body class="section-page writing-page">
     <div id="preview"></div>
     <script>
       import { createApp } from 'vue';
       import ArticleBody from '../../features/blog/ArticleBody.vue';
+      import { pathLocale } from '../../navigation/paths';
 
       // The editor sends an unsaved draft only to this same-origin frame, never via the URL.
       if (window.parent !== window) {
         const root = document.getElementById('preview')!;
+        const locale = pathLocale(location.pathname);
         window.addEventListener('message', event => {
           if (event.origin !== location.origin || event.source !== window.parent) return;
           const draft = event.data;
           if (draft?.type !== 'aneko:preview' || typeof draft.body !== 'string' || draft.body.length > 120000 || root.hasChildNodes()) return;
-          createApp(ArticleBody, { source: draft.body, locale: 'zh-CN', preview: true }).mount(root);
+          createApp(ArticleBody, { source: draft.body, locale, preview: true }).mount(root);
         });
         root.dataset.ready = 'true';
       }

@@ -6,75 +6,64 @@ import TravelGlobe from '../features/travel/TravelGlobe.vue';
 import AuthorHeading from '../features/author/AuthorHeading.astro';
 import ProjectStage from '../features/projects/ProjectStage.astro';
 import GitHubWidget from '../features/about/GitHubWidget.vue';
-import { ABOUT_INTRO_EN } from '../data/english';
-import { pageText } from '../lib/i18n';
+import { messageParts, pageText } from '../lib/i18n';
 import { localPath } from '../navigation/paths';
 
 const { locale, t } = pageText(Astro.url.pathname);
 
 type Phrase = { text: string; emphasized?: boolean; href?: string };
-const intro: { heading: string; paragraphs: readonly (readonly Phrase[])[] } = locale === 'en' ? ABOUT_INTRO_EN : {
-  heading: '开始的开始',
-  paragraphs: [
-    [
-      { text: '这里只有一个简单的单页文件，但是在那一刻，它有了自己的名字：' },
-      { text: '「ATBSPB」。', emphasized: true },
-    ],
-    [{ text: '原意是「阿桃不是平板」。当然，阿桃就是胡桃啦。' }],
-    [{ text: '但直到某一天，我开始担忧：这是不是太过拗口？这般考虑之下，决定将这里更名为「ANeko Home」，或者是说「AMahiru」？' }],
-    [{ text: '关于这两个名字，我想了很久。' }],
-    [
-      { text: '「Neko」是猫，「ANeko」自然是一只猫了，灵感来自于在 ' },
-      { text: 'ODDBA', href: 'https://sns.oddba.cn/' },
-      { text: ' 认识的一位大佬，neko17。' },
-    ],
-  ],
-};
+function phrases(text: string, parts: Readonly<Record<string, Phrase>> = {}): Phrase[] {
+  return messageParts(t(text), parts).map(part => typeof part === 'string' ? { text: part } : part);
+}
+
+function link(text: string, href: string): Phrase {
+  return { text: t(text), href };
+}
+
+const forum = link('ODDBA', 'https://sns.oddba.cn/');
+const neko = link('「neko17」', 'https://space.bilibili.com/366704012');
+const intro = [
+  phrases('这里只有个简单的单页文件，但是在那一刻，它有了自己的名字：{firstName}', {
+    firstName: { text: '「ATBSPB」', emphasized: true },
+  }),
+  phrases('原意是「阿桃不是平板」。当然，阿桃就是胡桃啦'),
+  phrases('直到某一天，我开始担忧：这是不是太过拗口？这般考虑之下，决定将这里更名为{siteName}，或者是说{alias}?', {
+    siteName: { text: '「ANeko Home」', emphasized: true },
+    alias: { text: '「AMahiru」', emphasized: true },
+  }),
+  phrases('关于这两个名字，我想了很久'),
+  phrases('Neko是猫，「ANeko」自然是一只猫了，灵感来自在 {forum} 认识的一位大佬 {neko}', { forum, neko }),
+  phrases('可在一段时间后{forum} 认识的一位大佬 {neko}', { forum, neko }),
+];
+
+const hosting = [
+  phrases('托管于 {workers}。', { workers: link('Cloudflare Workers', 'https://dash.cloudflare.com/') }),
+  phrases('由 {cloudflare} 和 {aliyun} 提供 DNS 解析服务。', {
+    cloudflare: link('Cloudflare', 'https://www.cloudflare.com/'),
+    aliyun: link('阿里云', 'https://dnsnext.console.aliyun.com/authoritative'),
+  }),
+];
 
 const milestones = [
-  {
-    month: '2024-11',
-    text: '网站建立，使用原生 HTML，托管于 ',
-    link: { label: 'Cloudflare Pages', href: 'https://developers.cloudflare.com/pages/' },
-    after: '，命名为「ATBSPB」，域名为 atbspb.online。',
-  },
-  {
-    month: '2025-03',
-    text: '更换为开源主页 ',
-    link: { label: 'zyyo homepage', href: 'https://github.com/ZYYO666/homepage' },
-    after: '，托管于 Netlify。',
-  },
-  {
-    month: '2025-04',
-    text: '迁移至 ',
-    link: { label: 'Cloudflare Workers', href: 'https://developers.cloudflare.com/workers/' },
-    after: '，域名更换为 aneko.ink。',
-  },
-  {
-    month: '2025-04',
-    text: '博客改名为「ANeko Home」。',
-  },
-  {
-    month: '2025-11',
-    text: '不再使用纯静态页面，改用',
-    link: { label: '自己开发的后台版本', href: 'https://github.com/AMahiru85/ANeko-Home-Zyyo' },
-    after: '。',
-  },
-  {
-    month: '2026-09',
-    text: '注册域名 amahiru.cn。',
-  },
-  {
-    month: '2026-10',
-    text: '更换为',
-    link: { label: '现在使用的主页', href: 'https://github.com/AMahiru85/ANeko-Home' },
-    after: '。',
-  },
-  {
-    month: '2026-12',
-    text: '注册域名 200985.xyz。',
-  },
-];
+  ['2024-11', phrases('网站建立，使用原生 HTML，托管于 {pages}，命名「ATBSPB」，域名为 atbspb.online。', {
+    pages: link('Cloudflare Pages', 'https://developers.cloudflare.com/pages/'),
+  })],
+  ['2025-03', phrases('更换为开源主页 {theme}，托管于 Netlify。', {
+    theme: link('zyyo homepage', 'https://github.com/ZYYO666/homepage'),
+  })],
+  ['2025-04', phrases('迁移至 {workers}，域名更换为 aneko.ink。', {
+    workers: link('Cloudflare Workers', 'https://developers.cloudflare.com/workers/'),
+  })],
+  ['2025-04', phrases('博客改名为「ANeko Home」。')],
+  ['2025-11', phrases('不再使用静态页面，改用{backend}。', {
+    backend: link('自己开发的后台版本', 'https://github.com/AMahiru85/ANeko-Home-Zyyo'),
+  })],
+  ['2026-09', phrases('注册域名 amahiru.cn。')],
+  ['2026-10', phrases('更换为{home}。', {
+    home: link('当前主页', 'https://github.com/AMahiru85/ANeko-Home'),
+  })],
+  ['2026-12', phrases('注册域名 200985.xyz。')],
+] as const;
 ---
 <SiteLayout title="ANeko Home - 关于">
   <SiteNav />
@@ -85,7 +74,7 @@ const milestones = [
   </header>
   <style is:inline>
     @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-      [data-about-reveal-pending] [data-about-rich-text] {
+      [data-about-reveal-pending] [data-about-reveal] {
         animation: about-await-reveal .65s linear;
       }
     }
@@ -96,13 +85,13 @@ const milestones = [
   <main class="about-route" data-about-page data-about-reveal-pending aria-label={t('关于 ANeko Home')}>
     <div class="about-content-position">
       <section class="about-content">
-        <h1 class="about-mobile-title">{t('关于 我？')}</h1>
+        <h1 class="about-mobile-title" data-about-reveal>{t('关于 我')}</h1>
         <div class="about-introduction">
-          <h2 data-about-rich-text={true} class="about-rich-text about-rich-text--lead"><span>#{intro.heading}</span></h2>
+          <h2 data-about-reveal data-about-scroll-anchor class="about-rich-text about-rich-text--lead"><span>#{t('开始的开始')}</span></h2>
           <div class="about-paragraphs">
-            {intro.paragraphs.map(phrases => (
-              <p data-about-rich-text={true} class="about-rich-text">
-                {phrases.map(({ text, emphasized, href }) => (
+            {intro.map(parts => (
+              <p data-about-reveal data-about-scroll-anchor class="about-rich-text">
+                {parts.map(({ text, emphasized, href }) => (
                   <span class:list={{ 'about-rich-text-emphasis': emphasized, 'about-phrase': emphasized || Boolean(href) }}>
                     {href ? <a href={href} target="_blank" rel="noopener noreferrer">{text}</a> : text}
                   </span>
@@ -112,21 +101,24 @@ const milestones = [
           </div>
         </div>
         <section class="site-history" aria-labelledby="site-history-title">
-          <h2 id="site-history-title" data-about-scroll-anchor>#{t('关于主页')}</h2>
+          <h2 id="site-history-title" data-about-reveal data-about-scroll-anchor>#{t('关于主页')}</h2>
           <div class="hosting" data-about-scroll-anchor>
-            <p>{t('托管于 ')}<a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare Workers</a>{t('。')}</p>
-            <p>{t('由 ')}<a href="https://www.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare</a>{t(' 和 ')}<a href="https://dnsnext.console.aliyun.com/authoritative" target="_blank" rel="noopener noreferrer">{t('阿里云')}</a>{t(' 提供 DNS 解析服务。')}</p>
+            {hosting.map(parts => (
+              <p data-about-reveal>{parts.map(({ text, href }) => href ? <a href={href} target="_blank" rel="noopener noreferrer">{text}</a> : text)}</p>
+            ))}
           </div>
           <ol role="list">
-            {milestones.map(({ month, text, link, after }) => (
+            {milestones.map(([month, parts]) => (
               <li data-about-scroll-anchor>
-                <time datetime={month}>{month.replace(/-0?/, '.')}</time>
-                <p>{t(text)}{link && <a href={link.href} target="_blank" rel="noopener noreferrer">{t(link.label)}</a>}{after && t(after)}</p>
+                <time datetime={month} data-about-reveal>{month.replace(/-0?/, '.')}</time>
+                <p data-about-reveal>{parts.map(({ text, href }) => href ? <a href={href} target="_blank" rel="noopener noreferrer">{text}</a> : text)}</p>
               </li>
             ))}
           </ol>
         </section>
-        <GitHubWidget initialLocale={locale} client:visible transition:persist="about-github" />
+        <div data-about-reveal="block">
+          <GitHubWidget initialLocale={locale} client:visible transition:persist="about-github" />
+        </div>
       </section>
     </div>
     <a class="about-globe-slot" href={localPath('/travel', locale)} aria-label={t('打开旅行相册')} data-about-globe>
@@ -144,14 +136,15 @@ const milestones = [
   bindPage('[data-about-page]', page => {
     const globeLink = page.querySelector<HTMLAnchorElement>('[data-about-globe]');
     globeLink?.addEventListener('click', rememberTravelOrigin);
-    const disposeScroll = bindAboutScroll(page, takeTravelScroll());
-    const disposeReveals = bindReveals(page);
+    const savedScroll = takeTravelScroll();
+    const disposeScroll = bindAboutScroll(page, savedScroll);
+    const disposeReveals = bindReveals(page, { enabled: savedScroll === undefined });
     return () => {
       disposeScroll();
       globeLink?.removeEventListener('click', rememberTravelOrigin);
       disposeReveals();
     };
-  }, { waitForLoad: true });
+  });
 </script>
 <style>
   .about-author { position: absolute; top: 0; left: 25.7rem; z-index: 50; height: 100svh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 5rem; pointer-events: none; }
@@ -170,8 +163,9 @@ const milestones = [
   .about-rich-text--lead, .site-history h2 { color: var(--heading); font-size: clamp(21px, 2.6rem, 30px); line-height: 1.4; }
   .about-rich-text-emphasis { color: #1a1a1a; }
   .about-phrase { white-space: nowrap; }
-  .about-rich-text :global(.about-line-clip) { display: block; overflow: hidden; }
-  .about-rich-text :global(.about-line-track) { display: block; }
+  [data-about-reveal-waiting] { opacity: 0; }
+  .about-route :global(.about-line-clip) { display: block; overflow: hidden; }
+  .about-route :global(.about-line-track) { display: block; }
   .site-history .hosting { display: grid; gap: 4px; }
   .site-history ol { display: grid; gap: .7em; margin: 0; padding: 0; list-style: none; }
   .site-history li { display: grid; grid-template-columns: 3.1em minmax(0, 1fr); align-items: baseline; column-gap: .65em; }
@@ -193,29 +187,42 @@ const milestones = [
     .about-author-actions { position: fixed; left: 50%; bottom: max(4rem, env(safe-area-inset-bottom)); transform: translateX(-50%); }
     .about-route {
       --language-bottom: calc(env(safe-area-inset-top) + 2rem + 44px);
-      padding-bottom: max(7.5rem, calc(env(safe-area-inset-bottom) + 5.8rem));
+      --dock-cover: calc(max(4rem, env(safe-area-inset-bottom)) + 5.4rem);
+      --end-pad: max(7.5rem, calc(env(safe-area-inset-bottom) + 5.8rem));
+      padding-bottom: var(--end-pad);
     }
     .about-content-position { padding: calc(var(--language-bottom) + 24px) clamp(24px, 7vw, 44px) 0; }
     .about-content { width: min(100%, 460px); margin-inline: auto; gap: clamp(32px, 9vw, 48px); }
     .about-introduction, .site-history { max-inline-size: none; }
     .about-mobile-title { display: block; color: var(--heading); font-size: clamp(27px, 7.7vw, 34px); line-height: 1.25; }
-    .about-rich-text, .site-history { font-size: clamp(16px, 4.36vw, 18px); }
+    .about-rich-text, .site-history { font-size: clamp(15px, 4vw, 16px); }
     .about-rich-text--lead, .site-history h2 { font-size: clamp(21px, 5.65vw, 25px); }
     .about-globe-slot {
+      /* Trim the transparent canvas edges without shifting the globe's center. */
+      --globe-size: min(calc(100vw - 2rem), 420px);
+      --globe-trim: calc(var(--globe-size) * .1);
       position: relative;
       top: auto;
       right: auto;
-      width: min(calc(100% - 2rem), 420px);
-      height: auto;
-      aspect-ratio: 1;
-      margin: clamp(18px, 6vw, 36px) auto 0;
+      width: var(--globe-size);
+      height: calc(var(--globe-size) - 2 * var(--globe-trim));
+      margin: calc(var(--globe-trim) + var(--end-pad) - var(--dock-cover)) auto var(--globe-trim);
+      overflow: clip;
       scroll-margin-bottom: 11rem;
       transform: none;
     }
-    .about-globe-slot > span { top: calc(76% + 12px); color: var(--prose); font-size: clamp(15px, 4vw, 17px); }
+    .about-globe-slot :global(.travel-globe) {
+      position: absolute;
+      top: calc(-1 * var(--globe-trim));
+      height: var(--globe-size);
+    }
+    .about-globe-slot > span {
+      top: calc(.76 * var(--globe-size) - var(--globe-trim) + clamp(20px, 6.5vw, 28px));
+      color: var(--prose);
+      font-size: clamp(12px, 3.25vw, 14px);
+    }
     .about-route::before { content: ''; top: 0; height: calc(var(--language-bottom) + 12px); background: linear-gradient(var(--paper) calc(100% - 20px), transparent); }
     .about-route::after {
-      --dock-cover: calc(max(4rem, env(safe-area-inset-bottom)) + 5.4rem);
       height: calc(var(--dock-cover) + 32px);
       opacity: 1;
       background: linear-gradient(to top, var(--paper) var(--dock-cover), transparent);

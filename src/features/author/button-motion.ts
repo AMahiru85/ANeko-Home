@@ -1,6 +1,6 @@
 import { onMounted, onUnmounted, ref, type Ref } from 'vue';
 import { MOBILE_QUERY, REDUCED_MOTION_QUERY } from '../../lib/media-queries';
-import { sampleSpring, springMoving, type SpringConfig } from '../../lib/spring';
+import { springCurve, springMoving, springSpeed, type SpringConfig } from '../../lib/spring';
 
 class ButtonMotionValue {
   private value: number;
@@ -34,6 +34,7 @@ class ButtonMotionValue {
     this.stop();
     const initial = this.value;
     const initialVelocity = this.velocity;
+    const sample = springCurve(initial, target, initialVelocity, config);
     const generation = this.generation;
     const startTime = performance.now() + delaySeconds * 1000;
     const fine = Math.abs(target - initial) < 5;
@@ -44,11 +45,8 @@ class ButtonMotionValue {
         this.frameId = requestAnimationFrame(step);
         return;
       }
-      this.value = sampleSpring(elapsedSeconds, initial, target, initialVelocity, config);
-      const previousSample = Math.max(0, elapsedSeconds - .005);
-      this.velocity = elapsedSeconds > previousSample
-        ? (this.value - sampleSpring(previousSample, initial, target, initialVelocity, config)) / (elapsedSeconds - previousSample)
-        : initialVelocity;
+      this.value = sample(elapsedSeconds);
+      this.velocity = springSpeed(sample, elapsedSeconds, this.value, initialVelocity);
       const isMoving = springMoving(target - this.value, this.velocity, fine);
       this.update(this.value);
       if (isMoving) {

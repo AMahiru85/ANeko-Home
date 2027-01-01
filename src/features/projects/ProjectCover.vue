@@ -1,11 +1,11 @@
-<script setup lang="ts">
-import { useId } from 'vue';
+<script lang="ts">
+import blog from '../../assets/covers/blog-cat.webp?url';
+import drive from '../../assets/covers/drive-cat.webp?url';
+import gallery from '../../assets/covers/gallery-cat.webp?url';
+import mail from '../../assets/covers/mail-cat.webp?url';
 import type { ProjectPath } from '../../data/projects';
 
-defineProps<{ src: string; path: ProjectPath; playing: boolean }>();
-
-// A project can appear twice in the stack. Keep references local to this card.
-const art = useId();
+const covers: Record<ProjectPath, string> = { '/blog': blog, '/drive': drive, '/gallery': gallery, '/mail': mail };
 
 // Keep the cat, props and contact shadows in the same coordinates when the card
 // resizes or zooms. The drive keeps its original framing.
@@ -37,6 +37,14 @@ const windows: Record<ProjectPath, { motion: string; edge: string; backdrop?: st
 };
 </script>
 
+<script setup lang="ts">
+import { useId } from 'vue';
+
+defineProps<{ path: ProjectPath; playing: boolean }>();
+// A project can appear twice in the stack. Keep references local to this card.
+const art = useId();
+</script>
+
 <template>
   <div class="cover" :data-cover="path" :class="{ playing }">
     <svg class="cover-art" viewBox="0 0 500 500" :preserveAspectRatio="path === '/drive' ? undefined : 'none'" focusable="false">
@@ -54,7 +62,7 @@ const windows: Record<ProjectPath, { motion: string; edge: string; backdrop?: st
       <image v-if="path === '/gallery' || path === '/mail'" :href="`/images/covers${path}.webp`" width="500" height="500" />
       <g :transform="staging[path]" :mask="path === '/blog' ? `url(#${art}-desk)` : undefined">
         <g :class="{ camera: path === '/gallery' }">
-          <image :id="art" :href="src" width="500" height="500" />
+          <image :id="art" :href="covers[path]" width="500" height="500" />
           <g v-if="path === '/gallery'" class="flash">
             <circle cx="184" cy="279" r="58" fill="#fff7d5" opacity=".52" />
             <path fill="#fffef6" d="M181 219Q186 273 235 277Q187 280 181 332Q176 284 130 278Q177 271 181 219" />
