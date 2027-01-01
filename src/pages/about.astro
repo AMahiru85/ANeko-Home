@@ -6,12 +6,44 @@ import TravelGlobe from '../features/travel/TravelGlobe.vue';
 import AuthorHeading from '../features/author/AuthorHeading.astro';
 import ProjectStage from '../features/projects/ProjectStage.astro';
 import GitHubWidget from '../features/about/GitHubWidget.vue';
+import { ABOUT_INTRO_EN } from '../data/english';
 import { messageParts, pageText } from '../lib/i18n';
 import { localPath } from '../navigation/paths';
 
 const { locale, t } = pageText(Astro.url.pathname);
 
 type Phrase = { text: string; emphasized?: boolean; href?: string };
+const intro: { heading: string; paragraphs: readonly (readonly Phrase[])[] } = locale === 'en' ? ABOUT_INTRO_EN : {
+  heading: '开始的开始',
+  paragraphs: [
+    [
+      { text: '这里只有个简单的单页文件，但是在那一刻，它有了自己的名字：' },
+      { text: '「ATBSPB」', emphasized: true },
+    ],
+    [{ text: '原意是「阿桃不是平板」。当然，阿桃就是胡桃啦' }],
+    [
+      { text: '直到某一天，我开始担忧：这是不是太过拗口？这般考虑之下，决定将这里更名为' },
+      { text: '「ANeko Home」', emphasized: true },
+      { text: '，或者是说' },
+      { text: '「AMahiru」', emphasized: true },
+      { text: '?' },
+    ],
+    [{ text: '关于这两个名字，我想了很久' }],
+    [
+      { text: 'Neko是猫，「ANeko」自然是一只猫了，灵感来自在 ' },
+      { text: 'ODDBA', href: 'https://sns.oddba.cn/' },
+      { text: ' 认识的一位大佬 ' },
+      { text: '「neko17」', href: 'https://space.bilibili.com/366704012' },
+    ],
+    [
+      { text: '可在一段时间后' },
+      { text: 'ODDBA', href: 'https://sns.oddba.cn/' },
+      { text: ' 认识的一位大佬 ' },
+      { text: '「neko17」', href: 'https://space.bilibili.com/366704012' },
+    ],
+  ],
+};
+
 function phrases(text: string, parts: Readonly<Record<string, Phrase>> = {}): Phrase[] {
   return messageParts(t(text), parts).map(part => typeof part === 'string' ? { text: part } : part);
 }
@@ -19,22 +51,6 @@ function phrases(text: string, parts: Readonly<Record<string, Phrase>> = {}): Ph
 function link(text: string, href: string): Phrase {
   return { text: t(text), href };
 }
-
-const forum = link('ODDBA', 'https://sns.oddba.cn/');
-const neko = link('「neko17」', 'https://space.bilibili.com/366704012');
-const intro = [
-  phrases('这里只有个简单的单页文件，但是在那一刻，它有了自己的名字：{firstName}', {
-    firstName: { text: '「ATBSPB」', emphasized: true },
-  }),
-  phrases('原意是「阿桃不是平板」。当然，阿桃就是胡桃啦'),
-  phrases('直到某一天，我开始担忧：这是不是太过拗口？这般考虑之下，决定将这里更名为{siteName}，或者是说{alias}?', {
-    siteName: { text: '「ANeko Home」', emphasized: true },
-    alias: { text: '「AMahiru」', emphasized: true },
-  }),
-  phrases('关于这两个名字，我想了很久'),
-  phrases('Neko是猫，「ANeko」自然是一只猫了，灵感来自在 {forum} 认识的一位大佬 {neko}', { forum, neko }),
-  phrases('可在一段时间后{forum} 认识的一位大佬 {neko}', { forum, neko }),
-];
 
 const hosting = [
   phrases('托管于 {workers}。', { workers: link('Cloudflare Workers', 'https://dash.cloudflare.com/') }),
@@ -87,9 +103,9 @@ const milestones = [
       <section class="about-content">
         <h1 class="about-mobile-title" data-about-reveal>{t('关于 我')}</h1>
         <div class="about-introduction">
-          <h2 data-about-reveal data-about-scroll-anchor class="about-rich-text about-rich-text--lead"><span>#{t('开始的开始')}</span></h2>
+          <h2 data-about-reveal data-about-scroll-anchor class="about-rich-text about-rich-text--lead"><span>#{intro.heading}</span></h2>
           <div class="about-paragraphs">
-            {intro.map(parts => (
+            {intro.paragraphs.map(parts => (
               <p data-about-reveal data-about-scroll-anchor class="about-rich-text">
                 {parts.map(({ text, emphasized, href }) => (
                   <span class:list={{ 'about-rich-text-emphasis': emphasized, 'about-phrase': emphasized || Boolean(href) }}>

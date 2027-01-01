@@ -91,14 +91,13 @@ test('localized messages interpolate counts and names in either language', () =>
 });
 
 test('translated rich text can reorder links and keep the original link data', () => {
-  const { t } = pageText('/about/en/');
-  const source = 'Neko是猫，「ANeko」自然是一只猫了，灵感来自在 {forum} 认识的一位大佬 {neko}';
-  const forum = { text: 'ODDBA', href: 'https://sns.oddba.cn/' };
-  const neko = { text: '「neko17」', href: 'https://space.bilibili.com/366704012' };
-  const values = { forum, neko };
-  const links = parts => parts.filter(part => typeof part !== 'string');
-  assert.deepEqual(links(messageParts(source, values)), [forum, neko]);
-  assert.deepEqual(links(messageParts(t(source), values)), [neko, forum]);
+  const source = '由 {first} 和 {second} 提供服务。';
+  const { t } = pageText('/about/en/', { [source]: 'Service by {second} and {first}.' });
+  const first = { text: 'A', href: 'https://a.example/' };
+  const second = { text: 'B', href: 'https://b.example/' };
+  const values = { first, second };
+  assert.deepEqual(messageParts(source, values), ['由 ', first, ' 和 ', second, ' 提供服务。']);
+  assert.deepEqual(messageParts(t(source), values), ['Service by ', second, ' and ', first, '.']);
 });
 
 test('route transitions distinguish language, author routes and writing depth', () => {

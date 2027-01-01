@@ -142,13 +142,6 @@ export const ENGLISH: Readonly<Record<string, EnglishText>> = {
   '暂时无法加载': 'Temporarily unavailable',
   '暂无公开贡献': 'No public contributions',
   '关于 我': 'About me',
-  '开始的开始': 'How it all began',
-  '这里只有个简单的单页文件，但是在那一刻，它有了自己的名字：{firstName}': 'It was just a simple one-page site, but in that moment it got a name of its own: {firstName}',
-  '原意是「阿桃不是平板」。当然，阿桃就是胡桃啦': 'It meant 「A-Tao isn’t flat」. And of course, A-Tao is Hu Tao',
-  '直到某一天，我开始担忧：这是不是太过拗口？这般考虑之下，决定将这里更名为{siteName}，或者是说{alias}?': 'Then one day I wondered: was the name too much of a mouthful? After thinking it over, I decided to rename the site {siteName}, or should I say {alias}?',
-  '关于这两个名字，我想了很久': 'I spent a long time thinking about those two names',
-  'Neko是猫，「ANeko」自然是一只猫了，灵感来自在 {forum} 认识的一位大佬 {neko}': 'Neko means cat, so naturally 「ANeko」 is a cat, and the name was inspired by {neko}, a veteran member I met on {forum}',
-  '可在一段时间后{forum} 认识的一位大佬 {neko}': 'But some time later, {neko}, a veteran member I’d met on {forum}',
   '关于主页': 'About the site',
   '托管于 {workers}。': 'Hosted on {workers}.',
   '由 {cloudflare} 和 {aliyun} 提供 DNS 解析服务。': '{cloudflare} and {aliyun} provide DNS resolution.',
@@ -167,3 +160,34 @@ export const ENGLISH: Readonly<Record<string, EnglishText>> = {
 
 // The blog layout uses a different label from the site navigation.
 export const WRITING_ENGLISH = { '博客': 'Writing' };
+
+export const ABOUT_INTRO_EN = {
+  heading: 'How it all began',
+  paragraphs: [
+    [
+      { text: 'It was just a simple one-page site, but in that moment it got a name of its own: ' },
+      { text: '「ATBSPB」', emphasized: true },
+    ],
+    [{ text: 'It meant 「A-Tao isn’t flat」. And of course, A-Tao is Hu Tao' }],
+    [
+      { text: 'Then one day I wondered: was the name too much of a mouthful? After thinking it over, I decided to rename the site ' },
+      { text: '「ANeko Home」', emphasized: true },
+      { text: ', or should I say ' },
+      { text: '「AMahiru」', emphasized: true },
+      { text: '?' },
+    ],
+    [{ text: 'I spent a long time thinking about those two names' }],
+    [
+      { text: 'Neko means cat, so naturally 「ANeko」 is a cat, and the name was inspired by ' },
+      { text: '「neko17」', href: 'https://space.bilibili.com/366704012' },
+      { text: ', a veteran member I met on ' },
+      { text: 'ODDBA', href: 'https://sns.oddba.cn/' },
+    ],
+    [
+      { text: 'But some time later, ' },
+      { text: '「neko17」', href: 'https://space.bilibili.com/366704012' },
+      { text: ', a veteran member I’d met on ' },
+      { text: 'ODDBA', href: 'https://sns.oddba.cn/' },
+    ],
+  ],
+};
