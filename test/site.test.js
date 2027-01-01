@@ -73,7 +73,7 @@ test('English copy keeps corner quotes, ellipses and message placeholders', () =
       assert.deepEqual(fields(text), fields(source), source);
     }
   }
-  assert.equal(pageText('/about/en/').t('博客改名为「ANeko Home」。'), 'Renamed the blog to 「ANeko Home」.');
+  assert.equal(pageText('/about/en/').t('博客改名为「ANeko Home」'), 'Renamed the blog to 「ANeko Home」');
 });
 
 test('localized messages interpolate counts and names in either language', () => {

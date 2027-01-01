@@ -18,12 +18,14 @@ const intro: { heading: string; paragraphs: readonly (readonly Phrase[])[] } = l
   paragraphs: [
     [
       { text: '这里只有个简单的单页文件，但是在那一刻，它有了自己的名字：' },
+      { text: '「神奈川精神病院」', emphasized: true },
+      { text: '，而我，便叫做' },
       { text: '「ATBSPB」', emphasized: true },
     ],
     [{ text: '原意是「阿桃不是平板」。当然，阿桃就是胡桃啦' }],
     [
-      { text: '直到某一天，我开始担忧：这是不是太过拗口？这般考虑之下，决定将这里更名为' },
-      { text: '「ANeko Home」', emphasized: true },
+      { text: '直到某一天，我开始担忧：这是不是太过拗口？这般考虑之下，决定更名为' },
+      { text: '「ANeko」', emphasized: true },
       { text: '，或者是说' },
       { text: '「AMahiru」', emphasized: true },
       { text: '?' },
@@ -36,10 +38,10 @@ const intro: { heading: string; paragraphs: readonly (readonly Phrase[])[] } = l
       { text: '「neko17」', href: 'https://space.bilibili.com/366704012' },
     ],
     [
-      { text: '可在一段时间后' },
-      { text: 'ODDBA', href: 'https://sns.oddba.cn/' },
-      { text: ' 认识的一位大佬 ' },
-      { text: '「neko17」', href: 'https://space.bilibili.com/366704012' },
+      { text: '可逐渐出现了许多问题，首当其冲的，就是在各个平台的重名率实在太高。于是，我又动了换个名字的念头' },
+    ],
+    [
+      { text: '顺着上一个名字的思路，我摇身一变，就成了「AMahiru」' },
     ],
   ],
 };
@@ -53,32 +55,32 @@ function link(text: string, href: string): Phrase {
 }
 
 const hosting = [
-  phrases('托管于 {workers}。', { workers: link('Cloudflare Workers', 'https://dash.cloudflare.com/') }),
-  phrases('由 {cloudflare} 和 {aliyun} 提供 DNS 解析服务。', {
+  phrases('托管于 {workers}', { workers: link('Cloudflare Workers', 'https://dash.cloudflare.com/') }),
+  phrases('由 {cloudflare} 和 {aliyun} 提供 DNS 解析服务', {
     cloudflare: link('Cloudflare', 'https://www.cloudflare.com/'),
     aliyun: link('阿里云', 'https://dnsnext.console.aliyun.com/authoritative'),
   }),
 ];
 
 const milestones = [
-  ['2024-11', phrases('网站建立，使用原生 HTML，托管于 {pages}，命名「ATBSPB」，域名为 atbspb.online。', {
+  ['2024-11', phrases('网站建立，使用原生 HTML，托管于 {pages}，命名「ATBSPB」，域名为 atbspb.online', {
     pages: link('Cloudflare Pages', 'https://developers.cloudflare.com/pages/'),
   })],
-  ['2025-03', phrases('更换为开源主页 {theme}，托管于 Netlify。', {
+  ['2025-03', phrases('更换为开源主页 {theme}，托管于 Netlify', {
     theme: link('zyyo homepage', 'https://github.com/ZYYO666/homepage'),
   })],
-  ['2025-04', phrases('迁移至 {workers}，域名更换为 aneko.ink。', {
+  ['2025-04', phrases('迁移至 {workers}，域名更换为 aneko.ink', {
     workers: link('Cloudflare Workers', 'https://developers.cloudflare.com/workers/'),
   })],
-  ['2025-04', phrases('博客改名为「ANeko Home」。')],
-  ['2025-11', phrases('不再使用静态页面，改用{backend}。', {
+  ['2025-04', phrases('博客改名为「ANeko Home」')],
+  ['2025-11', phrases('不再使用静态页面，改用{backend}', {
     backend: link('自己开发的后台版本', 'https://github.com/AMahiru85/ANeko-Home-Zyyo'),
   })],
-  ['2026-09', phrases('注册域名 amahiru.cn。')],
-  ['2026-10', phrases('更换为{home}。', {
+  ['2026-09', phrases('注册域名 amahiru.cn')],
+  ['2026-10', phrases('更换为{home}', {
     home: link('当前主页', 'https://github.com/AMahiru85/ANeko-Home'),
   })],
-  ['2026-12', phrases('注册域名 200985.xyz。')],
+  ['2026-12', phrases('注册域名 200985.xyz')],
 ] as const;
 ---
 <SiteLayout title="ANeko Home - 关于">
