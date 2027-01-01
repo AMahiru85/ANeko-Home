@@ -20,4 +20,4 @@
 
 项目源代码采用 [MIT 许可证](LICENSE)。
 
-站点使用 [Noto Sans SC](https://fonts.google.com/noto/specimen/Noto+Sans+SC)，采用 [SIL Open Font License 1.1](public/fonts/noto-sans-sc-OFL.txt)。
+字体使用 [Noto Sans SC](https://fonts.google.com/noto/specimen/Noto+Sans+SC)，采用 [SIL Open Font License 1.1](public/fonts/noto-sans-sc-OFL.txt)。
