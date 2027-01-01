@@ -5,7 +5,7 @@ import { MOBILE_MAX, REDUCED_MOTION_QUERY } from '../../lib/media-queries';
 import { loadPlane } from './plane';
 
 type CardLayout = (typeof gallery.groups)[number]['cards'][number];
-type GalleryGroup = { groupSpacing: Record<DeviceLayout, number>; cards: (CardLayout & { imagePath: string })[] };
+type GalleryGroup = { groupSpacing: Record<DeviceLayout, number>; cards: CardLayout[] };
 type PhotoMesh = THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
 type TrailPoint = { x: number; y: number; life: number };
 type PhotoTexture = { texture: THREE.Texture; aspect: number };
@@ -34,17 +34,19 @@ const TRAIL_INTERVAL_SECONDS = 1 / 45;
 const TAP_RADIUS_PX = 12;
 const TAP_DURATION_MS = 400;
 
-function createGroups(): GalleryGroup[] {
+function shuffledImagePaths() {
   const imagePaths = [...gallery.images];
   for (let index = imagePaths.length - 1; index > 0; index--) {
     const swapIndex = Math.floor(Math.random() * (index + 1));
     [imagePaths[index], imagePaths[swapIndex]] = [imagePaths[swapIndex], imagePaths[index]];
   }
+  return imagePaths;
+}
 
-  let imageIndex = 0;
+function createGroups(): GalleryGroup[] {
   return gallery.groups.map(group => ({
     groupSpacing: group.groupSpacing,
-    cards: group.cards.map(card => ({ ...card, imagePath: imagePaths[imageIndex++ % imagePaths.length] })),
+    cards: group.cards,
   }));
 }
 
@@ -113,7 +115,19 @@ export function startScene(
   let release: (() => void) | undefined;
   const motion = new FlightMotion();
   try {
+    const imagePaths = shuffledImagePaths();
     const galleryGroups = createGroups();
+    const groupImageOffsets = galleryGroups.map((_, groupIndex) =>
+      galleryGroups.slice(0, groupIndex).reduce((offset, group) => offset + group.cards.length, 0));
+    const cardsPerCycle = galleryGroups.reduce((count, group) => count + group.cards.length, 0);
+
+    function imagePathFor(group: number, cardIndex: number) {
+      const cyclesCompleted = Math.floor(group / galleryGroups.length);
+      const imageIndex = cyclesCompleted * cardsPerCycle + groupImageOffsets[groupIndex(group)] + cardIndex;
+      const wrappedIndex = (imageIndex % imagePaths.length + imagePaths.length) % imagePaths.length;
+      return imagePaths[wrappedIndex];
+    }
+
     const destinationLayouts = {
       desktop: destinationLayout(galleryGroups, 'desktop'),
       mobile: destinationLayout(galleryGroups, 'mobile'),
@@ -262,6 +276,7 @@ export function startScene(
         const shouldLoadPhotos = group >= nearest - 1 && group <= nearest + 2;
         for (const [cardIndex, card] of destination.cards.entries()) {
           const mesh = meshes[cardIndex];
+          const imagePath = imagePathFor(group, cardIndex);
           const baseDepth = groupZ + card.flowOffset * settings.cardSpread;
           const relativeDepth = depthProgress(baseDepth);
           const z = baseDepth + (relativeDepth - .5) * settings.groupParallax * card.depthTravel +
@@ -269,7 +284,7 @@ export function startScene(
           mesh.visible = z >= GALLERY_LAYOUT.farZ && z <= GALLERY_LAYOUT.visibleZ;
           if (!mesh.visible) continue;
 
-          if (shouldLoadPhotos) preloadPhoto(card.imagePath);
+          if (shouldLoadPhotos) preloadPhoto(imagePath);
           const progress = depthProgress(z);
           const drift = (progress - .5) * 1.35;
           mesh.position.set(
@@ -280,7 +295,7 @@ export function startScene(
           let photoWidth = card.width * worldWidth * settings.cardScale;
           let photoHeight = card.height * galleryWorldHeight * settings.cardScale;
           if (device === 'mobile') photoHeight *= (worldWidth / galleryWorldHeight) / (1440 / 900);
-          const image = photoTextures.get(card.imagePath);
+          const image = photoTextures.get(imagePath);
           const uniforms = mesh.material.uniforms;
           if (image) {
             uniforms.map.value = image.texture;
