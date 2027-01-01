@@ -7,20 +7,10 @@ import type { ProjectPath } from '../../data/projects';
 
 const covers: Record<ProjectPath, string> = { '/blog': blog, '/drive': drive, '/gallery': gallery, '/mail': mail };
 
-// Keep the cat, props and contact shadows in the same coordinates when the card
-// resizes or zooms. The drive keeps its original framing.
-const staging: Partial<Record<ProjectPath, string>> = {
-  '/blog': 'translate(0 -20)',
-  '/gallery': 'translate(410 46) scale(-.8 .8)',
-  '/mail': 'translate(17 16) scale(.93)',
-};
-
-// Windows in the original 500 × 500 artwork. Clip both the source and its
-// destination so the laptop, folder and envelope stay in the foreground.
 const windows: Record<ProjectPath, { motion: string; edge: string; backdrop?: string }[]> = {
   '/blog': [
-    { motion: 'typing', edge: 'M108 80H414V284H350V340L268 336 250 300 108 294Z' },
-    { motion: 'tail', edge: 'M350 284H442V354Q396 348 350 343Z' },
+    { motion: 'ear-left', edge: 'M188 100H285V158H188Z' },
+    { motion: 'ear-right', edge: 'M288 132H383V168H288Z' },
   ],
   '/gallery': [],
   '/drive': [
@@ -47,20 +37,9 @@ const art = useId();
 
 <template>
   <div class="cover" :data-cover="path" :class="{ playing }">
-    <svg class="cover-art" viewBox="0 0 500 500" :preserveAspectRatio="path === '/drive' ? undefined : 'none'" focusable="false">
-      <defs v-if="path === '/blog'">
-        <linearGradient :id="`${art}-desk-fade`" gradientUnits="userSpaceOnUse" x1="0" y1="401" x2="0" y2="500">
-          <stop stop-color="white" />
-          <stop offset=".32" stop-color="white" stop-opacity=".85" />
-          <stop offset=".73" stop-color="white" stop-opacity=".3" />
-          <stop offset="1" stop-color="white" stop-opacity="0" />
-        </linearGradient>
-        <mask :id="`${art}-desk`" maskUnits="userSpaceOnUse" width="500" height="500" x="0" y="0">
-          <rect width="500" height="500" :fill="`url(#${art}-desk-fade)`" />
-        </mask>
-      </defs>
-      <image v-if="path === '/gallery' || path === '/mail'" :href="`/images/covers${path}.webp`" width="500" height="500" />
-      <g :transform="staging[path]" :mask="path === '/blog' ? `url(#${art}-desk)` : undefined">
+    <svg class="cover-art" viewBox="0 0 500 500" :preserveAspectRatio="path === '/gallery' ? 'none' : undefined" focusable="false">
+      <image v-if="path === '/gallery'" href="/images/covers/gallery.webp" width="500" height="500" />
+      <g :transform="path === '/gallery' ? 'translate(410 46) scale(-.8 .8)' : undefined">
         <g :class="{ camera: path === '/gallery' }">
           <image :id="art" :href="covers[path]" width="500" height="500" />
           <g v-if="path === '/gallery'" class="flash">
@@ -78,7 +57,7 @@ const art = useId();
         <path v-if="path === '/mail'" class="heart" fill="none" stroke="#cd797e" stroke-width="5" stroke-linecap="round"
           d="M294 97C262 76 282 58 293 74C306 55 326 77 294 97Z" />
       </g>
-      <!-- The desk is part of the blog illustration; put the cup on top of it. -->
+      <!-- The clock hangs above the blog illustration. -->
       <image v-if="path === '/blog'" href="/images/covers/blog.webp" width="500" height="500" />
     </svg>
   </div>
@@ -91,8 +70,7 @@ const art = useId();
   background-color: var(--paper-color);
 }
 [data-cover="/blog"] {
-  --paper-color: #f2ede7;
-  background-image: linear-gradient(var(--paper-color) 69%, #f1e7da);
+  --paper-color: #f6ecde;
 }
 [data-cover="/gallery"] {
   --paper-color: #ebf0ea;
@@ -109,8 +87,11 @@ const art = useId();
   mask-image: linear-gradient(#000 66%, transparent 91%);
 }
 [data-cover="/mail"] {
-  --paper-color: #f2ebed;
+  --paper-color: #f4e5e5;
   --backdrop: white;
+  background-image: url('/images/covers/mail.webp');
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
 }
 .cover-art {
   position: absolute;
@@ -120,18 +101,30 @@ const art = useId();
   scale: var(--cover-zoom, 1);
   transition: scale .45s ease-out;
 }
+[data-cover="/blog"] .cover-art {
+  inset: auto 0 0;
+  height: auto;
+  transform-origin: center bottom;
+}
 [data-cover="/drive"] .cover-art {
   inset: 47% auto auto 50%;
   width: 93%;
   height: auto;
   translate: -50% -50%;
 }
+[data-cover="/mail"] .cover-art {
+  inset: 54% auto auto 50%;
+  width: 103%;
+  height: auto;
+  translate: -50% -50%;
+}
 .flash, .heart { opacity: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .typing { animation-name: type; transform-origin: 242px 302px; }
-  /* Extend the short outline behind the desk, then bend from the fixed base. */
-  .tail { animation-name: wag; transform-origin: 380px 340px; translate: 0 8px; scale: 1 1.14; }
+  .ear-left, .ear-right { animation-name: sway; }
+  /* Each origin sits on the lower edge of its clip, anchoring the ear to the head. */
+  .ear-left { transform-origin: 0 158px; --ear-bend: 7deg; animation-delay: -1s; }
+  .ear-right { transform-origin: 0 168px; --ear-bend: -10deg; animation-delay: -.8s; }
   .camera { animation-name: shutter; transform-origin: 257px 397px; }
   .flash { animation-name: glint; transform-origin: 184px 279px; }
   .peek { animation-name: peek; transform-origin: 342px 252px; }
@@ -145,15 +138,9 @@ const art = useId();
     animation-play-state: var(--motion, paused);
   }
 }
-@keyframes type {
-  0%, 8%, 16%, 24%, 32%, 40%, 58%, 66%, 74%, 82%, 100% { transform: none; }
-  12%, 28%, 62%, 78% { transform: translateY(8px) rotate(-2deg) scaleY(.98); }
-  20%, 36%, 70% { transform: translateY(9px) rotate(2.4deg) scaleY(.97); }
-}
-@keyframes wag {
-  0%, 44%, 51%, 100% { transform: none; }
-  13%, 66% { transform: skewX(14deg); }
-  30%, 84% { transform: skewX(-10deg) scaleY(.96); }
+@keyframes sway {
+  0%, 100% { transform: skewX(var(--ear-bend)); }
+  50% { transform: skewX(calc(-1 * var(--ear-bend))); }
 }
 @keyframes shutter {
   0%, 8%, 61%, 100% { transform: none; }

@@ -14,7 +14,6 @@ export const ENGLISH: Readonly<Record<string, EnglishText>> = {
   '查看关于页面': 'Open the about page',
   '或者说是': 'Or should I say',
   ' ?': '?',
-  '「何でもは知らないわよ。知ってることだけ。」': '「I don’t know everything. I only know what I know.」',
   '返回主页': 'Back to Home',
   '展开社交链接': 'Open social links',
   '收起社交链接': 'Close social links',

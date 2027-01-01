@@ -46,11 +46,8 @@ export function installI18n() {
     currentLocale.value = locale;
     // Persisted Astro markup keeps its DOM across language swaps.
     for (const el of document.querySelectorAll<HTMLElement>('[data-i18n], [data-i18n-label], [data-i18n-path]')) {
-      const { i18n: text, i18nLabel: label, i18nPath: path, i18nSourceLang: sourceLang } = el.dataset;
-      if (text !== undefined) {
-        el.textContent = translate(text, locale);
-        if (sourceLang) el.lang = locale === DEFAULT_LOCALE ? sourceLang : locale;
-      }
+      const { i18n: text, i18nLabel: label, i18nPath: path } = el.dataset;
+      if (text !== undefined) el.textContent = translate(text, locale);
       if (label !== undefined) el.setAttribute('aria-label', translate(label, locale));
       if (path !== undefined) el.setAttribute('href', localPath(path, locale));
     }
