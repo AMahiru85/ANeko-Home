@@ -13,7 +13,7 @@ interface Props {
 }
 
 const { title = 'ANeko Home', noindex = false } = Astro.props;
-const SITE_DESCRIPTION = 'ANeko 的个人主页，基于 Astro、Vue 和 Cloudflare Workers 构建，包含博客、相册、网盘、邮箱等。';
+const SITE_DESCRIPTION = 'ANeko Home 一个现代优雅的个人主页，配有流畅的动画、响应式设计和平滑的页面过渡，基于 Astro、Vue 和 Cloudflare Workers 构建，包含博客、相册、网盘、邮箱等。';
 const { locale, t } = pageText(Astro.url.pathname);
 const isHomePage = isHomePath(Astro.url.pathname);
 const canonicalPath = localPath(Astro.url.pathname, locale);

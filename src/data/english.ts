@@ -6,7 +6,7 @@ export const ENGLISH: Readonly<Record<string, EnglishText>> = {
   '关于': 'About',
   'ANeko Home - 关于': 'ANeko Home - About',
   '关于 ANeko Home': 'About ANeko Home',
-  'ANeko 的个人主页，基于 Astro、Vue 和 Cloudflare Workers 构建，包含博客、相册、网盘、邮箱等。': 'ANeko’s personal site, built with Astro, Vue and Cloudflare Workers, features a blog, photo gallery, cloud drive and mailbox.',
+  'ANeko Home 一个现代优雅的个人主页，配有流畅的动画、响应式设计和平滑的页面过渡，基于 Astro、Vue 和 Cloudflare Workers 构建，包含博客、相册、网盘、邮箱等。': 'ANeko Home is a modern, elegant personal site built with Astro, Vue, and Cloudflare Workers. It features fluid animations, responsive design, and smooth page transitions, along with a blog, photo gallery, cloud drive, and mailbox.',
   '旅行': 'Travel',
   '网站导航': 'Site navigation',
   '切换到简体中文': 'Switch to Simplified Chinese',

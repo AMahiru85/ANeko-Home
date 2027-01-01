@@ -3,7 +3,6 @@
 基于 Astro 和 Vue 的个人站点前端，部署于 Cloudflare Workers。具有博客、相册、云盘和私人邮箱等功能，使用[ANeko Home 管理后台](https://github.com/AMahiru85/ANeko-Home-admin-worker)提供的数据接口。
 
 后台联调、生产部署与接口约定见[前端接口文档](docs/frontend-api.md)。
-字体加载与更新方式见[站点字体](docs/typography.md)。
 
 ## 项目结构
 
